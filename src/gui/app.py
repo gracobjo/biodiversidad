@@ -1,0 +1,154 @@
+"""Ventana, cuaderno, cola de eventos y la lista de pestañas."""
+
+from __future__ import annotations
+
+import threading
+from typing import Any, Callable
+
+import tkinter as tk
+from tkinter import ttk
+
+from database import get_session
+from gui.pestana_consultar import PestanaConsultar
+from gui.pestana_descarga import PestanaDescarga
+from gui.pestana_indicadores import PestanaIndicadores
+from repository import BiodiversidadRepository
+
+# Una pestaña nueva es un módulo y una línea en esta lista.
+PESTANAS = (
+    PestanaDescarga,
+    PestanaConsultar,
+    PestanaIndicadores,
+)
+
+
+class EstadoCompartido:
+    """Lo que varias pestañas leen: la conexión y el catálogo de especies."""
+
+    def __init__(self) -> None:
+        self.bd_ok = False
+        self.mapa_taxones: dict[str, int] = {}
+        self.taxones_kpi: list[tuple[int, str, str | None]] = []
+        self.paises_en_bd: set[str] = set()
+
+
+class Contexto:
+    """Cola del hilo principal y bus de avisos entre pestañas."""
+
+    def __init__(self, ventana: tk.Misc, sesion: Callable[..., Any] = get_session) -> None:
+        self.ventana = ventana
+        self.sesion = sesion
+        self.estado = EstadoCompartido()
+        self.volcar_log: Callable[[list[str]], None] | None = None
+        self._cola_logs: list[str] = []
+        self._cola_ui: list[Callable[[], None]] = []
+        self._lock = threading.Lock()
+        self._oyentes: dict[str, list[Callable[..., None]]] = {}
+
+    def log(self, mensaje: str) -> None:
+        with self._lock:
+            self._cola_logs.append(mensaje)
+
+    def en_principal(self, accion: Callable[[], None]) -> None:
+        with self._lock:
+            self._cola_ui.append(accion)
+
+    def suscribir(self, nombre: str, accion: Callable[..., None]) -> None:
+        self._oyentes.setdefault(nombre, []).append(accion)
+
+    def publicar(self, nombre: str, **datos: Any) -> None:
+        for accion in self._oyentes.get(nombre, ()):
+            accion(**datos)
+
+    def procesar(self) -> None:
+        with self._lock:
+            pendientes = self._cola_logs[:]
+            self._cola_logs.clear()
+            tareas = self._cola_ui[:]
+            self._cola_ui.clear()
+        if pendientes and self.volcar_log is not None:
+            self.volcar_log(pendientes)
+        for tarea in tareas:
+            tarea()
+        self.ventana.after(150, self.procesar)
+
+
+class BiodiversidadApp(tk.Tk):
+    def __init__(self) -> None:
+        super().__init__()
+        self.title("Biodiversidad GBIF")
+        self.geometry("1180x740")
+        self.minsize(980, 640)
+        self.ctx = Contexto(self)
+        self._construir_ui()
+        self.ctx.suscribir("pedir_refresco", self.refrescar_resumen_bd)
+        self.ctx.suscribir("descarga_lista", self._tras_descarga)
+        self.ctx.procesar()
+        self.after(200, self._arranque)
+
+    def _construir_ui(self) -> None:
+        estilo = ttk.Style(self)
+        if "vista" in estilo.theme_names():
+            estilo.theme_use("vista")
+
+        barra_top = ttk.Frame(self, padding=(12, 8))
+        barra_top.pack(fill="x")
+        self.lbl_estado_bd = ttk.Label(barra_top, text="Conectando con MySQL...", font=("Segoe UI", 10, "bold"))
+        self.lbl_estado_bd.pack(side="left")
+        ttk.Button(barra_top, text="Actualizar conteos", command=self.refrescar_resumen_bd).pack(side="right")
+
+        self.notebook = ttk.Notebook(self)
+        self.notebook.pack(fill="both", expand=True, padx=12, pady=(0, 12))
+        self.pestanias: dict[str, Any] = {}
+        for clase in PESTANAS:
+            marco = ttk.Frame(self.notebook, padding=10)
+            self.notebook.add(marco, text=clase.titulo)
+            self.pestanias[clase.titulo] = clase(marco, self.ctx)
+        self.descarga: PestanaDescarga = self.pestanias[PestanaDescarga.titulo]
+        self.consultar: PestanaConsultar = self.pestanias[PestanaConsultar.titulo]
+        self.indicadores: PestanaIndicadores = self.pestanias[PestanaIndicadores.titulo]
+        self.notebook.bind("<<NotebookTabChanged>>", self._al_cambiar_pestana)
+
+    def _al_cambiar_pestana(self, _evento=None) -> None:
+        self.indicadores.al_mostrar(self.notebook.select() == str(self.indicadores.marco))
+
+    def _arranque(self) -> None:
+        self.refrescar_resumen_bd()
+        if self.ctx.estado.bd_ok:
+            self.consultar.ejecutar_consulta()
+
+    def _tras_descarga(self) -> None:
+        self.refrescar_resumen_bd()
+        self.consultar.ejecutar_consulta()
+
+    def refrescar_resumen_bd(self) -> None:
+        try:
+            with self.ctx.sesion() as session:
+                repo = BiodiversidadRepository(session)
+                conteos = repo.resumen_conteo_tablas()
+                taxones = repo.listar_taxones()
+                self.ctx.estado.taxones_kpi = repo.listar_taxones_con_familia()
+                self.ctx.estado.paises_en_bd = set(repo.listar_paises())
+                opciones_pais = ["Todos", "ES + PT", *sorted(self.ctx.estado.paises_en_bd)]
+                self.consultar.poner_paises(opciones_pais)
+                self.indicadores.poner_paises(opciones_pais)
+                self.consultar.actualizar_comunidades(repo)
+                self.indicadores.actualizar_territorio(repo)
+            self.ctx.estado.mapa_taxones = {nombre: clave for clave, nombre in taxones}
+            self.consultar.aplicar_especies()
+            self.indicadores.aplicar_catalogo()
+            self.ctx.estado.bd_ok = True
+            self.lbl_estado_bd.config(
+                text=(
+                    f"MySQL conectada · {conteos['ocurrencias']:,} ocurrencias"
+                    f" · {conteos['datasets']:,} datasets"
+                )
+            )
+        except Exception:
+            self.ctx.estado.bd_ok = False
+            self.lbl_estado_bd.config(text="Sin conexión con MySQL. Comprueba el servidor y el archivo .env.")
+
+
+def lanzar_gui() -> None:
+    app = BiodiversidadApp()
+    app.mainloop()
