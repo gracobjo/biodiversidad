@@ -66,6 +66,93 @@ def test_ocurrencia_no_duplica_y_no_pisa_la_evidencia(repo, sesion, muestra):
     assert fila.basis_of_record == crudo["basisOfRecord"]
 
 
+def _total(sesion, modelo) -> int:
+    return sesion.scalar(select(func.count()).select_from(modelo)) or 0
+
+
+def test_upsert_taxon_dos_veces_no_duplica_y_actualiza(repo, sesion, muestra):
+    antes = _total(sesion, Taxon)
+    repo.upsert_taxon(muestra["taxon"])
+    assert _total(sesion, Taxon) == antes
+    repo.upsert_taxon({**muestra["taxon"], "scientificName": "Canis lupus revisado"})
+    sesion.expire_all()
+    guardado = sesion.get(Taxon, muestra["taxon"]["usageKey"])
+    assert guardado is not None
+    assert guardado.scientific_name == "Canis lupus revisado"
+
+
+def test_upsert_organizaciones_dos_veces_no_duplica_y_actualiza(repo, sesion, muestra):
+    antes = _total(sesion, Organizacion)
+    repo.upsert_organizaciones(muestra["organizaciones"])
+    assert _total(sesion, Organizacion) == antes
+    primera = {**muestra["organizaciones"][0], "title": "Institución revisada"}
+    repo.upsert_organizaciones([primera])
+    sesion.expire_all()
+    guardada = sesion.get(Organizacion, primera["key"])
+    assert guardada is not None
+    assert guardada.title == "Institución revisada"
+
+
+def test_upsert_datasets_dos_veces_no_duplica_y_actualiza(repo, sesion, muestra):
+    antes = _total(sesion, Dataset)
+    repo.upsert_datasets(muestra["datasets"])
+    assert _total(sesion, Dataset) == antes
+    primero = {**muestra["datasets"][0], "license": "CC-BY"}
+    repo.upsert_datasets([primero])
+    sesion.expire_all()
+    guardado = sesion.get(Dataset, primero["key"])
+    assert guardado is not None
+    assert guardado.license == "CC-BY"
+
+
+def test_upsert_ocurrencias_dos_veces_no_duplica_y_actualiza(repo, sesion, muestra):
+    antes = _total(sesion, Ocurrencia)
+    repo.upsert_ocurrencias(muestra["ocurrencias"])
+    assert _total(sesion, Ocurrencia) == antes
+    crudo = next(r for r in muestra["ocurrencias"] if r.get("key"))
+    repo.upsert_ocurrencias(
+        [
+            {
+                **crudo,
+                "vitality": "dead",
+                "decimalLatitude": 41.5,
+                "decimalLongitude": -3.25,
+                "gadm": {"level1": {"name": "Comunidad revisada"}, "level2": {"name": crudo.get("gadm", {}) and (crudo.get("gadm") or {}).get("level2", {}).get("name")}},
+                "basisOfRecord": "FOSSIL_SPECIMEN",
+            }
+        ]
+    )
+    sesion.expire_all()
+    fila = sesion.get(Ocurrencia, crudo["key"])
+    assert fila is not None
+    assert _total(sesion, Ocurrencia) == antes
+    assert fila.vitality == "dead"
+    assert fila.comunidad_gadm == "Comunidad revisada"
+    assert float(fila.decimal_latitude) == pytest.approx(41.5)
+    assert float(fila.decimal_longitude) == pytest.approx(-3.25)
+    assert fila.raw_json["vitality"] == "dead"
+    assert fila.basis_of_record == crudo.get("basisOfRecord")
+
+
+def test_soltar_claves_foraneas_desconocidas(repo, sesion):
+    repo.upsert_ocurrencias(
+        [
+            {
+                "key": 999_000_001,
+                "datasetKey": "00000000-0000-0000-0000-000000000099",
+                "scientificName": "Canis lupus",
+                "countryCode": "ES",
+                "year": 2024,
+            }
+        ]
+    )
+    sesion.expire_all()
+    fila = sesion.get(Ocurrencia, 999_000_001)
+    assert fila is not None
+    assert fila.dataset_key is None
+    assert fila.country_code == "ES"
+
+
 def test_clave_de_catalogo_desconocida_se_deja_vacia(repo, sesion, muestra):
     ajenas = [r for r in muestra["ocurrencias"] if r.get("datasetKey") not in {d["key"] for d in muestra["datasets"]}]
     assert ajenas

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections import Counter
 from datetime import date
 
 def _dia(registro: dict) -> date | None:
@@ -82,3 +83,153 @@ def test_listados(repo):
     assert comunidades
     assert repo.listar_provincias()
     assert repo.listar_provincias(comunidad=comunidades[0])
+
+
+def _coincide(repo, **filtro) -> list:
+    limite = filtro.pop("limite", None)
+    total = repo.contar_ocurrencias(**filtro)
+    filas = list(repo.buscar_ocurrencias(**filtro, limite=limite))
+    if limite is None:
+        assert len(filas) == total
+    else:
+        assert len(filas) == min(limite, total)
+        assert total >= len(filas)
+    return filas
+
+
+def _nivel(registro: dict, nivel: str) -> str | None:
+    nodo = (registro.get("gadm") or {}).get(nivel) or {}
+    nombre = nodo.get("name") if isinstance(nodo, dict) else None
+    return nombre or None
+
+
+def test_filtro_especie(repo, muestra):
+    esperadas = sum(1 for r in muestra["ocurrencias"] if r.get("taxonKey") == 5219173)
+    filas = _coincide(repo, paises=None, solo_lobo_silvestre=False, taxon_key=5219173)
+    assert len(filas) == esperadas
+    assert {fila.taxon_key for fila in filas} == {5219173}
+
+
+def test_filtro_un_pais(repo, muestra):
+    esperadas = sum(1 for r in muestra["ocurrencias"] if r.get("countryCode") == "ES")
+    filas = _coincide(repo, paises=("ES",), solo_lobo_silvestre=False)
+    assert len(filas) == esperadas
+
+
+def test_filtro_varios_paises(repo, muestra):
+    codigos = {"ES", "PT"}
+    esperadas = sum(1 for r in muestra["ocurrencias"] if r.get("countryCode") in codigos)
+    filas = _coincide(repo, paises=("ES", "PT"), solo_lobo_silvestre=False)
+    assert len(filas) == esperadas
+
+
+def test_filtro_un_anio(repo, muestra):
+    anio = next(int(r["year"]) for r in muestra["ocurrencias"] if r.get("year"))
+    esperadas = sum(1 for r in muestra["ocurrencias"] if r.get("year") == anio)
+    filas = _coincide(repo, paises=None, solo_lobo_silvestre=False, anio_min=anio, anio_max=anio)
+    assert len(filas) == esperadas
+
+
+def test_filtro_intervalo_de_anios(repo, muestra):
+    anios = sorted(int(r["year"]) for r in muestra["ocurrencias"] if r.get("year"))
+    inicio, fin = anios[0], anios[-1]
+    esperadas = sum(1 for r in muestra["ocurrencias"] if r.get("year") and inicio <= int(r["year"]) <= fin)
+    filas = _coincide(repo, paises=None, solo_lobo_silvestre=False, anio_min=inicio, anio_max=fin)
+    assert len(filas) == esperadas
+
+
+def test_filtro_intervalo_de_fechas(repo, muestra):
+    dias = [dia for r in muestra["ocurrencias"] if (dia := _dia(r))]
+    inicio, fin = min(dias), max(dias)
+    filas = _coincide(repo, paises=None, solo_lobo_silvestre=False, fecha_desde=inicio, fecha_hasta=fin)
+    assert filas
+    assert all(
+        fila.year and date(fila.year, fila.month or 1, fila.day or 1) >= date(inicio.year, 1, 1)
+        for fila in filas
+    )
+
+
+def test_filtro_comunidad(repo, muestra):
+    nombre = next(_nivel(r, "level1") for r in muestra["ocurrencias"] if _nivel(r, "level1"))
+    esperadas = sum(1 for r in muestra["ocurrencias"] if _nivel(r, "level1") == nombre)
+    filas = _coincide(repo, paises=None, solo_lobo_silvestre=False, comunidad=nombre)
+    assert len(filas) == esperadas
+
+
+def test_filtro_provincia(repo, muestra):
+    nombre = next(_nivel(r, "level2") for r in muestra["ocurrencias"] if _nivel(r, "level2"))
+    esperadas = sum(1 for r in muestra["ocurrencias"] if _nivel(r, "level2") == nombre)
+    filas = _coincide(repo, paises=None, solo_lobo_silvestre=False, provincia=nombre)
+    assert len(filas) == esperadas
+    assert {fila.provincia_gadm for fila in filas} == {nombre}
+
+
+def test_filtro_lobo_frente_a_perro(repo, muestra):
+    lobos = sum(
+        1
+        for r in muestra["ocurrencias"]
+        if r.get("specificEpithet") == "lupus" and (r.get("infraspecificEpithet") or "") != "familiaris"
+    )
+    todos = _coincide(repo, paises=None, solo_lobo_silvestre=False)
+    solo_lobo = _coincide(repo, paises=None, solo_lobo_silvestre=True)
+    assert len(solo_lobo) == lobos
+    assert len(solo_lobo) < len(todos)
+
+
+def test_filtro_limite(repo):
+    filas = _coincide(repo, paises=None, solo_lobo_silvestre=False, limite=2)
+    assert len(filas) == 2
+
+
+def test_filtro_combinado(repo, muestra):
+    comunidad = next(_nivel(r, "level1") for r in muestra["ocurrencias"] if _nivel(r, "level1") and r.get("countryCode") == "ES" and r.get("year"))
+    anio = next(
+        int(r["year"])
+        for r in muestra["ocurrencias"]
+        if _nivel(r, "level1") == comunidad and r.get("countryCode") == "ES" and r.get("year")
+    )
+    filas = _coincide(
+        repo,
+        paises=("ES",),
+        solo_lobo_silvestre=False,
+        anio_min=anio,
+        anio_max=anio,
+        comunidad=comunidad,
+    )
+    assert filas
+    assert all(fila.country_code == "ES" and fila.year == anio and fila.comunidad_gadm == comunidad for fila in filas)
+
+
+def test_resumenes_y_publicadores(repo, muestra):
+    resumen = repo.resumen_conteo_tablas()
+    assert resumen == {
+        "taxones": 1,
+        "organizaciones": len(muestra["organizaciones"]),
+        "datasets": len(muestra["datasets"]),
+        "ocurrencias": len(muestra["ocurrencias"]),
+    }
+    claves_dataset = {d["key"] for d in muestra["datasets"]}
+    por_region: Counter[tuple[str, str]] = Counter()
+    for registro in muestra["ocurrencias"]:
+        if registro.get("countryCode") != "ES":
+            continue
+        region = _nivel(registro, "level1") or registro.get("stateProvince") or "Sin asignar"
+        evidencia = registro.get("basisOfRecord") or "N/D"
+        por_region[(region, evidencia)] += 1
+    territorial = {(region, evidencia, total) for region, evidencia, total, _desde, _hasta in repo.resumen_territorial("ES")}
+    assert {(region, evidencia, total) for (region, evidencia), total in por_region.items()} == territorial
+
+    por_comunidad: Counter[tuple[str, str]] = Counter()
+    for registro in muestra["ocurrencias"]:
+        if registro.get("countryCode") != "ES":
+            continue
+        por_comunidad[(_nivel(registro, "level1") or "Sin especificar", registro.get("basisOfRecord") or "N/D")] += 1
+    assert {(r, e, t) for r, e, t in repo.conteo_por_comunidad("ES")} == {(r, e, t) for (r, e), t in por_comunidad.items()}
+
+    por_dataset: Counter[str] = Counter()
+    for registro in muestra["ocurrencias"]:
+        if registro.get("datasetKey") in claves_dataset:
+            por_dataset[registro["datasetKey"]] += 1
+    titulos = {d["key"]: d["title"] for d in muestra["datasets"]}
+    obtenidos = {titulo: total for titulo, _org, _pais, _licencia, total in repo.top_datasets_publicadores()}
+    assert obtenidos == {titulos[clave]: total for clave, total in por_dataset.items()}

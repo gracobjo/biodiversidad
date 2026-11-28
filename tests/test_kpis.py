@@ -2,13 +2,22 @@
 
 from __future__ import annotations
 
+from collections import Counter
+
 from kpis.calidad import fotos_y_habitat
 from kpis.cobertura import cobertura_campos
 from kpis.evidencia import por_evidencia
 from kpis.publicadores import por_dataset
 from kpis.taxonomia import lobo_y_perro
 from kpis.territorio import por_comunidad
+from kpis.vista import TEMAS, filas_indicador
 from kpis.volumen import por_pais
+
+
+def _nivel(registro: dict, nivel: str) -> str | None:
+    nodo = (registro.get("gadm") or {}).get(nivel) or {}
+    nombre = nodo.get("name") if isinstance(nodo, dict) else None
+    return nombre or None
 
 
 def test_volumen_territorio_y_evidencia(repo):
@@ -47,3 +56,39 @@ def test_cobertura_calidad_y_publicadores(repo, muestra):
     datasets = por_dataset(sesion)
     assert datasets
     assert sum(fila.registros for fila in datasets) <= presencia.total
+
+
+def test_volumen_cuadra_con_la_muestra(repo, muestra):
+    esperado = Counter((r.get("countryCode") or "Sin país") for r in muestra["ocurrencias"])
+    obtenido = {fila.clave: fila.total for fila in por_pais(repo.session)}
+    assert obtenido == dict(esperado)
+    assert sum(obtenido.values()) == len(muestra["ocurrencias"])
+
+
+def test_territorio_cuadra_con_la_muestra(repo, muestra):
+    esperado = Counter((_nivel(r, "level1") or "Sin comunidad") for r in muestra["ocurrencias"])
+    obtenido = {fila.clave: fila.total for fila in por_comunidad(repo.session)}
+    assert obtenido == dict(esperado)
+
+
+def test_evidencia_cuadra_con_la_muestra(repo, muestra):
+    esperado = Counter((r.get("basisOfRecord") or "Sin evidencia") for r in muestra["ocurrencias"])
+    obtenido = {fila.clave: fila.total for fila in por_evidencia(repo.session)}
+    assert obtenido == dict(esperado)
+
+
+def test_publicadores_cuadran_con_la_muestra(repo, muestra):
+    titulos = {d["key"]: d["title"] for d in muestra["datasets"]}
+    esperado = Counter(
+        titulos[r["datasetKey"]] for r in muestra["ocurrencias"] if r.get("datasetKey") in titulos
+    )
+    obtenido = {fila.titulo: fila.registros for fila in por_dataset(repo.session)}
+    assert obtenido == dict(esperado)
+
+
+def test_filas_indicador_de_cada_tema(repo, muestra):
+    total = len(muestra["ocurrencias"])
+    for clave, _titulo in TEMAS:
+        nodos, estado = filas_indicador(clave, repo.session)
+        assert nodos
+        assert f"{total:,}" in estado

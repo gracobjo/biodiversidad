@@ -306,10 +306,19 @@ class BiodiversidadRepository:
         anio_max: int | None = None,
         fecha_desde: date | None = None,
         fecha_hasta: date | None = None,
+        provincia: str | None = None,
     ) -> int:
         """Cuenta las filas del mismo filtro que buscar_ocurrencias, sin el límite de pantalla."""
         filtros = self._filtros_ocurrencias(
-            paises, solo_lobo_silvestre, anio_min, comunidad, taxon_key, anio_max, fecha_desde, fecha_hasta
+            paises,
+            solo_lobo_silvestre,
+            anio_min,
+            comunidad,
+            taxon_key,
+            anio_max,
+            fecha_desde,
+            fecha_hasta,
+            provincia=provincia,
         )
         consulta = select(func.count()).select_from(Ocurrencia)
         if filtros:
@@ -327,13 +336,22 @@ class BiodiversidadRepository:
         anio_max: int | None = None,
         fecha_desde: date | None = None,
         fecha_hasta: date | None = None,
+        provincia: str | None = None,
     ) -> Sequence[Ocurrencia]:
         """
         Ordena solo las claves. MySQL falla con el error 1038 si el ORDER BY
         incluye raw_json, porque el buffer de ordenación no cabe con ese JSON.
         """
         filtros = self._filtros_ocurrencias(
-            paises, solo_lobo_silvestre, anio_min, comunidad, taxon_key, anio_max, fecha_desde, fecha_hasta
+            paises,
+            solo_lobo_silvestre,
+            anio_min,
+            comunidad,
+            taxon_key,
+            anio_max,
+            fecha_desde,
+            fecha_hasta,
+            provincia=provincia,
         )
         if comunidad:
             orden = (
