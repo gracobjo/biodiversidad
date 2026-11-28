@@ -44,7 +44,8 @@ El sistema ha evolucionado a través de **cinco etapas progresivas**, cada una r
 
 ```text
 biodiversidad/
-├── .env                               # Credenciales aisladas (DB_HOST, DB_PORT, DB_USER, DB_PASSWORD, DB_NAME)
+├── .env.example                       # Plantilla sin secretos. El .env real no se versiona
+├── .env                               # Credenciales locales (DB_URL o DB_HOST, DB_PORT, DB_USER, DB_PASSWORD, DB_NAME)
 ├── pyproject.toml / uv.lock           # Gestión reproducible de dependencias con uv
 ├── app_tkinter.py                     # Ventana MySQL (ORM): Traer datos de GBIF, Consultar e Indicadores
 ├── interfaz_gbif.py                   # Ventana de escritorio (API, SQLite, MySQL y exportación CSV/JSON/HTML)
@@ -111,7 +112,7 @@ El script de creación está en [`docs/schema_gbif.sql`](./docs/schema_gbif.sql)
 El proyecto está preparado para **Python 3.14** utilizando un entorno virtual aislado (`.venv`) en la raíz del proyecto y el kernel registrado **Python (biodiversidad)** para Jupyter.
 
 ### 1. Configuración de variables de entorno (`.env`)
-Antes de iniciar MySQL 8, crea el archivo `.env` en la raíz del proyecto (excluido en `.gitignore`):
+Copia [`.env.example`](./.env.example) a `.env` y rellénalo en local. Hasta esta rama `.env` no estaba en `.gitignore` (el readme decía que sí). Ahora el ignore excluye `.env`, `.venv/`, `__pycache__/`, `*.pyc`, `.pytest_cache/` y `datos/cache_imagenes/`.
 
 ```env
 DB_HOST=localhost
@@ -128,7 +129,7 @@ DB_URL=mysql+mysqlconnector://root:tu_contrasena_mysql@localhost:3306/gbif_biodi
 DB_URL=sqlite:///datos/gbif_biodiversidad.sqlite
 ```
 
-`uv run python -m herramientas.crear_bd` crea las tablas del ORM en esa base. Las columnas coinciden con `docs/schema_gbif_sqlite.sql` (el SQL añade comprobaciones de longitud y escribe TEXT/REAL). No hace falta copiar un SQLite antiguo. Las pruebas no usan red: `uv run pytest`.
+`uv run python -m herramientas.crear_bd` crea las tablas del ORM en esa base. Las columnas coinciden con `docs/schema_gbif_sqlite.sql` (el SQL añade comprobaciones de longitud y escribe TEXT/REAL). No hace falta copiar un SQLite antiguo. Las pruebas no usan red ni MySQL ni `.env`: `uv run pytest -q`. En GitHub las lanza `.github/workflows/pruebas.yml` con `uv sync --all-groups`.
 
 ### 2. Instalación con `uv` (recomendado)
 
