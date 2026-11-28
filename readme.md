@@ -36,7 +36,7 @@ El sistema ha evolucionado a través de **cinco etapas progresivas**, cada una r
 | **2. Análisis en Notebooks** | Tabulación en `pandas`, desambiguación de `familiaris`, gráficos con `matplotlib`/`seaborn` y mapas interactivos con `folium`. | Evitar repetir descargas de miles de registros cada vez que se ajustaba una gráfica o filtro analítico. | `notebooks/exploracion_01_*.ipynb` a `04_*.ipynb`, `gbif_multiespecie_es_pt.ipynb`. |
 | **3. Persistencia híbrida (MySQL 8 y SQLite)** | Esquema normalizado (`taxones`, `organizaciones`, `datasets`, `ocurrencias`) combinado con columna nativa `JSON` (`raw_json`) e ingesta idempotente. | Separar la **Fase A (Ingesta Online)** de la **Fase B (Análisis Offline)**, garantizando integridad referencial sin perder campos anidados de GBIF (multimedia, hábitat, GADM). | `src/esquema_actual.sql`, `docs/schema_gbif.sql`, `datos/gbif_biodiversidad.sqlite`, `.env`. |
 | **4. Capa ORM con SQLAlchemy 2** | Sustitución del SQL manual por modelos declarativos tipados (`DeclarativeBase`, `Mapped`, `mapped_column`), relaciones y un Repositorio centralizado. | Eliminar SQL duplicado, prevenir consultas N+1 mediante `joinedload` y encapsular lógica de dominio (extracción de fotografías desde `raw_json`). | `src/database.py`, `src/models.py`, `src/repository.py`, `prueba_orm.py`. |
-| **5. Unificación, KPIs y GUI** | Refactorización de adaptadores heredados, creación de módulos de indicadores (`src/kpis/`) e interfaz Tkinter con la descarga en un hilo aparte. | Permitir ingesta en segundo plano (cancelable y con barra de progreso), exploración filtrada y un gráfico por tema desde una única fuente de verdad. | `app_tkinter.py`, `src/gui_tk.py`, `src/kpis/`, `src/kpi_*.py`. |
+| **5. Unificación, KPIs y GUI** | Refactorización de adaptadores heredados, creación de módulos de indicadores (`src/kpis/`) e interfaz Tkinter con la descarga en un hilo aparte. | Permitir ingesta en segundo plano (cancelable y con barra de progreso), exploración filtrada y un gráfico por tema desde una única fuente de verdad. | `app_tkinter.py`, `src/gui_tk.py`, `src/gui/`, `src/kpis/`, `src/kpi_*.py`. |
 
 ---
 
@@ -67,7 +67,14 @@ biodiversidad/
 │   ├── esquema_actual.sql             # Volcado de la base MySQL 8 ya creada
 │   ├── volcarEndpoints.py             # Adaptador Fase A (Registry + ocurrencias -> ORM)
 │   ├── consulta_gbif.py               # Adaptador Fase B (consultas ORM -> pandas.DataFrame)
-│   ├── gui_tk.py                      # Controladores y vistas Tkinter (ttk.Notebook)
+│   ├── gui_tk.py                      # Fachada: from gui_tk import lanzar_gui
+│   ├── gui/                           # Ventana Tkinter, una pestaña por módulo
+│   │   ├── app.py                     # Cuaderno, cola de eventos y lista de pestañas
+│   │   ├── comun.py                   # Fechas, países y textos, sin crear controles
+│   │   ├── hilos.py                   # Hilo de descarga, cancelación y progreso
+│   │   ├── pestana_descarga.py        # Traer datos de GBIF
+│   │   ├── pestana_consultar.py       # Tabla, ficha, CSV y mapa
+│   │   └── pestana_indicadores.py     # Temas, especies y gráficos
 │   ├── paises_gbif.py                 # Códigos ISO de GBIF y el nombre en español, para buscar país
 │   ├── mapa_enlaces.py                # Apertura de fichas GBIF desde mapas generados en cuadernos
 │   ├── kpis/                          # Consultas analíticas de indicadores, un módulo por tema
@@ -97,7 +104,7 @@ El script de creación está en [`docs/schema_gbif.sql`](./docs/schema_gbif.sql)
 * **Unit of Work / Session Context Manager (`get_session`):** Implementado en `src/database.py` con `@contextmanager`, asegurando `commit()` automático o `rollback()` limpio ante fallos y cierre garantizado de conexiones.
 * **Data Mapper & Hybrid Relational-JSON Modeling (`src/models.py`):** Mapea las 4 tablas InnoDB (`CHAR(36)` para UUIDs, `DECIMAL(10,7)` para coordenadas e índices compuestos) junto con propiedades calculadas (`@property` como `url_primera_imagen`, `es_lobo_silvestre`, `habitat_json`) que extraen atributos directamente del diccionario `raw_json`.
 * **Adapter / Facade Pattern (`volcarEndpoints.py` y `consulta_gbif.py`):** Mantiene intactas las firmas y alias Darwin Core (`decimalLatitude`, `scientificName`, `basisOfRecord`) que consumen los cuadernos, delegando internamente en SQLAlchemy 2.
-* **Descarga en segundo plano (`src/gui_tk.py`):** La descarga HTTP paginada y los *upserts* por lotes (`tamano_lote=250`) corren en un `threading.Thread`. El progreso y el resto de cambios de la ventana se encolan en una lista; el hilo principal la vacía cada 150 ms. En este Python, llamar a `after()` desde el hilo de la descarga no programa nada. Cancelar usa un `threading.Event`: si se cancela antes de guardar, no se escribe.
+* **Descarga en segundo plano (`src/gui/`):** La descarga HTTP paginada y los *upserts* por lotes (`tamano_lote=250`) corren en un `threading.Thread` (`gui/hilos.py`). El progreso y el resto de cambios de la ventana se encolan en una lista; el hilo principal la vacía cada 150 ms (`gui/app.py`). En este Python, llamar a `after()` desde el hilo de la descarga no programa nada. Cancelar usa un `threading.Event`: si se cancela antes de guardar, no se escribe. `src/gui_tk.py` solo reexporta `lanzar_gui`, así que `app_tkinter.py` no cambia. Una pestaña nueva es un módulo y una línea en `PESTANAS`.
 
 ### Flujo operativo y exportación
 1. **Fase A (Ingesta Idempotente):** Resuelve el `usageKey`, pagina las ocurrencias con coordenadas y consulta una única vez cada `publishingOrgKey` y `datasetKey` en el *Registry* de GBIF. Inserta mediante `ON DUPLICATE KEY UPDATE`, permitiendo ampliar años o países sin duplicar registros.
@@ -201,11 +208,11 @@ El acceso a datos y la lógica analítica ya viven en `src/` (`database.py`, `mo
 
 ### A. Backend API REST + frontend, si se construye
 * **API:** una dependencia de sesión envolvería `get_session()` en cada petición. Esquemas de salida podrían serializar las entidades ORM, incluidas propiedades como `url_primera_imagen`.
-* **Tareas largas:** la descarga de GBIF, que hoy corre en un hilo de `gui_tk.py`, pasaría a una tarea en segundo plano del servidor.
+* **Tareas largas:** la descarga de GBIF, que hoy corre en un hilo de `src/gui/hilos.py`, pasaría a una tarea en segundo plano del servidor.
 * **Frontend:** tablas paginadas y un mapa en el navegador sustituirían el `ttk.Treeview` y el HTML de Folium.
 
 ### B. Cuadro de mando en Python, si se construye
-Una aplicación Streamlit o Dash importaría `BiodiversidadRepository` y `src/kpis/` y trasladaría los filtros de `gui_tk.py` a controles de esa librería. Ese fichero tampoco existe.
+Una aplicación Streamlit o Dash importaría `BiodiversidadRepository` y `src/kpis/` y trasladaría los filtros de `src/gui/comun.py` a controles de esa librería. Ese programa tampoco existe.
 
 | Capa del sistema | Lo que hay ahora | Lo que una web tendría que añadir |
 | :--- | :--- | :--- |
