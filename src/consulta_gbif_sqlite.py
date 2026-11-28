@@ -1,5 +1,17 @@
+"""Consultas SQLite fuera del repositorio. Obsoleto: usar BiodiversidadRepository y get_session."""
+
+from __future__ import annotations
+
+import warnings
 from contextlib import contextmanager
 from pathlib import Path
+
+warnings.warn(
+    "consulta_gbif_sqlite está obsoleto. Las consultas pasan por BiodiversidadRepository.",
+    DeprecationWarning,
+    stacklevel=2,
+)
+
 import pandas as pd
 from sqlalchemy import bindparam, create_engine, event, text
 from sqlalchemy.engine import Engine

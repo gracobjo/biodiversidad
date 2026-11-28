@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 
 from models import Ocurrencia
 from kpis.filtros import FiltroKpi, aplicar, porcentaje
+from kpis.json_sql import longitud_de_lista
 
 
 @dataclass(frozen=True)
@@ -34,7 +35,7 @@ def fotos_y_habitat(session: Session, filtro: FiltroKpi | None = None) -> Presen
             aplicar(
                 select(func.count())
                 .select_from(Ocurrencia)
-                .where(func.json_length(func.json_extract(Ocurrencia.raw_json, "$.media")) > 0),
+                .where(longitud_de_lista(session, Ocurrencia.raw_json, "$.media") > 0),
                 session,
                 filtro,
             )

@@ -1,3 +1,6 @@
+-- Mismas tablas, columnas, claves e índices que src/models.py.
+-- Los CHECK de longitud y los tipos TEXT/REAL son de este script;
+-- create_all usa los tipos del ORM. No hace falta copiar un archivo antiguo.
 -- Activar el soporte de claves foráneas en SQLite (imprescindible en cada conexión)
 PRAGMA foreign_keys = ON;
 

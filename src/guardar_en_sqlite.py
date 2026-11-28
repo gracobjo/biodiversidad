@@ -1,8 +1,19 @@
+"""Escritura SQLite con sqlite3. Obsoleta: la ingesta pasa por BiodiversidadRepository."""
+
+from __future__ import annotations
+
 import json
 import math
 import sqlite3
+import warnings
 from pathlib import Path
 import requests
+
+warnings.warn(
+    "guardar_en_sqlite está obsoleto. La escritura pasa por BiodiversidadRepository.",
+    DeprecationWarning,
+    stacklevel=2,
+)
 
 from db_sqlite_config import RUTA_DB_SQLITE, RUTA_SCHEMA_SQLITE
 

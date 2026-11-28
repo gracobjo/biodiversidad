@@ -1,9 +1,12 @@
+from __future__ import annotations
+
 from typing import Any, Sequence
 
 from datetime import date
 
 from sqlalchemy import and_, func, or_, select
 from sqlalchemy.dialects.mysql import insert as mysql_insert
+from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.orm import Session, defer, joinedload
 
 from models import Dataset, Ocurrencia, Organizacion, Taxon
@@ -39,32 +42,48 @@ class BiodiversidadRepository:
     def __init__(self, session: Session) -> None:
         self.session = session
 
+    def _upsert(self, modelo, filas: dict[str, Any] | list[dict[str, Any]], columnas_a_actualizar: Sequence[str]) -> None:
+        """Inserta o actualiza según el dialecto. Las columnas no listadas se quedan como estaban."""
+        if not filas:
+            return
+        dialecto = self.session.get_bind().dialect.name
+        claves = [columna.name for columna in modelo.__table__.primary_key.columns]
+        if dialecto == "mysql":
+            stmt = mysql_insert(modelo).values(filas)
+            stmt = stmt.on_duplicate_key_update(**{nombre: getattr(stmt.inserted, nombre) for nombre in columnas_a_actualizar})
+        elif dialecto == "sqlite":
+            stmt = sqlite_insert(modelo).values(filas)
+            stmt = stmt.on_conflict_do_update(
+                index_elements=claves,
+                set_={nombre: getattr(stmt.excluded, nombre) for nombre in columnas_a_actualizar},
+            )
+        else:
+            raise RuntimeError(f"No hay upsert para el dialecto {dialecto}")
+        self.session.execute(stmt)
+
     # ------------------------------------------------------------------
-    # INGESTA IDEMPOTENTE (UPSERT NATIVO MYSQL 8)
+    # INGESTA IDEMPOTENTE (UPSERT POR CLAVE PRIMARIA)
     # ------------------------------------------------------------------
     def upsert_taxon(self, taxon_data: dict[str, Any]) -> None:
-        stmt = mysql_insert(Taxon).values(
-            taxon_key=taxon_data["usageKey"],
-            scientific_name=taxon_data.get("scientificName", ""),
-            canonical_name=taxon_data.get("canonicalName"),
-            taxon_rank=taxon_data.get("rank"),
-            taxonomic_status=taxon_data.get("status"),
-            kingdom=taxon_data.get("kingdom"),
-            phylum=taxon_data.get("phylum"),
-            class_name=taxon_data.get("class"),
-            order_name=taxon_data.get("order"),
-            family=taxon_data.get("family"),
-            genus=taxon_data.get("genus"),
-            species=taxon_data.get("species"),
-            raw_json=taxon_data,
+        self._upsert(
+            Taxon,
+            {
+                "taxon_key": taxon_data["usageKey"],
+                "scientific_name": taxon_data.get("scientificName", ""),
+                "canonical_name": taxon_data.get("canonicalName"),
+                "taxon_rank": taxon_data.get("rank"),
+                "taxonomic_status": taxon_data.get("status"),
+                "kingdom": taxon_data.get("kingdom"),
+                "phylum": taxon_data.get("phylum"),
+                "class_name": taxon_data.get("class"),
+                "order_name": taxon_data.get("order"),
+                "family": taxon_data.get("family"),
+                "genus": taxon_data.get("genus"),
+                "species": taxon_data.get("species"),
+                "raw_json": taxon_data,
+            },
+            ("scientific_name", "canonical_name", "taxonomic_status", "raw_json"),
         )
-        stmt = stmt.on_duplicate_key_update(
-            scientific_name=stmt.inserted.scientific_name,
-            canonical_name=stmt.inserted.canonical_name,
-            taxonomic_status=stmt.inserted.taxonomic_status,
-            raw_json=stmt.inserted.raw_json,
-        )
-        self.session.execute(stmt)
 
     def upsert_organizaciones(self, lista_orgs: list[dict[str, Any]]) -> None:
         if not lista_orgs:
@@ -83,14 +102,7 @@ class BiodiversidadRepository:
             for o in lista_orgs
             if o.get("key")
         ]
-        stmt = mysql_insert(Organizacion).values(filas)
-        stmt = stmt.on_duplicate_key_update(
-            title=stmt.inserted.title,
-            country=stmt.inserted.country,
-            city=stmt.inserted.city,
-            raw_json=stmt.inserted.raw_json,
-        )
-        self.session.execute(stmt)
+        self._upsert(Organizacion, filas, ("title", "country", "city", "raw_json"))
 
     def upsert_datasets(self, lista_datasets: list[dict[str, Any]]) -> None:
         if not lista_datasets:
@@ -108,14 +120,7 @@ class BiodiversidadRepository:
             for d in lista_datasets
             if d.get("key")
         ]
-        stmt = mysql_insert(Dataset).values(filas)
-        stmt = stmt.on_duplicate_key_update(
-            title=stmt.inserted.title,
-            license=stmt.inserted.license,
-            doi=stmt.inserted.doi,
-            raw_json=stmt.inserted.raw_json,
-        )
-        self.session.execute(stmt)
+        self._upsert(Dataset, filas, ("title", "license", "doi", "raw_json"))
 
     def upsert_ocurrencias(self, registros_crudos: list[dict[str, Any]], tamano_lote: int = 250) -> int:
         if not registros_crudos:
@@ -171,18 +176,20 @@ class BiodiversidadRepository:
 
         for i in range(0, len(filas), tamano_lote):
             lote = filas[i : i + tamano_lote]
-            stmt = mysql_insert(Ocurrencia).values(lote)
-            stmt = stmt.on_duplicate_key_update(
-                accepted_scientific_name=stmt.inserted.accepted_scientific_name,
-                comunidad_gadm=stmt.inserted.comunidad_gadm,
-                provincia_gadm=stmt.inserted.provincia_gadm,
-                municipio_gadm=stmt.inserted.municipio_gadm,
-                decimal_latitude=stmt.inserted.decimal_latitude,
-                decimal_longitude=stmt.inserted.decimal_longitude,
-                vitality=stmt.inserted.vitality,
-                raw_json=stmt.inserted.raw_json,
+            self._upsert(
+                Ocurrencia,
+                lote,
+                (
+                    "accepted_scientific_name",
+                    "comunidad_gadm",
+                    "provincia_gadm",
+                    "municipio_gadm",
+                    "decimal_latitude",
+                    "decimal_longitude",
+                    "vitality",
+                    "raw_json",
+                ),
             )
-            self.session.execute(stmt)
 
         return len(filas)
 
@@ -299,10 +306,19 @@ class BiodiversidadRepository:
         anio_max: int | None = None,
         fecha_desde: date | None = None,
         fecha_hasta: date | None = None,
+        provincia: str | None = None,
     ) -> int:
         """Cuenta las filas del mismo filtro que buscar_ocurrencias, sin el límite de pantalla."""
         filtros = self._filtros_ocurrencias(
-            paises, solo_lobo_silvestre, anio_min, comunidad, taxon_key, anio_max, fecha_desde, fecha_hasta
+            paises,
+            solo_lobo_silvestre,
+            anio_min,
+            comunidad,
+            taxon_key,
+            anio_max,
+            fecha_desde,
+            fecha_hasta,
+            provincia=provincia,
         )
         consulta = select(func.count()).select_from(Ocurrencia)
         if filtros:
@@ -320,13 +336,22 @@ class BiodiversidadRepository:
         anio_max: int | None = None,
         fecha_desde: date | None = None,
         fecha_hasta: date | None = None,
+        provincia: str | None = None,
     ) -> Sequence[Ocurrencia]:
         """
         Ordena solo las claves. MySQL falla con el error 1038 si el ORDER BY
         incluye raw_json, porque el buffer de ordenación no cabe con ese JSON.
         """
         filtros = self._filtros_ocurrencias(
-            paises, solo_lobo_silvestre, anio_min, comunidad, taxon_key, anio_max, fecha_desde, fecha_hasta
+            paises,
+            solo_lobo_silvestre,
+            anio_min,
+            comunidad,
+            taxon_key,
+            anio_max,
+            fecha_desde,
+            fecha_hasta,
+            provincia=provincia,
         )
         if comunidad:
             orden = (
