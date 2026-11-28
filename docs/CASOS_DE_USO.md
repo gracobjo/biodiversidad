@@ -17,7 +17,7 @@ Actores: persona investigadora, persona analista, persona ingeniera de datos. La
 | CU-07 | Guardar el lote multi-especie | Ingeniera | RF-16 | `gbif_multiespecie_es_pt_sqlite_mysql.ipynb` |
 | CU-08 | Crear y poblar SQLite del pipeline | Ingeniera | RF-12, RF-14 | `src/` o interfaz |
 | CU-09 | Crear y poblar MySQL del pipeline | Ingeniera | RF-13, RF-14 | cuaderno de ingesta o interfaz |
-| CU-10 | Analizar sin red | Analista | RF-15 | `analisis_offline_gbif.ipynb`, `prueba_lectura_sqlite.py` o interfaz |
+| CU-10 | Analizar sin red | Analista | RF-15 | `analisis_offline_gbif.ipynb`, `consultas_orm_mysql.ipynb`, `prueba_lectura_sqlite.py` o interfaz |
 | CU-11 | Filtrar ocurrencias ya vistas | Analista | RF-20 | interfaz, barra sobre la tabla |
 | CU-12 | Exportar tabla y mapa | Investigadora | RF-09, RF-10, RF-19 | interfaz o celda de exportación del cuaderno |
 | CU-13 | Validar calidad de la muestra | Analista | RF-05, RF-07 | cuadernos de exploración y diccionario de datos |
@@ -104,7 +104,7 @@ Actores: persona investigadora, persona analista, persona ingeniera de datos. La
 **Flujo.**
 
 1. Aplica `docs/schema_gbif.sql`.
-2. Ejecuta `notebooks/ingesta_gbif_mysql.ipynb`, la pestaña Traer datos de GBIF de `python app_tkinter.py`, o en `interfaz_gbif.py` elige MySQL y pulsa Crear y Poblar. Las tres vías terminan en el repositorio ORM. En Traer datos, el texto de la pestaña y el detalle de la descarga dicen el orden: `/v1/species/match`, `/v1/occurrence/search` por país con coordenadas y el periodo escrito, organización, dataset y escritura en MySQL. Cargar especies disponibles lista hasta cinco especies de cada clase para esos países y esas fechas; pulsar una fila rellena Especie. Cancelar antes de guardar no escribe.
+2. Ejecuta `notebooks/ingesta_gbif_mysql.ipynb`, la pestaña Traer datos de GBIF de `python app_tkinter.py`, o en `interfaz_gbif.py` elige MySQL y pulsa Crear y Poblar. Las tres vías terminan en el repositorio ORM. En Traer datos, el texto de la pestaña y el detalle de la descarga dicen el orden: `/v1/species/match`, `/v1/occurrence/search` por país con coordenadas y el periodo escrito, organización, dataset y escritura en MySQL. Buscar país encuentra el código de dos letras por el nombre (Alemania, France o DE) y pulsar la fila lo añade a Países. Cargar especies disponibles lista hasta cinco especies de cada clase para esos países y esas fechas; pulsar una fila rellena Especie. Cancelar antes de guardar no escribe.
 3. Ejecuta `notebooks/analisis_offline_gbif.ipynb`, la pestaña Consultar de `app_tkinter.py` o las consultas de `interfaz_gbif.py`. En Consultar se puede elegir cualquier país ya guardado, un año concreto o un intervalo de fechas.
 
 **Excepción.** Si la conexión es rechazada, no se escribe nada. SQLite sigue siendo utilizable.
@@ -115,7 +115,7 @@ Actores: persona investigadora, persona analista, persona ingeniera de datos. La
 
 **Flujo.**
 
-1. Abre la interfaz o `analisis_offline_gbif.ipynb` o `prueba_lectura_sqlite.py`.
+1. Abre la interfaz, `analisis_offline_gbif.ipynb`, `consultas_orm_mysql.ipynb` o `prueba_lectura_sqlite.py`. El cuaderno de consultas ORM enseña el mapeo y lee MySQL; no escribe.
 2. Pide el resumen, las ocurrencias, el territorio, los datasets o los campos JSON.
 3. No se abre ninguna conexión con `api.gbif.org`.
 
@@ -179,12 +179,12 @@ Actores: persona investigadora, persona analista, persona ingeniera de datos. La
 
 **Flujo.**
 
-1. Abre `python app_tkinter.py`. La primera pestaña es Traer datos de GBIF; después Consultar e Indicadores. Entra en Indicadores. La pestaña calcula el volumen de toda la base y dibuja el gráfico por país.
-2. Elige otro tema en la lista, o acota con país, Desde, Hasta y especie, y pulsa Calcular. El mismo valor en Desde y Hasta deja solo ese año o ese día. Si el tema tiene varios gráficos, elige cuál ver. Contraer datos oculta la tabla; la división entre tabla y gráfico se puede arrastrar.
+1. Abre `python app_tkinter.py`. La primera pestaña es Traer datos de GBIF; después Consultar e Indicadores. Entra en Indicadores. La pestaña calcula el volumen de toda la base y dibuja el gráfico por país. Los nombres de especie se leen sin la cita del autor.
+2. Elige otro tema en la lista, o acota con país, Desde, Hasta, comunidad, provincia y familia, marca una o varias especies y pulsa Calcular. El mismo valor en Desde y Hasta deja solo ese año o ese día. Quitar selección desmarca las casillas: entran todas las de la familia. Si hay dos o más, la tabla y el gráfico empiezan por la comparación entre especies. Si el tema tiene varios gráficos, elige cuál ver. Contraer datos oculta la tabla; la división entre tabla y gráfico se puede arrastrar.
 3. No se abre ninguna conexión con `api.gbif.org` y no se escribe en MySQL.
 
 **Alternativa.** Con el entorno activado, desde la raíz, `python src\kpi_volumen.py` (y el mismo patrón para el resto de `kpi_*.py`) imprime el tema en la consola. El recorte se escribe con `FiltroKpi` dentro del script, como en la sección 4.9 de [documentacion_del_pipeline_gbif_y_mysql_8.md](./documentacion_del_pipeline_gbif_y_mysql_8.md).
 
-**Postcondición.** El resultado queda en la tabla y en el gráfico de la pestaña, o en la consola si se usó el script. La consola no dibuja. El porcentaje de un ranking recortado (municipios, datasets con límite, registradores) se lee sobre el total filtrado. El gráfico de territorio muestra 12 filas por nivel y el de publicadores 8; la tabla no se recorta igual.
+**Postcondición.** El resultado queda en la tabla y en el gráfico de la pestaña, o en la consola si se usó el script. La consola no dibuja. El porcentaje de un ranking recortado (municipios, datasets con límite, registradores) se lee sobre el total filtrado. El gráfico de territorio muestra 12 filas por nivel y el de publicadores 8; la tabla no se recorta igual. La comparación por especie usa como total la suma de las especies comparadas.
 
 **Lectura.** Un conteo de ocurrencias es esfuerzo de publicación. La suma de `individual_count` no es un censo. «Sin dato» entra en los porcentajes de vitalidad, sexo y fase vital.

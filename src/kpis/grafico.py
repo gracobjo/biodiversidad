@@ -10,7 +10,7 @@ from kpis.cobertura import cobertura_campos
 from kpis.evidencia import por_evidencia, por_fase_vital, por_sexo, por_vitalidad
 from kpis.filtros import FiltroKpi
 from kpis.publicadores import por_dataset, por_organizacion, top_registradores
-from kpis.taxonomia import lobo_y_perro, por_taxon
+from kpis.taxonomia import comparar_especies, lobo_y_perro, por_taxon
 from kpis.territorio import por_comunidad, por_municipio, por_provincia
 from kpis.volumen import por_anio, por_mes, por_pais, por_pais_y_anio
 
@@ -49,7 +49,28 @@ def figuras_indicador(
     }
     if tema not in constructores:
         raise ValueError(f"No existe el indicador «{tema}».")
-    return constructores[tema](session, filtro)
+    paneles = constructores[tema](session, filtro)
+    comparacion = _panel_comparacion(session, filtro)
+    if comparacion is not None:
+        return [comparacion, *paneles]
+    return paneles
+
+
+def _panel_comparacion(session: Session, filtro: FiltroKpi) -> tuple[str, Figure] | None:
+    filas = comparar_especies(session, filtro)
+    if len(filas) < 2:
+        return None
+    return (
+        "Por especie",
+        _barras(
+            "Registros por especie",
+            [fila.nombre for fila in filas],
+            [float(fila.total) for fila in filas],
+            "Registros",
+            horizontal=True,
+            mostrar_ceros=True,
+        ),
+    )
 
 
 def _figura(alto: float = 4.8) -> Figure:
@@ -70,12 +91,13 @@ def _barras(
     valores: list[float],
     eje_nombre: str,
     horizontal: bool = False,
+    mostrar_ceros: bool = False,
 ) -> Figure:
     alto = 4.8
     if horizontal:
         alto = max(3.6, 0.28 * len(etiquetas) + 1.15)
     figura = _figura(alto)
-    if not valores or sum(valores) <= 0:
+    if not valores or (sum(valores) <= 0 and not mostrar_ceros):
         return _vacia(figura, titulo)
     eje = figura.add_subplot(1, 1, 1)
     eje.set_title(titulo)

@@ -250,12 +250,21 @@ class BiodiversidadRepository:
         anio_max: int | None = None,
         fecha_desde: date | None = None,
         fecha_hasta: date | None = None,
+        taxon_keys: Sequence[int] | None = None,
+        provincia: str | None = None,
+        familia: str | None = None,
     ) -> list[Any]:
         filtros: list[Any] = []
         if paises:
             filtros.append(Ocurrencia.country_code.in_(list(paises)))
-        if taxon_key is not None:
+        if taxon_keys:
+            filtros.append(Ocurrencia.taxon_key.in_(tuple(taxon_keys)))
+        elif taxon_key is not None:
             filtros.append(Ocurrencia.taxon_key == taxon_key)
+        elif familia == "Sin familia":
+            filtros.append(Ocurrencia.taxon_key.in_(select(Taxon.taxon_key).where(Taxon.family.is_(None))))
+        elif familia:
+            filtros.append(Ocurrencia.taxon_key.in_(select(Taxon.taxon_key).where(Taxon.family == familia)))
         if solo_lobo_silvestre:
             filtros.append(Ocurrencia.specific_epithet == "lupus")
             filtros.append(
@@ -276,6 +285,8 @@ class BiodiversidadRepository:
                 filtros.append(Ocurrencia.year <= anio_max)
         if comunidad:
             filtros.append(Ocurrencia.comunidad_gadm == comunidad)
+        if provincia:
+            filtros.append(Ocurrencia.provincia_gadm == provincia)
         return filtros
 
     def contar_ocurrencias(
@@ -382,8 +393,33 @@ class BiodiversidadRepository:
         return [(r.region, r.evidencia, r.total) for r in self.session.execute(stmt).all()]
 
     def listar_taxones(self) -> list[tuple[int, str]]:
-        stmt = select(Taxon.taxon_key, Taxon.scientific_name).order_by(Taxon.scientific_name)
-        return [(r.taxon_key, r.scientific_name) for r in self.session.execute(stmt).all()]
+        nombre = func.coalesce(Taxon.canonical_name, Taxon.scientific_name).label("nombre")
+        stmt = select(Taxon.taxon_key, nombre).order_by(nombre)
+        return [(r.taxon_key, r.nombre) for r in self.session.execute(stmt).all()]
+
+    def listar_taxones_con_familia(self) -> list[tuple[int, str, str | None]]:
+        nombre = func.coalesce(Taxon.canonical_name, Taxon.scientific_name).label("nombre")
+        stmt = select(Taxon.taxon_key, nombre, Taxon.family).order_by(
+            Taxon.family.is_(None), Taxon.family, nombre
+        )
+        return [(r.taxon_key, r.nombre, r.family) for r in self.session.execute(stmt).all()]
+
+    def listar_provincias(self, paises: Sequence[str] | None = None, comunidad: str | None = None) -> list[str]:
+        condiciones: list[Any] = [
+            Ocurrencia.provincia_gadm.is_not(None),
+            Ocurrencia.provincia_gadm != "",
+        ]
+        if paises:
+            condiciones.append(Ocurrencia.country_code.in_(list(paises)))
+        if comunidad:
+            condiciones.append(Ocurrencia.comunidad_gadm == comunidad)
+        stmt = (
+            select(Ocurrencia.provincia_gadm)
+            .where(*condiciones)
+            .distinct()
+            .order_by(Ocurrencia.provincia_gadm)
+        )
+        return list(self.session.scalars(stmt).all())
 
     def listar_paises(self) -> list[str]:
         stmt = (

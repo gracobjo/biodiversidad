@@ -26,6 +26,7 @@ from exportacion_gbif import CARPETA_SALIDAS, exportar_csv, exportar_mapa_html
 from kpis import FiltroKpi
 from kpis.grafico import figuras_indicador
 from kpis.vista import NodoIndicador, TEMAS, filas_indicador
+from paises_gbif import buscar_paises
 from models import Ocurrencia
 from repository import BiodiversidadRepository
 
@@ -64,6 +65,7 @@ class BiodiversidadApp(tk.Tk):
         self._ocurrencias: list[Ocurrencia] = []
         self._total_filtro = 0
         self._mapa_taxones: dict[str, int] = {}
+        self._taxones_kpi: list[tuple[int, str, str | None]] = []
         self._paises_en_bd: set[str] = set()
         self._orden_col = "anio"
         self._orden_desc = True
@@ -273,15 +275,30 @@ class BiodiversidadApp(tk.Tk):
         entrada_hasta.grid(row=0, column=5, padx=(0, 12), sticky="w")
         entrada_hasta.bind("<Return>", lambda _e: self.calcular_indicadores())
 
-        ttk.Label(filtros, text="Especie:").grid(row=0, column=6, padx=(0, 4), sticky="w")
-        self.var_especie_kpi = tk.StringVar(value="Todas las especies")
-        self.cb_especie_kpi = ttk.Combobox(
-            filtros, textvariable=self.var_especie_kpi, values=("Todas las especies",), state="readonly", width=28
+        ttk.Label(filtros, text="Comunidad:").grid(row=0, column=6, padx=(0, 4), sticky="w")
+        self.var_comunidad_kpi = tk.StringVar(value="Todas las comunidades")
+        self.cb_comunidad_kpi = ttk.Combobox(
+            filtros, textvariable=self.var_comunidad_kpi, values=("Todas las comunidades",), state="readonly", width=28
         )
-        self.cb_especie_kpi.grid(row=0, column=7, padx=(0, 12), sticky="w")
-        self.cb_especie_kpi.bind("<<ComboboxSelected>>", lambda _e: self._actualizar_filtro_lobo_kpi())
+        self.cb_comunidad_kpi.grid(row=0, column=7, padx=(0, 12), sticky="w")
+        self.cb_comunidad_kpi.bind("<<ComboboxSelected>>", self._al_cambiar_comunidad_kpi)
 
         ttk.Button(filtros, text="Calcular", command=self.calcular_indicadores).grid(row=0, column=8, sticky="e")
+
+        ttk.Label(filtros, text="Provincia:").grid(row=1, column=0, padx=(0, 4), pady=(8, 0), sticky="w")
+        self.var_provincia_kpi = tk.StringVar(value="Todas las provincias")
+        self.cb_provincia_kpi = ttk.Combobox(
+            filtros, textvariable=self.var_provincia_kpi, values=("Todas las provincias",), state="readonly", width=28
+        )
+        self.cb_provincia_kpi.grid(row=1, column=1, columnspan=2, padx=(0, 12), pady=(8, 0), sticky="w")
+
+        ttk.Label(filtros, text="Familia:").grid(row=1, column=3, padx=(0, 4), pady=(8, 0), sticky="w")
+        self.var_familia_kpi = tk.StringVar(value="Todas las familias")
+        self.cb_familia_kpi = ttk.Combobox(
+            filtros, textvariable=self.var_familia_kpi, values=("Todas las familias",), state="readonly", width=24
+        )
+        self.cb_familia_kpi.grid(row=1, column=4, columnspan=2, padx=(0, 12), pady=(8, 0), sticky="w")
+        self.cb_familia_kpi.bind("<<ComboboxSelected>>", lambda _e: self._rellenar_especies_kpi())
 
         self.var_lobo_kpi = tk.BooleanVar(value=False)
         self.chk_lobo_kpi = ttk.Checkbutton(
@@ -289,11 +306,34 @@ class BiodiversidadApp(tk.Tk):
             text="Excluir perro doméstico (dejar solo lobo)",
             variable=self.var_lobo_kpi,
         )
-        self.chk_lobo_kpi.grid(row=1, column=0, columnspan=5, sticky="w", pady=(8, 0))
+        self.chk_lobo_kpi.grid(row=1, column=6, columnspan=3, sticky="w", pady=(8, 0))
+
+        ttk.Label(filtros, text="Especies:").grid(row=2, column=0, pady=(8, 0), sticky="nw")
+        marco_especies = ttk.Frame(filtros)
+        marco_especies.grid(row=2, column=1, columnspan=6, pady=(8, 0), sticky="ew")
+        self._canvas_especies = tk.Canvas(marco_especies, height=92, highlightthickness=0)
+        scroll_especies = ttk.Scrollbar(marco_especies, orient="vertical", command=self._canvas_especies.yview)
+        self._marco_checks_especies = ttk.Frame(self._canvas_especies)
+        self._ventana_checks_especies = self._canvas_especies.create_window((0, 0), window=self._marco_checks_especies, anchor="nw")
+        self._marco_checks_especies.bind("<Configure>", self._ajustar_scroll_especies)
+        self._canvas_especies.bind("<Configure>", self._ancho_checks_especies)
+        self._canvas_especies.configure(yscrollcommand=scroll_especies.set)
+        self._canvas_especies.pack(side="left", fill="both", expand=True)
+        scroll_especies.pack(side="left", fill="y")
+        self._canvas_especies.bind("<MouseWheel>", self._rueda_especies)
+        self._vars_especies_kpi: dict[str, tk.BooleanVar] = {}
+        acciones = ttk.Frame(filtros)
+        acciones.grid(row=2, column=7, sticky="ne", pady=(8, 0))
+        ttk.Button(acciones, text="Quitar selección", command=self._limpiar_especies_kpi).pack(anchor="e")
+        self.lbl_marcas_kpi = ttk.Label(acciones, text="Ninguna marcada")
+        self.lbl_marcas_kpi.pack(anchor="e", pady=(6, 0))
+
         ttk.Label(
             filtros,
-            text="Vacío mide toda la base. Fecha: 2018, o 2018-03-01. El mismo valor en Desde y Hasta acota ese año o ese día.",
-        ).grid(row=1, column=5, columnspan=4, sticky="w", pady=(8, 0))
+            text="Marca las casillas de las especies a comparar. Quitar selección las deja en blanco y entran todas las de la familia. Fecha: 2018, o 2018-03-01.",
+        ).grid(row=3, column=0, columnspan=9, sticky="w", pady=(8, 0))
+
+        self.cb_pais_kpi.bind("<<ComboboxSelected>>", self._al_cambiar_pais_kpi)
 
         cuerpo = ttk.Panedwindow(self.tab_indicadores, orient="horizontal")
         cuerpo.pack(fill="both", expand=True)
@@ -398,8 +438,17 @@ class BiodiversidadApp(tk.Tk):
         self.btn_especies.grid(row=1, column=5, columnspan=2, padx=(8, 0), pady=(8, 0), sticky="w")
         ttk.Label(
             params,
-            text="País: FR o ES, PT. Fecha: 2018 o 2018-03-01.",
+            text="O busca el país por su nombre.",
         ).grid(row=1, column=7, columnspan=2, padx=(8, 0), pady=(8, 0), sticky="w")
+
+        ttk.Label(params, text="Buscar país:").grid(row=2, column=0, padx=(0, 4), pady=(8, 0), sticky="w")
+        self.var_buscar_pais = tk.StringVar()
+        entrada_pais = ttk.Entry(params, textvariable=self.var_buscar_pais, width=28)
+        entrada_pais.grid(row=2, column=1, columnspan=2, padx=(0, 12), pady=(8, 0), sticky="w")
+        entrada_pais.bind("<KeyRelease>", self._filtrar_paises_gbif)
+        ttk.Label(params, text="Pulsa una fila para añadir el código a Países.").grid(
+            row=2, column=3, columnspan=5, padx=(0, 4), pady=(8, 0), sticky="w"
+        )
 
         como = ttk.Label(
             self.tab_descarga,
@@ -415,6 +464,29 @@ class BiodiversidadApp(tk.Tk):
             justify="left",
         )
         como.pack(fill="x", pady=(0, 8))
+
+        marco_paises = ttk.LabelFrame(self.tab_descarga, text="Países que admite GBIF", padding=8)
+        marco_paises.pack(fill="x", pady=(0, 8))
+        self.tree_paises = ttk.Treeview(
+            marco_paises,
+            columns=("codigo", "espanol", "ingles"),
+            show="headings",
+            selectmode="browse",
+            height=5,
+        )
+        for col, texto, ancho in (
+            ("codigo", "Código", 70),
+            ("espanol", "Nombre", 280),
+            ("ingles", "Nombre en GBIF", 280),
+        ):
+            self.tree_paises.heading(col, text=texto)
+            self.tree_paises.column(col, width=ancho, anchor="w")
+        scroll_paises = ttk.Scrollbar(marco_paises, orient="vertical", command=self.tree_paises.yview)
+        self.tree_paises.configure(yscrollcommand=scroll_paises.set)
+        self.tree_paises.pack(side="left", fill="x", expand=True)
+        scroll_paises.pack(side="right", fill="y")
+        self.tree_paises.insert("", "end", iid="vacio", values=("", "Escribe Alemania, France o DE.", ""))
+        self.tree_paises.bind("<<TreeviewSelect>>", self._anadir_pais_gbif)
 
         marco_especies = ttk.LabelFrame(self.tab_descarga, text="Especies con coordenadas", padding=8)
         marco_especies.pack(fill="both", expand=True, pady=(0, 8))
@@ -554,17 +626,125 @@ class BiodiversidadApp(tk.Tk):
         else:
             self.chk_lobo.grid_remove()
 
+    def _especies_kpi_seleccionadas(self) -> list[str]:
+        return [nombre for nombre, variable in self._vars_especies_kpi.items() if variable.get()]
+
+    def _es_canis_lupus(self, nombre: str) -> bool:
+        if self._mapa_taxones.get(nombre) == TAXON_LOBO:
+            return True
+        return nombre.lower().startswith("canis lupus")
+
+    def _limpiar_especies_kpi(self) -> None:
+        for variable in self._vars_especies_kpi.values():
+            variable.set(False)
+        self._actualizar_filtro_lobo_kpi()
+
+    def _ajustar_scroll_especies(self, _evento=None) -> None:
+        self._canvas_especies.configure(scrollregion=self._canvas_especies.bbox("all"))
+
+    def _ancho_checks_especies(self, evento) -> None:
+        self._canvas_especies.itemconfigure(self._ventana_checks_especies, width=evento.width)
+
+    def _rueda_especies(self, evento) -> None:
+        self._canvas_especies.yview_scroll(int(-evento.delta / 120), "units")
+
+    def _rellenar_familias_kpi(self) -> None:
+        familias = sorted({familia or "Sin familia" for _, _, familia in self._taxones_kpi})
+        opciones = ["Todas las familias", *familias]
+        self.cb_familia_kpi["values"] = opciones
+        if self.var_familia_kpi.get() not in opciones:
+            self.var_familia_kpi.set("Todas las familias")
+
+    def _rellenar_especies_kpi(self) -> None:
+        marcadas = set(self._especies_kpi_seleccionadas())
+        for hijo in self._marco_checks_especies.winfo_children():
+            hijo.destroy()
+        self._vars_especies_kpi = {}
+        familia = self.var_familia_kpi.get()
+        for _clave, nombre, familia_taxon in self._taxones_kpi:
+            etiqueta = familia_taxon or "Sin familia"
+            if familia not in ("", "Todas las familias") and etiqueta != familia:
+                continue
+            variable = tk.BooleanVar(value=nombre in marcadas)
+            self._vars_especies_kpi[nombre] = variable
+            casilla = ttk.Checkbutton(
+                self._marco_checks_especies,
+                text=nombre,
+                variable=variable,
+                command=self._actualizar_filtro_lobo_kpi,
+            )
+            casilla.pack(anchor="w")
+            casilla.bind("<MouseWheel>", self._rueda_especies)
+        self._actualizar_filtro_lobo_kpi()
+
+    def _al_cambiar_pais_kpi(self, _evento=None) -> None:
+        self._recargar_territorio_kpi()
+
+    def _al_cambiar_comunidad_kpi(self, _evento=None) -> None:
+        self.var_provincia_kpi.set("Todas las provincias")
+        self._recargar_territorio_kpi()
+
+    def _recargar_territorio_kpi(self) -> None:
+        if not self._bd_ok:
+            return
+        with get_session() as session:
+            self._actualizar_territorio_kpi(BiodiversidadRepository(session))
+
+    def _actualizar_territorio_kpi(self, repo: BiodiversidadRepository) -> None:
+        try:
+            paises = self._paises_seleccionados(self.var_pais_kpi)
+        except ValueError:
+            paises = None
+        comunidades = repo.listar_comunidades(paises=paises)
+        opciones_comunidad = ["Todas las comunidades", *comunidades]
+        self.cb_comunidad_kpi["values"] = opciones_comunidad
+        if self.var_comunidad_kpi.get() not in opciones_comunidad:
+            self.var_comunidad_kpi.set("Todas las comunidades")
+        comunidad = self.var_comunidad_kpi.get()
+        if comunidad == "Todas las comunidades":
+            comunidad = None
+        provincias = repo.listar_provincias(paises=paises, comunidad=comunidad)
+        opciones_provincia = ["Todas las provincias", *provincias]
+        self.cb_provincia_kpi["values"] = opciones_provincia
+        if self.var_provincia_kpi.get() not in opciones_provincia:
+            self.var_provincia_kpi.set("Todas las provincias")
+
     def _actualizar_filtro_lobo_kpi(self) -> None:
-        if self._especie_permite_filtro_lobo(self.var_especie_kpi.get()):
+        nombres = self._especies_kpi_seleccionadas()
+        if nombres:
+            visible = all(self._es_canis_lupus(nombre) for nombre in nombres)
+        else:
+            familia = self.var_familia_kpi.get()
+            visible = familia in ("", "Todas las familias", "Canidae")
+        if visible:
             self.chk_lobo_kpi.grid()
         else:
             self.var_lobo_kpi.set(False)
             self.chk_lobo_kpi.grid_remove()
+        marcas = len(self._especies_kpi_seleccionadas())
+        if marcas == 0:
+            texto = "Ninguna marcada"
+        elif marcas == 1:
+            texto = "1 marcada"
+        else:
+            texto = f"{marcas} marcadas"
+        self.lbl_marcas_kpi.config(text=texto)
 
     def _filtro_kpi(self) -> FiltroKpi:
-        especie = self.var_especie_kpi.get()
-        taxon_key = None if especie == "Todas las especies" else self._mapa_taxones.get(especie)
-        solo_lobo = self.var_lobo_kpi.get() and self._especie_permite_filtro_lobo(especie)
+        nombres = self._especies_kpi_seleccionadas()
+        claves = tuple(self._mapa_taxones[nombre] for nombre in nombres if nombre in self._mapa_taxones)
+        familia = self.var_familia_kpi.get().strip()
+        if familia in ("", "Todas las familias"):
+            familia = None
+        comunidad = self.var_comunidad_kpi.get().strip()
+        if comunidad in ("", "Todas las comunidades"):
+            comunidad = None
+        provincia = self.var_provincia_kpi.get().strip()
+        if provincia in ("", "Todas las provincias"):
+            provincia = None
+        solo_lobo = self.var_lobo_kpi.get() and (
+            not nombres or all(self._es_canis_lupus(nombre) for nombre in nombres)
+        )
         intervalo = self._intervalo(self.var_desde_kpi, self.var_hasta_kpi)
         return FiltroKpi(
             paises=self._paises_seleccionados(self.var_pais_kpi),
@@ -572,7 +752,10 @@ class BiodiversidadApp(tk.Tk):
             anio_max=intervalo["anio_max"],
             fecha_desde=intervalo["fecha_desde"],
             fecha_hasta=intervalo["fecha_hasta"],
-            taxon_key=taxon_key,
+            comunidad=comunidad,
+            provincia=provincia,
+            taxon_keys=claves or None,
+            familia=None if claves else familia,
             solo_lobo_silvestre=solo_lobo,
         )
 
@@ -784,21 +967,21 @@ class BiodiversidadApp(tk.Tk):
                 repo = BiodiversidadRepository(session)
                 conteos = repo.resumen_conteo_tablas()
                 taxones = repo.listar_taxones()
+                self._taxones_kpi = repo.listar_taxones_con_familia()
                 self._paises_en_bd = set(repo.listar_paises())
                 opciones_pais = ["Todos", "ES + PT", *sorted(self._paises_en_bd)]
                 self.cb_pais["values"] = opciones_pais
                 self.cb_pais_kpi["values"] = opciones_pais
                 self._actualizar_lista_comunidades(repo_existente=repo)
+                self._actualizar_territorio_kpi(repo)
             self._mapa_taxones = {nombre: clave for clave, nombre in taxones}
             opciones = ["Todas las especies", *self._mapa_taxones.keys()]
             self.cb_especie_filtro["values"] = opciones
-            self.cb_especie_kpi["values"] = opciones
             if self.var_especie_filtro.get() not in opciones:
                 self.var_especie_filtro.set("Todas las especies")
-            if self.var_especie_kpi.get() not in opciones:
-                self.var_especie_kpi.set("Todas las especies")
+            self._rellenar_familias_kpi()
+            self._rellenar_especies_kpi()
             self._actualizar_filtro_lobo()
-            self._actualizar_filtro_lobo_kpi()
             self._bd_ok = True
             self.lbl_estado_bd.config(
                 text=(
@@ -1161,6 +1344,31 @@ class BiodiversidadApp(tk.Tk):
         if any(len(pais) != 2 or not pais.isalpha() for pais in paises):
             raise ValueError("Cada país es un código de dos letras: FR, IT, MA, ES.")
         return paises
+
+    def _filtrar_paises_gbif(self, _evento=None) -> None:
+        hijos = self.tree_paises.get_children()
+        if hijos:
+            self.tree_paises.delete(*hijos)
+        texto = self.var_buscar_pais.get().strip()
+        if not texto:
+            self.tree_paises.insert("", "end", iid="vacio", values=("", "Escribe Alemania, France o DE.", ""))
+            return
+        filas = buscar_paises(texto)
+        if not filas:
+            self.tree_paises.insert("", "end", iid="vacio", values=("", "Ningún país coincide.", ""))
+            return
+        for codigo, espanol, ingles in filas:
+            self.tree_paises.insert("", "end", iid=codigo, values=(codigo, espanol, ingles))
+
+    def _anadir_pais_gbif(self, _evento=None) -> None:
+        seleccion = self.tree_paises.selection()
+        if not seleccion or seleccion[0] == "vacio":
+            return
+        codigo = seleccion[0]
+        actuales = [parte.strip().upper() for parte in self.var_paises_ing.get().split(",") if parte.strip()]
+        if codigo not in actuales:
+            actuales.append(codigo)
+        self.var_paises_ing.set(",".join(actuales))
 
     def _usar_especie_catalogo(self, _evento=None) -> None:
         seleccion = self.tree_especies.selection()

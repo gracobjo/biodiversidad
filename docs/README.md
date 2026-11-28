@@ -85,7 +85,7 @@ Casos de uso, componentes, la ventana ORM (`app_tkinter.py`, `BiodiversidadRepos
 
 ### 8. Pipelines
 - [documentacion_del_pipeline_gbif_y_sqlite.md](./documentacion_del_pipeline_gbif_y_sqlite.md)
-- [documentacion_del_pipeline_gbif_y_mysql_8.md](./documentacion_del_pipeline_gbif_y_mysql_8.md). La sección 4.9 describe los indicadores de `src/kpis/`, la pestaña Indicadores (tabla y gráfico) y los lanzadores `src/kpi_*.py`.
+- [documentacion_del_pipeline_gbif_y_mysql_8.md](./documentacion_del_pipeline_gbif_y_mysql_8.md). La sección 4.9 describe los indicadores de `src/kpis/`, la pestaña Indicadores (tabla y gráfico) y los lanzadores `src/kpi_*.py`. La sección 5.3 describe el cuaderno que explica el ORM y consulta MySQL.
 
 ---
 
@@ -157,7 +157,7 @@ Los dos cuadernos aplican el límite de descarga a ámbitos distintos; sus mapas
 
 ## 📝 Alcance de la aplicación
 
-La aplicación no está fija en una especie ni en un país. Cada consulta elige el nombre científico, uno o varios códigos ISO y un año o un intervalo de fechas. MySQL y SQLite acumulan lo descargado. La pestaña Indicadores mide esa base.
+La aplicación no está fija en una especie ni en un país. Cada consulta elige el nombre científico, uno o varios códigos ISO y un año o un intervalo de fechas. En Traer datos el código se puede buscar por el nombre del país. En Indicadores se comparan varias especies de una misma familia. MySQL y SQLite acumulan lo descargado.
 
 ### Muestra del cuaderno 01: *Canis lupus*
 - **Nombre científico:** Canis lupus Linnaeus, 1758
@@ -200,6 +200,8 @@ Si encuentras:
 | 1.3 | 2026-11-27 | El alcance de la aplicación deja de presentarse como solo el estudio del lobo. La muestra de 600 registros queda acotada al cuaderno 01 |
 | 1.4 | 2026-11-27 | Traer datos explica la descarga y carga especies disponibles para esos países y ese periodo |
 | 1.5 | 2026-11-27 | La ventana abre Traer datos, Consultar e Indicadores. El indicador se ve también en gráfico y la tabla se puede contraer |
+| 1.6 | 2026-11-28 | Indicadores compara varias especies de una familia, en una comunidad y provincia. Traer datos busca el país por su nombre. Las listas usan el nombre canónico, sin la cita del autor |
+| 1.7 | 2026-11-28 | El cuaderno `consultas_orm_mysql.ipynb` explica el mapeo ORM y consulta MySQL sin escribir ni llamar a GBIF |
 
 ---
 
@@ -211,7 +213,7 @@ Si encuentras:
 
 ---
 
-**Última actualización:** 2026-11-27  
+**Última actualización:** 2026-11-28  
 **Ubicación:** `docs/` (esta carpeta)
 
 ---

@@ -17,7 +17,7 @@ from kpis.publicadores import (
     por_organizacion,
     top_registradores,
 )
-from kpis.taxonomia import lobo_y_perro, por_taxon, sin_taxon_en_catalogo, taxones_sin_ocurrencias
+from kpis.taxonomia import comparar_especies, lobo_y_perro, por_taxon, sin_taxon_en_catalogo, taxones_sin_ocurrencias
 from kpis.territorio import por_comunidad, por_municipio, por_provincia
 from kpis.volumen import Conteo, por_anio, por_mes, por_pais, por_pais_y_anio
 
@@ -91,7 +91,28 @@ def filas_indicador(tema: str, session: Session, filtro: FiltroKpi | None = None
     }
     if tema not in constructores:
         raise ValueError(f"No existe el indicador «{tema}».")
-    return constructores[tema](session, filtro)
+    nodos, estado = constructores[tema](session, filtro)
+    comparacion = _nodo_comparacion(session, filtro)
+    if comparacion is not None:
+        nodos = [comparacion, *nodos]
+    return nodos, estado
+
+
+def _nodo_comparacion(session: Session, filtro: FiltroKpi) -> NodoIndicador | None:
+    filas = comparar_especies(session, filtro)
+    if len(filas) < 2:
+        return None
+    total = sum(fila.total for fila in filas)
+    hijos = tuple(
+        NodoIndicador(
+            fila.nombre,
+            detalle=fila.rango or "",
+            registros=_n(fila.total),
+            porcentaje=_p(porcentaje(fila.total, total)),
+        )
+        for fila in filas
+    )
+    return _seccion("Comparación por especie", hijos)
 
 
 def _n(valor: int) -> str:

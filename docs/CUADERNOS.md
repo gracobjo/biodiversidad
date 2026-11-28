@@ -15,7 +15,7 @@ Ejecución habitual:
 
 Hay dos ventanas de escritorio, ninguna es un cuaderno. `python app_tkinter.py` abre la de MySQL: ingesta y consultas pasan por el ORM (`get_session` y `BiodiversidadRepository`). `python interfaz_gbif.py` abre la ventana que también usa SQLite y exporta CSV, JSON y HTML. Antes de poblar o consultar, la base tiene que estar iniciada: en SQLite, el archivo `datos/gbif_biodiversidad.sqlite` con el esquema creado; en MySQL, el servidor en marcha, la base `gbif_biodiversidad` creada y `.env` con la conexión.
 
-Los indicadores de esa base MySQL están en la pestaña Indicadores de `python app_tkinter.py`, la tercera de la ventana (antes van Traer datos de GBIF y Consultar). Al abrirla calcula el volumen de toda la base y dibuja el gráfico por país; el resto de temas se elige a la izquierda y, si hay varios gráficos, con los botones de esa zona. Contraer datos oculta la tabla. Los mismos números salen por consola, sin gráfico, con `python src\kpi_volumen.py` y el resto de `kpi_*.py`, con el entorno activado. El detalle está en la sección 4.9 de `documentacion_del_pipeline_gbif_y_mysql_8.md`.
+Los indicadores de esa base MySQL están en la pestaña Indicadores de `python app_tkinter.py`, la tercera de la ventana (antes van Traer datos de GBIF y Consultar). Al abrirla calcula el volumen de toda la base y dibuja el gráfico por país; el resto de temas se elige a la izquierda y, si hay varios gráficos, con los botones de esa zona. Se pueden marcar varias especies de una familia, en la misma comunidad y provincia: la comparación es la primera fila y el gráfico Por especie. Los nombres de la lista no llevan la cita del autor. Contraer datos oculta la tabla. Los mismos números salen por consola, sin gráfico, con `python src\kpi_volumen.py` y el resto de `kpi_*.py`, con el entorno activado. El detalle está en la sección 4.9 de `documentacion_del_pipeline_gbif_y_mysql_8.md`.
 
 ## Cuál usar
 
@@ -31,6 +31,7 @@ Los cuatro cuadernos de exploración llevan un número. Abre el **01** primero. 
 | | Varias especies a CSV y mapas, sin base de datos | `gbif_multiespecie_es_pt.ipynb` |
 | | Lo mismo y, además, guardarlo en SQLite o MySQL | `gbif_multiespecie_es_pt_sqlite_mysql.ipynb` |
 | | Llenar MySQL 8 con el esquema de `src/` | `ingesta_gbif_mysql.ipynb` y después `analisis_offline_gbif.ipynb` |
+| | Ver cómo está construido el ORM y lanzar sus consultas | `consultas_orm_mysql.ipynb` |
 | | Llenar y consultar `datos/gbif_biodiversidad.sqlite` | no hace falta cuaderno: `src/ingesta_gbif_sqlite.py` o la interfaz |
 
 ## Exploración de una especie
@@ -63,13 +64,17 @@ Archivo de la primera exploración ibérica. Antes se llamaba `exploracion_biodi
 
 ### `ingesta_gbif_mysql.ipynb`
 
-Fase A del pipeline MySQL descrito en `documentacion_del_pipeline_gbif_y_mysql_8.md`. Resuelve el taxón, pagina ocurrencias (por defecto *Canis lupus*, ES y PT, 2000–2026, máximo 1.000 por país) y llama a `guardar_en_mysql`, que escribe con el ORM. La primera celda recarga `repository` y `volcarEndpoints` para que el kernel coja el código nuevo. Hace falta MySQL 8, el esquema `docs/schema_gbif.sql` y `.env`. La misma ingesta está en la pestaña Traer datos de GBIF de `python app_tkinter.py`, donde el país puede ser cualquier código ISO y el tiempo un año, un intervalo de años o un intervalo de fechas. Esa pestaña explica los pasos de la descarga. Cargar especies disponibles lista hasta cinco especies de cada clase, con coordenadas, para esos países y ese periodo; pulsar una fila rellena la especie.
+Fase A del pipeline MySQL descrito en `documentacion_del_pipeline_gbif_y_mysql_8.md`. Resuelve el taxón, pagina ocurrencias (por defecto *Canis lupus*, ES y PT, 2000–2026, máximo 1.000 por país) y llama a `guardar_en_mysql`, que escribe con el ORM. La primera celda recarga `repository` y `volcarEndpoints` para que el kernel coja el código nuevo. Hace falta MySQL 8, el esquema `docs/schema_gbif.sql` y `.env`. La misma ingesta está en la pestaña Traer datos de GBIF de `python app_tkinter.py`, donde el país puede ser cualquier código ISO y el tiempo un año, un intervalo de años o un intervalo de fechas. Buscar país resuelve ese código a partir del nombre. Esa pestaña explica los pasos de la descarga. Cargar especies disponibles lista hasta cinco especies de cada clase, con coordenadas, para esos países y ese periodo; pulsar una fila rellena la especie.
 
 ### `analisis_offline_gbif.ipynb`
 
 Fase B. Lee MySQL con `src/consulta_gbif.py`, que abre `get_session()` y usa `BiodiversidadRepository`: resumen, ocurrencias, filtro de lobo silvestre, territorio, datasets, campos dentro de `raw_json` y mapa Folium. El mapa llama a `activar_enlaces_externos` para que la ficha de GBIF se abra desde la vista del cuaderno. No llama a la API. La misma consulta está en la pestaña Consultar de `python app_tkinter.py`: al abrir muestra la tabla y la ficha del registro. El país admite un código ISO, varios o Todos. Desde y Hasta admiten un año (`2018`) o una fecha (`2018-03-01`); el mismo valor en los dos acota ese año o ese día, y Hasta vacío llega hasta hoy. El mapa y el CSV salen de las filas que quedan en pantalla. Si el país no se ha descargado, el contador queda en cero y lo indica.
 
 La copia en Markdown de estos dos cuadernos, y la de `gbif_especies_por_clase_es_pt.ipynb`, está en `docs/exportaciones/`. El mapa Folium del análisis offline no se incrusta: queda en `salidas_gbif_multiespecie/mapa_ocurrencias_gbif.html`.
+
+### `consultas_orm_mysql.ipynb`
+
+Explica el ORM de `src/` y consulta MySQL con él. No llama a GBIF y no escribe en la base. Recorre las cuatro piezas: `Base` y las clases de `models.py` (`mapped_column` y `relationship`), la sesión de `get_session()` a partir de `.env`, un `select()` con el SQL que recibe MySQL, el cruce de ocurrencia y taxón, la comparación de especies de una familia, la lectura de `raw_json` y el `FiltroKpi` de Indicadores. Los nombres salen de `canonical_name`. Hace falta MySQL en marcha, la base `gbif_biodiversidad` y `.env`. El kernel es el de `.venv`. Un conteo sigue siendo de registros publicados.
 
 ### `gbif_especies_por_clase_es_pt.ipynb`
 

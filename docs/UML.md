@@ -51,6 +51,7 @@ flowchart TB
     multibd[multi-especie SQLite y MySQL]
     ingesta[ingesta MySQL]
     offline[análisis offline MySQL]
+    ormnb[consultas ORM MySQL]
   end
 
   ui[interfaz_gbif.py]
@@ -83,6 +84,8 @@ flowchart TB
   servicio --> mysqlpy
   ingesta --> mysqlpy
   offline --> cmysql
+  ormnb --> sesion
+  ormnb --> repo
   mysqlpy --> sesion
   cmysql --> sesion
   kpis --> sesion
@@ -164,7 +167,7 @@ classDiagram
 
 ## 3.1. ORM de MySQL
 
-`app_tkinter.py` llama a `lanzar_gui()`. La ventana y los cuadernos de MySQL comparten sesión y repositorio.
+`app_tkinter.py` llama a `lanzar_gui()`. La ventana, `analisis_offline_gbif.ipynb` y `consultas_orm_mysql.ipynb` comparten sesión y repositorio. Ese último cuaderno recorre las clases y lanza los `select()`; no escribe.
 
 ```mermaid
 classDiagram
@@ -174,6 +177,7 @@ classDiagram
     +exportar_csv()
     +descargar()
     +cargar_especies_disponibles()
+    +anadir_pais()
     +abrir_ficha()
     +calcular_indicadores()
     +alternar_tabla_kpi()
@@ -236,7 +240,7 @@ classDiagram
 
 ## 3.2. Indicadores de MySQL
 
-La pestaña Indicadores llama a `calcular_indicadores()`, que pide las filas a `src/kpis/vista.py` y las figuras a `src/kpis/grafico.py`. La ventana abre por este orden Traer datos de GBIF, Consultar e Indicadores. El gráfico muestra un panel cada vez; la tabla se puede ocultar. Los lanzadores `src/kpi_*.py` abren `get_session()` y llaman al módulo de `src/kpis/` que lleva su nombre, sin dibujar. `FiltroKpi` vacío no recorta: la consulta mide toda la base. El filtro reutiliza las cláusulas de `BiodiversidadRepository`.
+La pestaña Indicadores llama a `calcular_indicadores()`, que pide las filas a `src/kpis/vista.py` y las figuras a `src/kpis/grafico.py`. La ventana abre por este orden Traer datos de GBIF, Consultar e Indicadores. El gráfico muestra un panel cada vez; la tabla se puede ocultar. Traer datos busca el código de país con `src/paises_gbif.py` (`buscar_paises`) y lo añade al campo Países. En Indicadores se marcan varias especies de una familia, con comunidad y provincia; si hay más de una, `comparar_especies` abre la tabla y el gráfico. Los nombres de las listas son el nombre canónico, sin la cita del autor. Los lanzadores `src/kpi_*.py` abren `get_session()` y llaman al módulo de `src/kpis/` que lleva su nombre, sin dibujar. `FiltroKpi` vacío no recorta: la consulta mide toda la base. El filtro reutiliza las cláusulas de `BiodiversidadRepository`.
 
 ```mermaid
 classDiagram
@@ -247,7 +251,10 @@ classDiagram
     +fecha_desde
     +fecha_hasta
     +comunidad
+    +provincia
     +taxon_key
+    +taxon_keys
+    +familia
     +solo_lobo_silvestre
   }
   class Volumen {
@@ -274,6 +281,7 @@ classDiagram
   class Taxonomia {
     +lobo_y_perro()
     +por_taxon()
+    +comparar_especies()
     +sin_taxon_en_catalogo()
     +taxones_sin_ocurrencias()
   }

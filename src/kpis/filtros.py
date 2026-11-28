@@ -27,6 +27,9 @@ class FiltroKpi:
     comunidad: str | None = None
     taxon_key: int | None = None
     solo_lobo_silvestre: bool = False
+    taxon_keys: tuple[int, ...] | None = None
+    provincia: str | None = None
+    familia: str | None = None
 
 
 def condiciones(session: Session, filtro: FiltroKpi | None = None) -> list[Any]:
@@ -41,6 +44,9 @@ def condiciones(session: Session, filtro: FiltroKpi | None = None) -> list[Any]:
         anio_max=filtro.anio_max,
         fecha_desde=filtro.fecha_desde,
         fecha_hasta=filtro.fecha_hasta,
+        taxon_keys=filtro.taxon_keys,
+        provincia=filtro.provincia,
+        familia=filtro.familia,
     )
 
 

@@ -56,7 +56,8 @@ biodiversidad/
 │   ├── exploracion_04_archivo_catalogo_es_pt.ipynb        # Archivo histórico
 │   ├── gbif_especies_por_clase_es_pt.ipynb
 │   ├── gbif_multiespecie_es_pt.ipynb
-│   └── gbif_multiespecie_es_pt_sqlite_mysql.ipynb
+│   ├── gbif_multiespecie_es_pt_sqlite_mysql.ipynb
+│   └── consultas_orm_mysql.ipynb       # Construcción del ORM y consultas a MySQL, sin escribir
 ├── src/                               # Núcleo ORM, ingesta, adaptadores, GUI e indicadores
 │   ├── db_config.py                   # Carga de variables de entorno desde .env con python-dotenv
 │   ├── database.py                    # Motor SQLAlchemy, SessionLocal y contextmanager get_session()
@@ -66,6 +67,7 @@ biodiversidad/
 │   ├── volcarEndpoints.py             # Adaptador Fase A (Registry + ocurrencias -> ORM)
 │   ├── consulta_gbif.py               # Adaptador Fase B (consultas ORM -> pandas.DataFrame)
 │   ├── gui_tk.py                      # Controladores y vistas Tkinter (ttk.Notebook)
+│   ├── paises_gbif.py                 # Códigos ISO de GBIF y el nombre en español, para buscar país
 │   ├── mapa_enlaces.py                # Apertura de fichas GBIF desde mapas generados en cuadernos
 │   ├── kpis/                          # Consultas analíticas de indicadores, un módulo por tema
 │   ├── kpi_volumen.py                 # CLI: distribución por país, año y mes
@@ -97,7 +99,7 @@ El script de creación está en [`docs/schema_gbif.sql`](./docs/schema_gbif.sql)
 ### Flujo operativo y exportación
 1. **Fase A (Ingesta Idempotente):** Resuelve el `usageKey`, pagina las ocurrencias con coordenadas y consulta una única vez cada `publishingOrgKey` y `datasetKey` en el *Registry* de GBIF. Inserta mediante `ON DUPLICATE KEY UPDATE`, permitiendo ampliar años o países sin duplicar registros.
 2. **Fase B (Consulta, Indicadores y Exportación):**
-   * **Interfaz Tkinter (`app_tkinter.py`):** Filtra por especie, códigos ISO de país, rango de fechas o de años y comunidad GADM. La tabla de Consultar arranca ordenada por año, del más reciente al más antiguo; pulsar una columna cambia ese orden. En Traer datos, Cargar especies disponibles lista hasta cinco especies de cada clase para esos países y ese periodo, y pulsar una fila rellena la especie. Indicadores muestra la tabla y un gráfico del mismo recuento: si el tema tiene varios, se elige uno. Contraer datos oculta la tabla y la división entre las dos se puede arrastrar. Desde Consultar se exporta a **CSV** y a un **mapa HTML**, y se abre la ficha de GBIF o la fotografía de `raw_json`.
+   * **Interfaz Tkinter (`app_tkinter.py`):** Filtra por especie, códigos ISO de país, rango de fechas o de años y comunidad GADM. La tabla de Consultar arranca ordenada por año, del más reciente al más antiguo; pulsar una columna cambia ese orden. Los nombres de especie de las listas salen sin la cita del autor (`canonical_name`: *Canis lupus*, no *Canis lupus Linnaeus, 1758*). En Traer datos, Buscar país localiza el código de dos letras por el nombre en español o en inglés y lo añade a Países. Cargar especies disponibles lista hasta cinco especies de cada clase para esos países y ese periodo, y pulsar una fila rellena la especie. Indicadores muestra la tabla y un gráfico del mismo recuento: si el tema tiene varios, se elige uno. Se pueden marcar varias especies de una familia y acotar comunidad y provincia; la comparación sale como primera fila y como gráfico Por especie. Contraer datos oculta la tabla y la división entre las dos se puede arrastrar. Desde Consultar se exporta a **CSV** y a un **mapa HTML**, y se abre la ficha de GBIF o la fotografía de `raw_json`.
    * **Consola CLI (`src/kpi_*.py`):** Ejecuta los mismos indicadores de `src/kpis/` en terminal, sin dibujar el gráfico.
 
 ---
