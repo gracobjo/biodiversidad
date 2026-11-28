@@ -11,7 +11,7 @@ from requests.adapters import HTTPAdapter
 from tkinter import messagebox, ttk
 from urllib3.util.retry import Retry
 
-from gui.comun import anadir_codigo_pais, filtro_gbif, maximo_por_pais, paises_ingesta
+from gui.comun import anadir_codigo_pais, destino_en_uso, filtro_gbif, maximo_por_pais, paises_ingesta
 from gui.hilos import TareaEnSegundoPlano
 from ingesta_gbif_sqlite import listar_especies_con_coordenadas
 from paises_gbif import buscar_paises
@@ -82,7 +82,7 @@ class PestanaDescarga:
                 "Cómo se traen: el nombre se resuelve en /v1/species/match. "
                 "Por cada país se pagina /v1/occurrence/search, solo con coordenadas y con el periodo de arriba, "
                 "hasta el máximo. Después se piden la organización y el dataset de esos registros "
-                "y se guardan en MySQL el taxón, las organizaciones, los datasets y las ocurrencias. "
+                f"y se guardan en {destino_en_uso()} el taxón, las organizaciones, los datasets y las ocurrencias. "
                 "Cargar especies disponibles lista hasta cinco especies de cada clase con coordenadas "
                 "para esos países y ese periodo. Pulsa una fila para rellenar Especie."
             ),
@@ -287,7 +287,7 @@ class PestanaDescarga:
     def _descarga_cancelada(self) -> bool:
         if not self.tarea.cancelada():
             return False
-        self.ctx.log("Descarga cancelada. No se ha escrito nada en MySQL.")
+        self.ctx.log(f"Descarga cancelada. No se ha escrito nada en {destino_en_uso()}.")
         self._poner_progreso(0, 1, "Descarga cancelada.")
         return True
 
@@ -379,7 +379,7 @@ class PestanaDescarga:
                     ds_crudos.append(rd.json())
             self.ctx.log(f"{len(orgs_crudas)} organizaciones y {len(ds_crudos)} datasets.")
 
-            self._poner_progreso(1, 1, "Guardando en MySQL...")
+            self._poner_progreso(1, 1, f"Guardando en {destino_en_uso()}...")
             with self.ctx.sesion() as session:
                 repo = BiodiversidadRepository(session)
                 repo.upsert_taxon(taxon_data)

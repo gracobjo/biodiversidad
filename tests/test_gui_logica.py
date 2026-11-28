@@ -16,6 +16,7 @@ from gui.comun import (
     anadir_codigo_pais,
     aviso_ficha,
     especie_exportacion,
+    etiqueta_conectada,
     fecha_registro,
     filtro_gbif,
     filtro_kpi,
@@ -240,15 +241,27 @@ def test_tabla_ordena_filtra_y_prepara_el_csv():
 
 
 def test_el_contador_avisa_si_el_pais_no_esta_en_la_base():
+    destino = "MySQL · gbif_biodiversidad"
     assert texto_resultados(
-        visibles=0, cargados=0, total=0, hay_texto=False, paises=("FR",), paises_en_bd={"ES"}
-    ) == "0 de 0 con estos filtros. FR no está en MySQL: descárgalo en Traer datos de GBIF."
+        visibles=0, cargados=0, total=0, hay_texto=False, paises=("FR",), paises_en_bd={"ES"}, destino=destino
+    ) == f"0 de 0 con estos filtros. FR no está en {destino}: descárgalo en Traer datos de GBIF."
     assert "Sube el máximo" in texto_resultados(
-        visibles=200, cargados=200, total=300, hay_texto=False, paises=("ES",), paises_en_bd={"ES"}
+        visibles=200, cargados=200, total=300, hay_texto=False, paises=("ES",), paises_en_bd={"ES"}, destino=destino
     )
     assert texto_resultados(
-        visibles=300, cargados=300, total=300, hay_texto=False, paises=("ES",), paises_en_bd={"ES"}
+        visibles=300, cargados=300, total=300, hay_texto=False, paises=("ES",), paises_en_bd={"ES"}, destino=destino
     ) == "300 registros con estos filtros."
+
+
+def test_etiqueta_conectada_nombra_el_dialecto_sin_credenciales():
+    mysql = "mysql+mysqlconnector://root:p%40ss%3Aword%2F@localhost:3306/gbif_biodiversidad?charset=utf8mb4"
+    sqlite = "sqlite:///C:/Users/chuwi/Documents/biodiversidad/datos/prueba_fase1.sqlite"
+    assert etiqueta_conectada(mysql, 300, 8) == "MySQL · gbif_biodiversidad · 300 ocurrencias · 8 datasets"
+    assert etiqueta_conectada(sqlite, 300, 8) == "SQLite · prueba_fase1.sqlite · 300 ocurrencias · 8 datasets"
+    texto = etiqueta_conectada(mysql, 1, 1)
+    assert "root" not in texto
+    assert "p@ss" not in texto
+    assert "p%40" not in texto
 
 
 def test_la_tarea_publica_el_progreso_en_la_cola_y_se_cancela():

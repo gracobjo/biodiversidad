@@ -17,6 +17,7 @@ from gui.comun import (
     especie_exportacion,
     especie_permite_filtro_lobo,
     filas_visibles,
+    destino_en_uso,
     paises_seleccionados,
     parametros_consulta,
     siguiente_orden,
@@ -320,6 +321,7 @@ class PestanaConsultar:
                 hay_texto=bool(self.var_texto.get().strip()),
                 paises=paises,
                 paises_en_bd=self.ctx.estado.paises_en_bd,
+                destino=destino_en_uso(),
             )
         )
 

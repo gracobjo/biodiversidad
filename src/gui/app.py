@@ -8,7 +8,8 @@ from typing import Any, Callable
 import tkinter as tk
 from tkinter import ttk
 
-from database import get_session
+from database import get_engine, get_session
+from gui.comun import etiqueta_conectada, etiqueta_conectando, etiqueta_sin_conexion
 from gui.pestana_consultar import PestanaConsultar
 from gui.pestana_descarga import PestanaDescarga
 from gui.pestana_indicadores import PestanaIndicadores
@@ -93,7 +94,11 @@ class BiodiversidadApp(tk.Tk):
 
         barra_top = ttk.Frame(self, padding=(12, 8))
         barra_top.pack(fill="x")
-        self.lbl_estado_bd = ttk.Label(barra_top, text="Conectando con MySQL...", font=("Segoe UI", 10, "bold"))
+        self.lbl_estado_bd = ttk.Label(
+            barra_top,
+            text=etiqueta_conectando(get_engine().url.render_as_string(hide_password=True)),
+            font=("Segoe UI", 10, "bold"),
+        )
         self.lbl_estado_bd.pack(side="left")
         ttk.Button(barra_top, text="Actualizar conteos", command=self.refrescar_resumen_bd).pack(side="right")
 
@@ -138,15 +143,14 @@ class BiodiversidadApp(tk.Tk):
             self.consultar.aplicar_especies()
             self.indicadores.aplicar_catalogo()
             self.ctx.estado.bd_ok = True
+            url = get_engine().url.render_as_string(hide_password=True)
             self.lbl_estado_bd.config(
-                text=(
-                    f"MySQL conectada · {conteos['ocurrencias']:,} ocurrencias"
-                    f" · {conteos['datasets']:,} datasets"
-                )
+                text=etiqueta_conectada(url, conteos["ocurrencias"], conteos["datasets"])
             )
         except Exception:
             self.ctx.estado.bd_ok = False
-            self.lbl_estado_bd.config(text="Sin conexión con MySQL. Comprueba el servidor y el archivo .env.")
+            url = get_engine().url.render_as_string(hide_password=True)
+            self.lbl_estado_bd.config(text=etiqueta_sin_conexion(url))
 
 
 def lanzar_gui() -> None:

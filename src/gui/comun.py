@@ -4,9 +4,11 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import date
+from pathlib import Path
 from typing import Any
 
 import pandas as pd
+from sqlalchemy.engine.url import make_url
 
 from kpis import FiltroKpi
 
@@ -27,6 +29,37 @@ VITALIDAD = {
     "ALIVE": "Vivo",
     "DEAD": "Muerto",
 }
+
+
+def nombre_destino(url: str) -> str:
+    """«MySQL · base» o «SQLite · archivo». No incluye usuario ni contraseña."""
+    hecha = make_url(url)
+    if hecha.get_backend_name() == "sqlite":
+        archivo = hecha.database or ":memory:"
+        if archivo == ":memory:":
+            return "SQLite · :memory:"
+        return f"SQLite · {Path(archivo).name}"
+    base = hecha.database or ""
+    return f"MySQL · {base}" if base else "MySQL"
+
+
+def destino_en_uso() -> str:
+    """Lee el motor ya configurado. No abre una conexión nueva."""
+    from database import get_engine
+
+    return nombre_destino(get_engine().url.render_as_string(hide_password=True))
+
+
+def etiqueta_conectando(url: str) -> str:
+    return f"Conectando con {nombre_destino(url)}..."
+
+
+def etiqueta_sin_conexion(url: str) -> str:
+    return f"Sin conexión con {nombre_destino(url)}. Comprueba el servidor y el archivo .env."
+
+
+def etiqueta_conectada(url: str, ocurrencias: int, datasets: int) -> str:
+    return f"{nombre_destino(url)} · {ocurrencias:,} ocurrencias · {datasets:,} datasets"
 
 
 def leer_cota(texto: str, etiqueta: str) -> tuple[date, bool] | None:
@@ -395,12 +428,13 @@ def texto_resultados(
     hay_texto: bool,
     paises: tuple[str, ...] | None,
     paises_en_bd: set[str],
+    destino: str,
 ) -> str:
     if cargados == 0:
         aviso = ""
         ausentes = [pais for pais in (paises or ()) if pais not in paises_en_bd]
         if ausentes:
-            aviso = f" {', '.join(ausentes)} no está en MySQL: descárgalo en Traer datos de GBIF."
+            aviso = f" {', '.join(ausentes)} no está en {destino}: descárgalo en Traer datos de GBIF."
         return f"0 de {total:,} con estos filtros.{aviso}"
     if hay_texto and visibles != cargados:
         return f"{visibles:,} en pantalla · {cargados:,} cargados de {total:,} con estos filtros."
