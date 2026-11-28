@@ -77,6 +77,8 @@ biodiversidad/
 │   ├── kpi_taxonomia.py               # CLI: desambiguación lobo vs. perro y fichas
 │   ├── kpi_calidad.py                 # CLI: disponibilidad de foto, hábitat e incertidumbre espacial
 │   └── kpi_publicadores.py            # CLI: ranking de datasets, organizaciones y registradores
+├── herramientas/crear_bd.py           # create_all sobre DB_URL: uv run python -m herramientas.crear_bd
+├── tests/                             # pytest, SQLite en memoria, sin red
 ├── datos/                             # Base SQLite del pipeline, JSON bruto y CSV archivado
 ├── salidas_gbif_multiespecie/         # Exportaciones CSV, mapas HTML y SQLite multi-especie
 ├── docs/                              # Manual de usuario, requisitos, UML, schema_gbif.sql y diccionario
@@ -118,6 +120,15 @@ DB_USER=root
 DB_PASSWORD=tu_contrasena_mysql
 DB_NAME=gbif_biodiversidad
 ```
+
+`DB_URL`, si existe, sustituye a esas cinco variables. El motor no se crea al importar `database.py`: se crea en el primer `get_session()`.
+
+```env
+DB_URL=mysql+mysqlconnector://root:tu_contrasena_mysql@localhost:3306/gbif_biodiversidad?charset=utf8mb4
+DB_URL=sqlite:///datos/gbif_biodiversidad.sqlite
+```
+
+`uv run python -m herramientas.crear_bd` crea las tablas del ORM en esa base. Las columnas coinciden con `docs/schema_gbif_sqlite.sql` (el SQL añade comprobaciones de longitud y escribe TEXT/REAL). No hace falta copiar un SQLite antiguo. Las pruebas no usan red: `uv run pytest`.
 
 ### 2. Instalación con `uv` (recomendado)
 

@@ -522,6 +522,15 @@ La base tiene que estar iniciada antes de usar Poblar o la pestaña Consultas.
 - SQLite no tiene servidor. Iniciarla es pulsar Crear (o `python src\gbif_biodiversidad_sqlite.py`). El archivo que usa el proyecto es `datos/gbif_biodiversidad.sqlite`. El `gbif_biodiversidad.sqlite` de la raíz es otra copia y no recibe la carga.
 - MySQL 8 tiene que estar en marcha, con la base `gbif_biodiversidad` creada, antes de Crear, Poblar o Consultas.
 
+La ventana de MySQL lee `DB_URL` de `.env`. Si no está, usa `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD` y `DB_NAME`. Dos formas válidas:
+
+```env
+DB_URL=mysql+mysqlconnector://root:clave@localhost:3306/gbif_biodiversidad?charset=utf8mb4
+DB_URL=sqlite:///datos/gbif_biodiversidad.sqlite
+```
+
+`uv run python -m herramientas.crear_bd` crea las tablas en esa base. El esquema de columnas es el de `docs/schema_gbif_sqlite.sql`; no hay que copiar un archivo antiguo. `guardar_en_sqlite.py`, `ingesta_gbif_sqlite.py`, `consulta_gbif_sqlite.py` y `db_sqlite_config.py` siguen disponibles para `interfaz_gbif.py` y avisan de que están obsoletos. `uv run pytest` comprueba el repositorio y los indicadores sobre SQLite en memoria, sin llamar a GBIF.
+
 ### Comparación de los cuadernos y mapas
 
 | Característica | 01: mortalidad en España | 04: archivo del catálogo ES+PT |
