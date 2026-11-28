@@ -1,5 +1,19 @@
+"""Descarga GBIF y la guarda con sqlite3. Obsoleta: la ventana y el repositorio cubren la ingesta.
+
+Sigue importable para que interfaz_gbif.py no cambie de comportamiento.
+"""
+
+from __future__ import annotations
+
 import sys
 import time
+import warnings
+
+warnings.warn(
+    "ingesta_gbif_sqlite está obsoleto. La ingesta pasa por BiodiversidadRepository.",
+    DeprecationWarning,
+    stacklevel=2,
+)
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import requests

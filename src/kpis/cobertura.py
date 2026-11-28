@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 
 from models import Ocurrencia
 from kpis.filtros import FiltroKpi, aplicar, porcentaje
+from kpis.json_sql import longitud_de_lista
 
 
 @dataclass(frozen=True)
@@ -33,7 +34,7 @@ def _cuenta(session: Session, filtro: FiltroKpi | None, donde=None) -> int:
 def cobertura_campos(session: Session, filtro: FiltroKpi | None = None) -> list[CoberturaCampo]:
     """Cobertura de los campos usados por el resto de indicadores."""
     total = _cuenta(session, filtro)
-    tiene_foto = func.json_length(func.json_extract(Ocurrencia.raw_json, "$.media")) > 0
+    tiene_foto = longitud_de_lista(session, Ocurrencia.raw_json, "$.media") > 0
     tiene_habitat = func.json_extract(Ocurrencia.raw_json, "$.habitat").is_not(None)
     campos = (
         ("Año", Ocurrencia.year.is_not(None)),

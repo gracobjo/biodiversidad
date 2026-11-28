@@ -1,5 +1,16 @@
+"""Crea el SQLite ejecutando el SQL a mano. Obsoleto: usar herramientas.crear_bd."""
+
+from __future__ import annotations
+
 import sqlite3
+import warnings
 from pathlib import Path
+
+warnings.warn(
+    "gbif_biodiversidad_sqlite está obsoleto. Las tablas se crean con python -m herramientas.crear_bd.",
+    DeprecationWarning,
+    stacklevel=2,
+)
 
 # Rutas resueltas dinámicamente desde src/ hacia la raíz del proyecto y docs/
 RAIZ_PROYECTO = Path(__file__).resolve().parent.parent

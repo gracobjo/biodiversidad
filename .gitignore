@@ -1,2 +1,2 @@
-src/db_config.py
+.env
 src/__pycache__/
