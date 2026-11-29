@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from datetime import date, datetime, timedelta, timezone
 from typing import Any, Sequence
 
@@ -62,6 +63,34 @@ def clausula_lobo():
     return and_(epiteto == "lupus", infra != "familiaris")
 
 
+def _como_dict(valor: Any) -> dict | None:
+    if isinstance(valor, str):
+        try:
+            valor = json.loads(valor)
+        except json.JSONDecodeError:
+            return None
+    return valor if isinstance(valor, dict) else None
+
+
+def _propuesta_canonical(registro: dict[str, Any], clave: int) -> tuple[int, str] | None:
+    """Prioridad: campo species de la ficha de especie, luego epítetos, luego el recorte."""
+    taxon, especie = claves_taxon_y_especie(registro)
+    if clave not in {taxon, especie}:
+        return None
+    if clave == especie:
+        species = _nombre(registro.get("species"))
+        if species:
+            return 3, species
+    if clave == taxon or clave == especie:
+        compuesto = _canonical_de_epitetos(registro)
+        if compuesto:
+            return 2, compuesto
+    limpio = canonical_sin_autor(_nombre(registro.get("scientificName")))
+    if limpio:
+        return 1, limpio
+    return None
+
+
 def _nombre(*candidatos: Any) -> str:
     for candidato in candidatos:
         if isinstance(candidato, str) and candidato.strip():
@@ -69,12 +98,64 @@ def _nombre(*candidatos: Any) -> str:
     return ""
 
 
+def canonical_sin_autor(scientific_name: str) -> str:
+    """Quita la cita del autor: lo que va tras el último epíteto en minúscula.
+
+    «Talpa occidentalis Cabrera, 1907» queda en «Talpa occidentalis».
+    «Meles meles (Linnaeus, 1758)» queda en «Meles meles».
+    """
+    texto = (scientific_name or "").strip()
+    if not texto:
+        return ""
+    tokens = texto.split()
+    ultimo = -1
+    for indice, token in enumerate(tokens):
+        limpio = token.strip("()[],.;:")
+        if limpio and limpio[0].islower():
+            ultimo = indice
+    if ultimo < 0:
+        return texto
+    return " ".join(tokens[: ultimo + 1])
+
+
+def _canonical_de_epitetos(registro: dict[str, Any]) -> str:
+    """genericName + specificEpithet, y el infraespecífico si viene."""
+    genero = _nombre(registro.get("genericName"))
+    especifico = _nombre(registro.get("specificEpithet"))
+    if not genero or not especifico:
+        return ""
+    partes = [genero, especifico]
+    infra = _nombre(registro.get("infraspecificEpithet"))
+    if infra:
+        partes.append(infra)
+    return " ".join(partes)
+
+
+def canonical_para_ficha(registro: dict[str, Any], clave: int) -> str:
+    """Nombre sin autor para la ficha `clave` a partir de una ocurrencia.
+
+    Si la ficha es la del speciesKey, manda el campo species. Si es la del
+    taxonKey, se compone con los epítetos. Si falta todo, se recorta scientificName.
+    """
+    taxon, especie = claves_taxon_y_especie(registro)
+    if clave == especie:
+        species = _nombre(registro.get("species"))
+        if species:
+            return species
+    if clave == taxon or clave == especie:
+        compuesto = _canonical_de_epitetos(registro)
+        if compuesto:
+            return compuesto
+    return canonical_sin_autor(_nombre(registro.get("scientificName")))
+
+
 def _fila_taxon_minima(registro: dict[str, Any], clave: int) -> dict[str, Any]:
     nombre = _nombre(registro.get("scientificName"), registro.get("species")) or str(clave)
+    canonico = _canonical_de_epitetos(registro) or canonical_sin_autor(nombre)
     return {
         "taxon_key": clave,
         "scientific_name": nombre,
-        "canonical_name": None,
+        "canonical_name": canonico or None,
         "taxon_rank": registro.get("taxonRank"),
         "taxonomic_status": registro.get("taxonomicStatus"),
         "kingdom": registro.get("kingdom"),
@@ -89,10 +170,11 @@ def _fila_taxon_minima(registro: dict[str, Any], clave: int) -> dict[str, Any]:
 
 def _fila_especie_minima(registro: dict[str, Any], clave: int) -> dict[str, Any]:
     nombre = _nombre(registro.get("species"), registro.get("scientificName")) or str(clave)
+    canonico = _nombre(registro.get("species")) or _canonical_de_epitetos(registro) or canonical_sin_autor(nombre)
     return {
         "taxon_key": clave,
         "scientific_name": nombre,
-        "canonical_name": _nombre(registro.get("species")) or nombre,
+        "canonical_name": canonico or None,
         "taxon_rank": "SPECIES",
         "taxonomic_status": "ACCEPTED",
         "kingdom": registro.get("kingdom"),
@@ -389,6 +471,50 @@ class BiodiversidadRepository:
         nuevas = [fila for clave, fila in propuestas.items() if clave not in ya]
         self._insertar_si_no_existe(Taxon, nuevas)
         return len(nuevas)
+
+    def rellenar_canonical_vacios(self, simular: bool = False, tamano: int = 400) -> dict[str, int]:
+        """Rellena canonical_name vacío con el raw_json de las ocurrencias de esa ficha.
+
+        No pisa un nombre que ya existe. Con simular solo cuenta. Se puede repetir.
+        """
+        vacio = or_(Taxon.canonical_name.is_(None), Taxon.canonical_name == "")
+        claves = [int(clave) for clave in self.session.scalars(select(Taxon.taxon_key).where(vacio))]
+        antes = len(claves)
+        mejores: dict[int, tuple[int, str]] = {}
+        pendientes = set(claves)
+        for inicio in range(0, len(claves), tamano):
+            lote = claves[inicio : inicio + tamano]
+            consulta = select(Ocurrencia.taxon_key, Ocurrencia.species_key, Ocurrencia.raw_json).where(
+                or_(Ocurrencia.taxon_key.in_(lote), Ocurrencia.species_key.in_(lote))
+            )
+            for taxon_key, species_key, crudo in self.session.execute(consulta):
+                registro = _como_dict(crudo)
+                if registro is None:
+                    continue
+                for clave in {taxon_key, species_key}:
+                    if clave not in pendientes:
+                        continue
+                    propuesta = _propuesta_canonical(registro, int(clave))
+                    if propuesta is None:
+                        continue
+                    previa = mejores.get(int(clave))
+                    if previa is None or propuesta[0] > previa[0]:
+                        mejores[int(clave)] = propuesta
+        if simular:
+            return {"antes": antes, "despues": antes - len(mejores), "rellenados": len(mejores)}
+        for inicio in range(0, len(claves), tamano):
+            lote = [clave for clave in claves[inicio : inicio + tamano] if clave in mejores]
+            if not lote:
+                continue
+            for ficha in self.session.scalars(select(Taxon).where(Taxon.taxon_key.in_(lote))):
+                if (ficha.canonical_name or "").strip():
+                    continue
+                propuesta = mejores.get(int(ficha.taxon_key))
+                if propuesta:
+                    ficha.canonical_name = propuesta[1]
+        self.session.flush()
+        despues = int(self.session.scalar(select(func.count()).select_from(Taxon).where(vacio)) or 0)
+        return {"antes": antes, "despues": despues, "rellenados": len(mejores)}
 
     def upsert_organizaciones(self, lista_orgs: list[dict[str, Any]]) -> None:
         if not lista_orgs:

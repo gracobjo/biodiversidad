@@ -470,6 +470,22 @@ def _diversidad(session: Session, filtro: FiltroKpi) -> tuple[list[NodoIndicador
         nodos.append(NodoIndicador(resultado.linea_sin_unidad))
     if resultado.linea_fuera:
         nodos.append(NodoIndicador(resultado.linea_fuera))
+    fichas = por_taxon(session, filtro)
+    suma = sum(ficha.total for ficha in fichas)
+    nodos.append(
+        _seccion(
+            "Especies con más registros",
+            tuple(
+                NodoIndicador(
+                    ficha.nombre,
+                    detalle="" if ficha.taxon_key is None else str(ficha.taxon_key),
+                    registros=_n(ficha.total),
+                    porcentaje=_p(porcentaje(ficha.total, suma)),
+                )
+                for ficha in fichas
+            ),
+        )
+    )
     return nodos, _estado(resultado.registros)
 
 

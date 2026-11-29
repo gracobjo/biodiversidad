@@ -10,9 +10,10 @@ from sqlalchemy import create_engine, func, inspect, select, text
 from sqlalchemy.pool import StaticPool
 
 from herramientas.reparar_taxones import reparar
-from kpis.taxonomia import lobo_y_perro
+from kpis.filtros import FiltroKpi
+from kpis.taxonomia import lobo_y_perro, por_taxon
 from models import Ocurrencia, Taxon
-from repository import BiodiversidadRepository
+from repository import BiodiversidadRepository, canonical_sin_autor
 
 _MIGRACION = Path(__file__).resolve().parents[1] / "migraciones" / "002_species_key.py"
 _LOBO = 5219173
@@ -150,6 +151,129 @@ def test_reinsertar_no_duplica_ni_pisa_un_taxon_completo(sesion):
     sinonimo = sesion.get(Taxon, _FAMILIARIS)
     assert sinonimo is not None
     assert sinonimo.scientific_name == "Canis familiaris"
+
+
+def test_la_ficha_minima_guarda_el_canonical_sin_autor(sesion):
+    repo = BiodiversidadRepository(sesion)
+    repo.upsert_ocurrencias(
+        [
+            _registro(
+                key=10,
+                taxonKey=60,
+                speciesKey=61,
+                scientificName="Meles meles (Linnaeus, 1758)",
+                species="Meles meles",
+                genericName="Meles",
+                specificEpithet="meles",
+                taxonRank="SPECIES",
+                taxonomicStatus="ACCEPTED",
+            ),
+            {
+                "key": 11,
+                "taxonKey": 70,
+                "speciesKey": 70,
+                "scientificName": "Talpa occidentalis Cabrera, 1907",
+                "taxonRank": "SPECIES",
+                "taxonomicStatus": "ACCEPTED",
+                "countryCode": "ES",
+                "year": 2024,
+            },
+            _registro(
+                key=12,
+                taxonKey=80,
+                speciesKey=61,
+                scientificName="Canis lupus familiaris Linnaeus, 1758",
+                genericName="Canis",
+                specificEpithet="lupus",
+                infraspecificEpithet="familiaris",
+                taxonRank="SUBSPECIES",
+                taxonomicStatus="ACCEPTED",
+            ),
+        ]
+    )
+    sesion.expire_all()
+    especie = sesion.get(Taxon, 61)
+    sinonimo_de_rango = sesion.get(Taxon, 60)
+    topo = sesion.get(Taxon, 70)
+    subespecie = sesion.get(Taxon, 80)
+    assert especie is not None and especie.canonical_name == "Meles meles"
+    assert sinonimo_de_rango is not None and sinonimo_de_rango.canonical_name == "Meles meles"
+    assert "Linnaeus" not in (sinonimo_de_rango.canonical_name or "")
+    assert topo is not None and topo.canonical_name == "Talpa occidentalis"
+    assert subespecie is not None and subespecie.canonical_name == "Canis lupus familiaris"
+    assert canonical_sin_autor("Sus scrofa Linnaeus, 1758") == "Sus scrofa"
+
+
+def test_la_reparacion_rellena_canonical_vacio_sin_pisar_el_que_existe(sesion):
+    sesion.add(
+        Taxon(
+            taxon_key=1,
+            scientific_name="Meles meles (Linnaeus, 1758)",
+            canonical_name=None,
+            taxon_rank="SPECIES",
+            taxonomic_status="ACCEPTED",
+        )
+    )
+    sesion.add(
+        Taxon(
+            taxon_key=2,
+            scientific_name="Canis lupus",
+            canonical_name="Canis lupus",
+            taxon_rank="SPECIES",
+            taxonomic_status="ACCEPTED",
+        )
+    )
+    sesion.add(
+        Ocurrencia(
+            occurrence_key=1,
+            taxon_key=1,
+            species_key=1,
+            scientific_name="Meles meles (Linnaeus, 1758)",
+            raw_json={
+                "taxonKey": 1,
+                "speciesKey": 1,
+                "scientificName": "Meles meles (Linnaeus, 1758)",
+                "species": "Meles meles",
+                "genericName": "Meles",
+                "specificEpithet": "meles",
+            },
+        )
+    )
+    sesion.add(
+        Ocurrencia(
+            occurrence_key=2,
+            taxon_key=2,
+            species_key=2,
+            scientific_name="Canis lupus",
+            raw_json={"taxonKey": 2, "speciesKey": 2, "species": "Canis lupus familiaris"},
+        )
+    )
+    sesion.flush()
+    simulado = reparar(sesion, simular=True, migrar=False)
+    assert simulado["simulado"] is True
+    assert simulado["antes_canonical_vacio"] == 1
+    assert simulado["canonical_rellenados"] == 1
+    assert sesion.get(Taxon, 1).canonical_name is None
+    escrito = reparar(sesion, simular=False, migrar=False)
+    sesion.expire_all()
+    assert sesion.get(Taxon, 1).canonical_name == "Meles meles"
+    assert sesion.get(Taxon, 2).canonical_name == "Canis lupus"
+    assert escrito["despues_canonical_vacio"] == 0
+    otra = reparar(sesion, simular=False, migrar=False)
+    assert otra["canonical_rellenados"] == 0
+    assert otra["antes_canonical_vacio"] == 0
+
+
+def test_el_ranking_separa_lobo_y_perro_y_la_exclusion_deja_solo_el_lobo(sesion):
+    repo = BiodiversidadRepository(sesion)
+    _cargar(repo)
+    sesion.expire_all()
+    juntos = {fila.nombre: fila.total for fila in por_taxon(sesion, FiltroKpi())}
+    assert juntos["Canis lupus — lobo"] == 1
+    assert juntos["Canis lupus familiaris — perro"] == 2
+    solo_lobo = por_taxon(sesion, FiltroKpi(excluir_domesticas=True))
+    assert [fila.nombre for fila in solo_lobo] == ["Canis lupus — lobo"]
+    assert solo_lobo[0].total == 1
 
 
 def test_la_reparacion_rellena_los_null_y_la_segunda_pasada_no_cambia_nada(sesion):
