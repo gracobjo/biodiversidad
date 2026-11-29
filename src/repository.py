@@ -941,6 +941,7 @@ class BiodiversidadRepository:
         taxon_keys: Sequence[int] | None = None,
         familia: str | None = None,
         clase: str | None = None,
+        offset: int = 0,
     ) -> Sequence[Ocurrencia]:
         """
         Ordena solo las claves. MySQL falla con el error 1038 si el ORDER BY
@@ -979,6 +980,8 @@ class BiodiversidadRepository:
         if filtros:
             claves_stmt = claves_stmt.where(*filtros)
         claves_stmt = claves_stmt.order_by(*orden)
+        if offset and offset > 0:
+            claves_stmt = claves_stmt.offset(int(offset))
         if limite:
             claves_stmt = claves_stmt.limit(limite)
 
@@ -1106,6 +1109,32 @@ class BiodiversidadRepository:
             .order_by(Ocurrencia.provincia_gadm)
         )
         return list(self.session.scalars(stmt).all())
+
+    def mapa_provincias_por_comunidad(
+        self, paises: Sequence[str] | None = None
+    ) -> tuple[list[str], dict[str, list[str]], list[str]]:
+        """Comunidades, provincias por comunidad y listado plano — una sola consulta."""
+        condiciones: list[Any] = [
+            Ocurrencia.comunidad_gadm.is_not(None),
+            Ocurrencia.comunidad_gadm != "",
+            Ocurrencia.provincia_gadm.is_not(None),
+            Ocurrencia.provincia_gadm != "",
+        ]
+        if paises:
+            condiciones.append(Ocurrencia.country_code.in_(list(paises)))
+        stmt = (
+            select(Ocurrencia.comunidad_gadm, Ocurrencia.provincia_gadm)
+            .where(*condiciones)
+            .distinct()
+            .order_by(Ocurrencia.comunidad_gadm, Ocurrencia.provincia_gadm)
+        )
+        por_comunidad: dict[str, list[str]] = {}
+        todas: set[str] = set()
+        for comunidad, provincia in self.session.execute(stmt):
+            por_comunidad.setdefault(str(comunidad), []).append(str(provincia))
+            todas.add(str(provincia))
+        comunidades = sorted(por_comunidad)
+        return comunidades, por_comunidad, sorted(todas)
 
     def listar_paises(self) -> list[str]:
         stmt = (

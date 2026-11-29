@@ -43,8 +43,8 @@ def exportar_json(df: pd.DataFrame, ruta: Path, especie: str | None = None) -> P
     return destino
 
 
-def exportar_mapa_html(df: pd.DataFrame, ruta: Path, especie: str | None = None) -> tuple[Path, int, bool]:
-    """Guarda un mapa Folium. Devuelve la ruta y cuántos puntos ha pintado."""
+def construir_mapa_folium(df: pd.DataFrame, especie: str | None = None):
+    """Construye el mapa Folium de la Fase 6 (puntos, atípicos, calor, EOO, celdas)."""
     if "decimalLatitude" not in df.columns or "decimalLongitude" not in df.columns:
         raise ValueError("Esta tabla no tiene coordenadas. Consulta ocurrencias antes de generar el mapa.")
 
@@ -159,10 +159,16 @@ def exportar_mapa_html(df: pd.DataFrame, ruta: Path, especie: str | None = None)
     from mapa_enlaces import activar_enlaces_externos
 
     activar_enlaces_externos(mapa)
+    return mapa, len(trabajo), recortado
+
+
+def exportar_mapa_html(df: pd.DataFrame, ruta: Path, especie: str | None = None) -> tuple[Path, int, bool]:
+    """Guarda un mapa Folium. Devuelve la ruta y cuántos puntos ha pintado."""
+    mapa, pintados, recortado = construir_mapa_folium(df, especie=especie)
     destino = Path(ruta)
     destino.parent.mkdir(parents=True, exist_ok=True)
     mapa.save(str(destino))
-    return destino, len(trabajo), recortado
+    return destino, pintados, recortado
 
 
 def _entra_en_celda_10km(fila) -> bool:

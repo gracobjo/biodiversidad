@@ -62,6 +62,15 @@ def test_buscar_por_cada_filtro(repo, muestra):
     assert len(recorte) == 3
 
 
+def test_buscar_con_offset(repo):
+    todos = repo.buscar_ocurrencias(paises=None, solo_lobo_silvestre=False, limite=10)
+    assert len(todos) >= 2
+    pagina = repo.buscar_ocurrencias(paises=None, solo_lobo_silvestre=False, limite=2, offset=1)
+    assert len(pagina) == 2
+    assert pagina[0].occurrence_key == todos[1].occurrence_key
+    assert pagina[1].occurrence_key == todos[2].occurrence_key
+
+
 def test_contar_coincide_con_la_busqueda(repo):
     assert repo.contar_ocurrencias(paises=None, solo_lobo_silvestre=False) == len(
         repo.buscar_ocurrencias(paises=None, solo_lobo_silvestre=False)
