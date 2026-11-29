@@ -5,6 +5,7 @@ from typing import Any
 import requests
 
 from database import get_session
+from gbif_cliente import ClienteGbif
 from repository import BiodiversidadRepository
 
 
@@ -23,7 +24,8 @@ def guardar_en_mysql(
     Se conserva el parámetro `db_config` por compatibilidad con llamadas previas
     desde cuadernos, aunque la conexión ORM utiliza la configuración de `.env`.
     """
-    http = session or requests.Session()
+    cliente = ClienteGbif(session) if session is not None else ClienteGbif()
+    http = cliente.sesion
 
     # 1. Extraer UUIDs únicos de organizaciones y datasets
     org_keys = {
@@ -58,6 +60,12 @@ def guardar_en_mysql(
     with get_session() as db_session:
         repo = BiodiversidadRepository(db_session)
         repo.upsert_taxon(taxon_info)
+        try:
+            clave = taxon_info.get("usageKey")
+            if clave is not None:
+                repo.enriquecer_taxon(int(clave), cliente)
+        except requests.RequestException as exc:
+            print(f"No se ha podido enriquecer el taxón: {exc}")
         repo.upsert_organizaciones(orgs_crudas)
         repo.upsert_datasets(datasets_crudos)
         total_occ = repo.upsert_ocurrencias(registros_crudos)

@@ -40,6 +40,9 @@ class Taxon(Base):
     family: Mapped[Optional[str]] = mapped_column(String(100))
     genus: Mapped[Optional[str]] = mapped_column(String(100))
     species: Mapped[Optional[str]] = mapped_column(String(150))
+    iucn_categoria: Mapped[Optional[str]] = mapped_column(String(8))
+    nombre_comun_es: Mapped[Optional[str]] = mapped_column(String(255))
+    enriquecido_en: Mapped[Optional[datetime]] = mapped_column(DateTime)
     raw_json: Mapped[Optional[dict[str, Any]]] = mapped_column(JSON)
     updated_at: Mapped[Optional[datetime]] = mapped_column(
         DateTime, server_default=func.current_timestamp(), onupdate=func.current_timestamp()
@@ -51,8 +54,31 @@ class Taxon(Base):
         foreign_keys="Ocurrencia.taxon_key",
     )
 
+    vernaculos: Mapped[list[NombreVernaculo]] = relationship(back_populates="taxon")
+
     def __repr__(self) -> str:
         return f"<Taxon(taxon_key={self.taxon_key}, scientific_name={self.scientific_name!r})>"
+
+
+class NombreVernaculo(Base):
+    """Un nombre común en un idioma ISO 639-3, con la fuente de GBIF."""
+
+    __tablename__ = "nombres_vernaculos"
+    __table_args__ = (
+        Index("idx_vernaculo_taxon", "taxon_key"),
+        {"mysql_engine": "InnoDB", "mysql_charset": "utf8mb4", "mysql_collate": "utf8mb4_unicode_ci"},
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    taxon_key: Mapped[int] = mapped_column(
+        Integer,
+        ForeignKey("taxones.taxon_key", name="fk_vernaculo_taxon", ondelete="CASCADE", onupdate="CASCADE"),
+    )
+    nombre: Mapped[str] = mapped_column(String(255), nullable=False)
+    idioma: Mapped[str] = mapped_column(String(3), nullable=False)
+    fuente: Mapped[Optional[str]] = mapped_column(String(255))
+
+    taxon: Mapped[Taxon] = relationship(back_populates="vernaculos")
 
 
 class Organizacion(Base):
