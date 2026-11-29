@@ -10,6 +10,7 @@ from kpis.cobertura import cobertura_campos
 from kpis.evidencia import por_evidencia, por_fase_vital, por_sexo, por_vitalidad
 from kpis.diversidad import por_unidad
 from kpis.espacial import por_especie
+from kpis.tendencias import por_tendencia
 from kpis.filtros import FiltroKpi
 from kpis.issues import por_codigo, por_dataset as problemas_por_dataset, por_gravedad
 from kpis.publicadores import por_dataset, por_organizacion, top_registradores
@@ -52,6 +53,7 @@ def figuras_indicador(
         "publicadores": _publicadores,
         "diversidad": _diversidad,
         "espacial": _espacial,
+        "tendencias": _tendencias,
     }
     if tema not in constructores:
         raise ValueError(f"No existe el indicador «{tema}».")
@@ -336,6 +338,78 @@ def _espacial(session: Session, filtro: FiltroKpi) -> list[tuple[str, Figure]]:
             ("AOO", _barras("AOO", etiquetas, [_km(especie.medidas[0].aoo_km2) for especie in especies], "km²", horizontal=True, mostrar_ceros=True)),
         ]
     return [("EOO y AOO", _barras_periodos(especies))]
+
+
+def _tendencias(session: Session, filtro: FiltroKpi) -> list[tuple[str, Figure]]:
+    resultado = por_tendencia(session, filtro)
+    return [
+        ("Proporción normalizada", _linea_tendencia(resultado)),
+        ("Fenología mensual", _barras_fenologia(resultado)),
+    ]
+
+
+def _linea_tendencia(resultado) -> Figure:
+    figura = _figura(4.8)
+    serie = list(resultado.serie)
+    if not serie:
+        return _vacia(figura, "Proporción especie / grupo de referencia")
+    eje = figura.add_subplot(1, 1, 1)
+    eje.set_title("Proporción especie / grupo de referencia")
+    cerrados = [punto for punto in serie if not punto.en_curso and punto.proporcion is not None]
+    if cerrados:
+        eje.plot(
+            [punto.anio for punto in cerrados],
+            [punto.proporcion for punto in cerrados],
+            color=_COLOR,
+            marker="o",
+            label="Proporción",
+        )
+    en_curso = [punto for punto in serie if punto.en_curso and punto.proporcion is not None]
+    if en_curso:
+        eje.scatter(
+            [punto.anio for punto in en_curso],
+            [punto.proporcion for punto in en_curso],
+            color=_COLORES[1],
+            marker="D",
+            s=50,
+            zorder=3,
+            label="Año en curso",
+        )
+    if resultado.tendencia is not None and len(cerrados) >= 2:
+        anios = [punto.anio for punto in cerrados]
+        x0, x1 = min(anios), max(anios)
+        y0 = resultado.tendencia.intercepto + resultado.tendencia.pendiente * x0
+        y1 = resultado.tendencia.intercepto + resultado.tendencia.pendiente * x1
+        eje.plot(
+            [x0, x1],
+            [y0, y1],
+            color=_COLORES[2],
+            linestyle="--",
+            label=f"Theil-Sen (p={resultado.tendencia.p_valor:.3f})",
+        )
+    eje.set_xlabel("Año")
+    eje.set_ylabel("Proporción")
+    eje.grid(axis="y", linestyle=":", alpha=0.6)
+    eje.legend(frameon=False, fontsize=8)
+    return figura
+
+
+def _barras_fenologia(resultado) -> Figure:
+    figura = _figura(4.4)
+    eje = figura.add_subplot(1, 1, 1)
+    eje.set_title("Fenología normalizada por mes")
+    meses = list(range(1, 13))
+    valores = []
+    for mes in meses:
+        fila = next((item for item in resultado.fenologia if item.mes == mes), None)
+        valores.append(0.0 if fila is None or fila.proporcion is None else float(fila.proporcion))
+    if sum(valores) <= 0:
+        return _vacia(figura, "Fenología normalizada por mes")
+    eje.bar(meses, valores, color=_COLOR)
+    eje.set_xticks(meses, _MESES[1:])
+    eje.set_ylabel("Proporción")
+    eje.grid(axis="y", linestyle=":", alpha=0.6)
+    return figura
 
 
 def _km(valor: float | None) -> float:

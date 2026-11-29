@@ -28,6 +28,7 @@ from kpis.taxonomia import (
 )
 from kpis.diversidad import NOTA_REGISTROS, por_unidad, texto_chao
 from kpis.espacial import por_especie
+from kpis.tendencias import por_tendencia
 from kpis.territorio import por_comunidad, por_municipio, por_provincia
 from kpis.volumen import Conteo, por_anio, por_mes, por_pais, por_pais_y_anio
 
@@ -42,6 +43,7 @@ TEMAS: tuple[tuple[str, str], ...] = (
     ("publicadores", "Quién publica"),
     ("diversidad", "Diversidad"),
     ("espacial", "Espacial"),
+    ("tendencias", "Tendencias y fenología"),
 )
 
 _MESES = (
@@ -104,6 +106,7 @@ def filas_indicador(tema: str, session: Session, filtro: FiltroKpi | None = None
         "publicadores": _publicadores,
         "diversidad": _diversidad,
         "espacial": _espacial,
+        "tendencias": _tendencias,
     }
     if tema not in constructores:
         raise ValueError(f"No existe el indicador «{tema}».")
@@ -590,6 +593,88 @@ def _pct(valor: float | None) -> str:
     if valor is None:
         return "—"
     return f"{valor:+.1f} %"
+
+
+def _tendencias(session: Session, filtro: FiltroKpi) -> tuple[list[NodoIndicador], str]:
+    resultado = por_tendencia(session, filtro)
+    nodos = [NodoIndicador(aviso) for aviso in resultado.avisos]
+    if resultado.clase:
+        nodos.append(
+            NodoIndicador(
+                f"Grupo de referencia: {resultado.clase}",
+                detalle=f"esfuerzo desde {resultado.fuente_esfuerzo}",
+            )
+        )
+    if resultado.tendencia is not None:
+        t = resultado.tendencia
+        nodos.append(
+            NodoIndicador(
+                "Tendencia (proporción normalizada)",
+                detalle=(
+                    f"pendiente {t.pendiente:.4g} · p={t.p_valor:.3f} · "
+                    f"{t.tendencia} · Theil-Sen y Mann-Kendall"
+                ),
+            )
+        )
+    hijos_serie = []
+    for punto in resultado.serie:
+        marca = " (en curso)" if punto.en_curso else ""
+        hijos_serie.append(
+            NodoIndicador(
+                f"{punto.anio}{marca}",
+                detalle=(
+                    f"brutos {punto.registros} · esfuerzo {punto.esfuerzo} · "
+                    f"proporción {_prop(punto.proporcion)} · "
+                    f"{punto.celdas_10km} celdas de 10 km"
+                ),
+                registros=_n(punto.registros),
+            )
+        )
+    nodos.append(_seccion("Serie anual", tuple(hijos_serie)))
+    if resultado.mes_pico is not None:
+        nodos.append(NodoIndicador(f"Mes de máxima actividad: {_MESES[resultado.mes_pico]}"))
+    hijos_mes = tuple(
+        NodoIndicador(
+            _MESES[fila.mes],
+            detalle=f"brutos {fila.registros} · esfuerzo {fila.esfuerzo} · proporción {_prop(fila.proporcion)}",
+            registros=_n(fila.registros),
+        )
+        for fila in resultado.fenologia
+        if fila.registros or fila.esfuerzo
+    )
+    nodos.append(_seccion("Fenología (por mes)", hijos_mes))
+    if resultado.fases:
+        nodos.append(
+            _seccion(
+                "Por fase vital",
+                tuple(
+                    NodoIndicador(
+                        f"{_FASE.get(fila.fase, fila.fase)} · {_MESES[fila.mes]}",
+                        registros=_n(fila.registros),
+                    )
+                    for fila in resultado.fases
+                ),
+            )
+        )
+    if resultado.muertos:
+        nodos.append(
+            _seccion(
+                "Registros con vitality DEAD",
+                tuple(
+                    NodoIndicador(_MESES[fila.mes], registros=_n(fila.registros))
+                    for fila in resultado.muertos
+                ),
+            )
+        )
+    if not resultado.serie and not resultado.fenologia:
+        nodos.append(NodoIndicador("Sin registros con año o mes en el filtro"))
+    return nodos, _estado(resultado.registros)
+
+
+def _prop(valor: float | None) -> str:
+    if valor is None:
+        return "—"
+    return f"{valor:.4g}"
 
 
 def _num(valor: float | None) -> str:
