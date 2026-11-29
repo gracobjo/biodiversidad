@@ -160,15 +160,11 @@ def anadir_codigo_pais(texto: str, codigo: str) -> str:
     return ",".join(actuales)
 
 
-def maximo_por_pais(texto: str) -> int | None:
-    texto = texto.strip()
-    if not texto:
-        return None
-    if not texto.isdigit() or int(texto) < 1:
-        raise ValueError(
-            "El máximo por país tiene que ser un número entero, o quedar vacío para traer todo."
-        )
-    return int(texto)
+def maximo_por_pais(texto: str) -> int:
+    """Compatibilidad: el tope es de toda la descarga, no de cada país."""
+    from descarga import leer_maximo_registros
+
+    return leer_maximo_registros(texto)
 
 
 def leer_limite(texto: str) -> int:
@@ -245,6 +241,8 @@ class ControlesIndicador:
     excluir_graves: bool = False
     excluir_duplicados: bool = False
     solo_amenazadas: bool = False
+    separar_lobo_perro: bool = False
+    excluir_domesticas: bool = False
 
 
 def _vacio(texto: str, todos: str) -> str | None:
@@ -277,6 +275,8 @@ def filtro_kpi(controles: ControlesIndicador) -> FiltroKpi:
         excluir_graves=controles.excluir_graves,
         excluir_duplicados=controles.excluir_duplicados,
         solo_amenazadas=controles.solo_amenazadas,
+        separar_lobo_perro=controles.separar_lobo_perro,
+        excluir_domesticas=controles.excluir_domesticas,
     )
 
 

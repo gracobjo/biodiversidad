@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 from kpis.calidad import bandas_incertidumbre, fotos_y_habitat
 from kpis.cobertura import cobertura_campos
 from kpis.evidencia import por_evidencia, por_fase_vital, por_sexo, por_vitalidad
+from kpis.diversidad import por_unidad
 from kpis.filtros import FiltroKpi
 from kpis.issues import por_codigo, por_dataset as problemas_por_dataset, por_gravedad
 from kpis.publicadores import por_dataset, por_organizacion, top_registradores
@@ -48,6 +49,7 @@ def figuras_indicador(
         "calidad": _calidad,
         "issues": _issues,
         "publicadores": _publicadores,
+        "diversidad": _diversidad,
     }
     if tema not in constructores:
         raise ValueError(f"No existe el indicador «{tema}».")
@@ -318,3 +320,78 @@ def _publicadores(session: Session, filtro: FiltroKpi) -> list[tuple[str, Figure
         (titulo, _barras(titulo, [nombre for nombre, _ in filas], [total for _, total in filas], "Registros", horizontal=True))
         for titulo, filas in bloques
     ]
+
+
+def _diversidad(session: Session, filtro: FiltroKpi) -> list[tuple[str, Figure]]:
+    resultado = por_unidad(session, filtro, "comunidad")
+    unidades = [fila for fila in resultado.unidades if fila.riqueza > 0][:8]
+    return [
+        ("Riqueza y Chao1", _riqueza_chao(unidades)),
+        ("Curvas de acumulación", _curvas(unidades)),
+    ]
+
+
+def _riqueza_chao(unidades) -> Figure:
+    figura = _figura(max(3.6, 0.42 * len(unidades) + 1.2))
+    con_chao = [fila for fila in unidades if fila.chao1 is not None]
+    if not con_chao:
+        return _vacia(figura, "Riqueza observada y Chao1")
+    eje = figura.add_subplot(1, 1, 1)
+    eje.set_title("Riqueza observada y Chao1")
+    posiciones = list(range(len(con_chao)))
+    riqueza = [fila.riqueza for fila in con_chao]
+    estimado = [float(fila.chao1) for fila in con_chao]
+    izquierda = []
+    derecha = []
+    for fila in con_chao:
+        if fila.chao1_inf is None or fila.chao1_sup is None:
+            izquierda.append(0.0)
+            derecha.append(0.0)
+            continue
+        izquierda.append(max(0.0, float(fila.chao1) - fila.chao1_inf))
+        derecha.append(max(0.0, fila.chao1_sup - float(fila.chao1)))
+    eje.barh([pos + 0.18 for pos in posiciones], riqueza, height=0.36, color=_COLOR, label="S observada")
+    eje.barh(
+        [pos - 0.18 for pos in posiciones],
+        estimado,
+        height=0.36,
+        xerr=[izquierda, derecha],
+        color=_COLORES[1],
+        label="Chao1",
+        capsize=3,
+        ecolor="#333333",
+    )
+    eje.set_yticks(list(posiciones))
+    eje.set_yticklabels([fila.unidad for fila in con_chao])
+    eje.invert_yaxis()
+    eje.set_xlabel("Especies")
+    eje.legend(frameon=False)
+    eje.grid(axis="x", linestyle=":", alpha=0.6)
+    return figura
+
+
+def _curvas(unidades) -> Figure:
+    figura = _figura(4.8)
+    eje = figura.add_subplot(1, 1, 1)
+    eje.set_title("Curva de acumulación (media y 95 %)")
+    pintadas = 0
+    for indice, fila in enumerate(unidades):
+        if fila.curva is None or len(fila.curva.media) < 2:
+            continue
+        color = _COLORES[indice % len(_COLORES)]
+        eje.plot(range(1, len(fila.curva.media) + 1), fila.curva.media, color=color, label=fila.unidad)
+        eje.fill_between(
+            range(1, len(fila.curva.media) + 1),
+            fila.curva.bajo,
+            fila.curva.alto,
+            color=color,
+            alpha=0.15,
+        )
+        pintadas += 1
+    if pintadas == 0:
+        return _vacia(figura, "Curva de acumulación")
+    eje.set_xlabel("Registros")
+    eje.set_ylabel("Especies acumuladas")
+    eje.legend(frameon=False, fontsize=8)
+    eje.grid(linestyle=":", alpha=0.6)
+    return figura

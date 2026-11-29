@@ -103,7 +103,9 @@ def comparar_especies(session: Session, filtro: FiltroKpi | None = None) -> list
         return []
     if len(claves) < 2:
         return []
-    contados = {fila.taxon_key: fila for fila in por_taxon(session, filtro)}
+    agrupadas: dict[int | None, list[OcurrenciasPorTaxon]] = {}
+    for fila in por_taxon(session, filtro):
+        agrupadas.setdefault(fila.taxon_key, []).append(fila)
     catalogo = {
         fila.taxon_key: (fila.nombre, fila.taxon_rank)
         for fila in session.execute(
@@ -116,8 +118,9 @@ def comparar_especies(session: Session, filtro: FiltroKpi | None = None) -> list
     }
     filas: list[OcurrenciasPorTaxon] = []
     for clave in claves:
-        if clave in contados:
-            filas.append(contados[clave])
+        encontradas = agrupadas.get(clave, [])
+        if encontradas:
+            filas.extend(encontradas)
             continue
         nombre, rango = catalogo.get(clave, (str(clave), None))
         filas.append(OcurrenciasPorTaxon(clave, nombre, rango, 0))
@@ -125,12 +128,28 @@ def comparar_especies(session: Session, filtro: FiltroKpi | None = None) -> list
     return filas
 
 
+def _nombre_de_ranking(nombre: str, es_perro: bool) -> str:
+    """Lobo y perro van en filas distintas. El resto conserva el nombre de la ficha."""
+    if es_perro:
+        return "Canis lupus familiaris — perro"
+    base = (nombre or "").strip()
+    if base.lower() == "canis lupus" or base.lower().startswith("canis lupus "):
+        return "Canis lupus — lobo"
+    return base or "Sin nombre"
+
+
 def por_taxon(session: Session, filtro: FiltroKpi | None = None) -> list[OcurrenciasPorTaxon]:
-    """Registros por especie. Una subespecie cuenta en su species_key."""
+    """Registros por especie. Una subespecie cuenta en su species_key.
+
+    El perro (epíteto familiaris) no se suma al lobo: sale en su propia fila.
+    Con excluir_domesticas el filtro ya lo ha quitado y Canis lupus son solo lobos.
+    """
     especie = clave_de_especie()
+    es_perro = clausula_perro()
     consulta = (
         select(
             especie.label("taxon_key"),
+            es_perro.label("es_perro"),
             func.coalesce(
                 func.max(Taxon.canonical_name),
                 func.max(Taxon.scientific_name),
@@ -141,12 +160,17 @@ def por_taxon(session: Session, filtro: FiltroKpi | None = None) -> list[Ocurren
             func.count(Ocurrencia.occurrence_key).label("total"),
         )
         .outerjoin(Taxon, Taxon.taxon_key == especie)
-        .group_by(especie)
+        .group_by(especie, es_perro)
         .order_by(func.count(Ocurrencia.occurrence_key).desc())
     )
     consulta = aplicar(consulta, session, filtro)
     return [
-        OcurrenciasPorTaxon(fila.taxon_key, fila.nombre, fila.taxon_rank, int(fila.total))
+        OcurrenciasPorTaxon(
+            fila.taxon_key,
+            _nombre_de_ranking(fila.nombre, bool(fila.es_perro)),
+            fila.taxon_rank,
+            int(fila.total),
+        )
         for fila in session.execute(consulta).all()
     ]
 

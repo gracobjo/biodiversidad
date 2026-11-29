@@ -133,6 +133,19 @@ CREATE INDEX IF NOT EXISTS idx_occ_basis ON ocurrencias (basis_of_record);
 CREATE INDEX IF NOT EXISTS idx_occ_coords ON ocurrencias (decimal_latitude, decimal_longitude);
 CREATE INDEX IF NOT EXISTS idx_occ_species ON ocurrencias (species_key);
 
+-- Registro mínimo de cada descarga. La Fase 8 añadirá columnas.
+CREATE TABLE IF NOT EXISTS ingestas (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    taxon_key INTEGER NOT NULL,
+    filtros TEXT NOT NULL,
+    total_gbif INTEGER NOT NULL,
+    descargados INTEGER NOT NULL,
+    inicio TEXT NOT NULL,
+    fin TEXT,
+    estado TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_ingesta_taxon ON ingestas (taxon_key);
+
 -- Scripts de migraciones/ ya anotados. herramientas/migrar.py la crea si falta.
 CREATE TABLE IF NOT EXISTS migraciones_aplicadas (
     nombre TEXT PRIMARY KEY,

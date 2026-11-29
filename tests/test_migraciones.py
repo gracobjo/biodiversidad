@@ -13,7 +13,7 @@ def _motor():
     return create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
 
 
-def test_una_base_nueva_aplica_las_tres_y_la_segunda_pasada_ninguna():
+def test_una_base_nueva_aplica_las_pendientes_y_la_segunda_pasada_ninguna():
     motor = _motor()
     Base.metadata.create_all(motor)
     primera = aplicar_pendientes(motor)
@@ -21,6 +21,7 @@ def test_una_base_nueva_aplica_las_tres_y_la_segunda_pasada_ninguna():
         "001_issues_ocurrencia.py",
         "002_species_key.py",
         "003_iucn_vernaculos.py",
+        "004_ingestas.py",
     ]
     assert aplicar_pendientes(motor) == []
     hechas, faltan = estado(motor)
@@ -32,11 +33,12 @@ def test_una_base_nueva_aplica_las_tres_y_la_segunda_pasada_ninguna():
 def test_simular_no_anota():
     motor = _motor()
     Base.metadata.create_all(motor)
-    assert len(aplicar_pendientes(motor, simular=True)) == 3
+    assert len(aplicar_pendientes(motor, simular=True)) == 4
     assert pendientes(motor) == [
         "001_issues_ocurrencia.py",
         "002_species_key.py",
         "003_iucn_vernaculos.py",
+        "004_ingestas.py",
     ]
 
 

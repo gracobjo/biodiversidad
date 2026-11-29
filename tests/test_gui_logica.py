@@ -163,10 +163,12 @@ def test_parametros_de_consulta_y_el_tope_de_la_tabla():
     assert zorro["solo_lobo_silvestre"] is False
     with pytest.raises(ValueError, match="mayor que cero"):
         leer_limite("0")
-    assert maximo_por_pais("") is None
+    assert maximo_por_pais("") == 20000
     assert maximo_por_pais("300") == 300
-    with pytest.raises(ValueError, match="vacío"):
+    with pytest.raises(ValueError, match="número entero"):
         maximo_por_pais("cero")
+    with pytest.raises(ValueError, match="100"):
+        maximo_por_pais("100001")
 
 
 def test_filtro_kpi_marca_especies_y_suelta_la_familia():

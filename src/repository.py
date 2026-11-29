@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from datetime import date, datetime, timedelta, timezone
 from typing import Any, Sequence
 
@@ -8,7 +9,7 @@ from sqlalchemy.dialects.mysql import insert as mysql_insert
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.orm import Session, defer, joinedload
 
-from models import Dataset, NombreVernaculo, Ocurrencia, Organizacion, Taxon
+from models import Dataset, Ingesta, NombreVernaculo, Ocurrencia, Organizacion, Taxon
 
 CATEGORIAS_AMENAZADAS = ("CR", "EN", "VU")
 DIAS_ENTRE_ENRIQUECIMIENTOS = 30
@@ -62,6 +63,34 @@ def clausula_lobo():
     return and_(epiteto == "lupus", infra != "familiaris")
 
 
+def _como_dict(valor: Any) -> dict | None:
+    if isinstance(valor, str):
+        try:
+            valor = json.loads(valor)
+        except json.JSONDecodeError:
+            return None
+    return valor if isinstance(valor, dict) else None
+
+
+def _propuesta_canonical(registro: dict[str, Any], clave: int) -> tuple[int, str] | None:
+    """Prioridad: campo species de la ficha de especie, luego epítetos, luego el recorte."""
+    taxon, especie = claves_taxon_y_especie(registro)
+    if clave not in {taxon, especie}:
+        return None
+    if clave == especie:
+        species = _nombre(registro.get("species"))
+        if species:
+            return 3, species
+    if clave == taxon or clave == especie:
+        compuesto = _canonical_de_epitetos(registro)
+        if compuesto:
+            return 2, compuesto
+    limpio = canonical_sin_autor(_nombre(registro.get("scientificName")))
+    if limpio:
+        return 1, limpio
+    return None
+
+
 def _nombre(*candidatos: Any) -> str:
     for candidato in candidatos:
         if isinstance(candidato, str) and candidato.strip():
@@ -69,12 +98,64 @@ def _nombre(*candidatos: Any) -> str:
     return ""
 
 
+def canonical_sin_autor(scientific_name: str) -> str:
+    """Quita la cita del autor: lo que va tras el último epíteto en minúscula.
+
+    «Talpa occidentalis Cabrera, 1907» queda en «Talpa occidentalis».
+    «Meles meles (Linnaeus, 1758)» queda en «Meles meles».
+    """
+    texto = (scientific_name or "").strip()
+    if not texto:
+        return ""
+    tokens = texto.split()
+    ultimo = -1
+    for indice, token in enumerate(tokens):
+        limpio = token.strip("()[],.;:")
+        if limpio and limpio[0].islower():
+            ultimo = indice
+    if ultimo < 0:
+        return texto
+    return " ".join(tokens[: ultimo + 1])
+
+
+def _canonical_de_epitetos(registro: dict[str, Any]) -> str:
+    """genericName + specificEpithet, y el infraespecífico si viene."""
+    genero = _nombre(registro.get("genericName"))
+    especifico = _nombre(registro.get("specificEpithet"))
+    if not genero or not especifico:
+        return ""
+    partes = [genero, especifico]
+    infra = _nombre(registro.get("infraspecificEpithet"))
+    if infra:
+        partes.append(infra)
+    return " ".join(partes)
+
+
+def canonical_para_ficha(registro: dict[str, Any], clave: int) -> str:
+    """Nombre sin autor para la ficha `clave` a partir de una ocurrencia.
+
+    Si la ficha es la del speciesKey, manda el campo species. Si es la del
+    taxonKey, se compone con los epítetos. Si falta todo, se recorta scientificName.
+    """
+    taxon, especie = claves_taxon_y_especie(registro)
+    if clave == especie:
+        species = _nombre(registro.get("species"))
+        if species:
+            return species
+    if clave == taxon or clave == especie:
+        compuesto = _canonical_de_epitetos(registro)
+        if compuesto:
+            return compuesto
+    return canonical_sin_autor(_nombre(registro.get("scientificName")))
+
+
 def _fila_taxon_minima(registro: dict[str, Any], clave: int) -> dict[str, Any]:
     nombre = _nombre(registro.get("scientificName"), registro.get("species")) or str(clave)
+    canonico = _canonical_de_epitetos(registro) or canonical_sin_autor(nombre)
     return {
         "taxon_key": clave,
         "scientific_name": nombre,
-        "canonical_name": None,
+        "canonical_name": canonico or None,
         "taxon_rank": registro.get("taxonRank"),
         "taxonomic_status": registro.get("taxonomicStatus"),
         "kingdom": registro.get("kingdom"),
@@ -89,10 +170,11 @@ def _fila_taxon_minima(registro: dict[str, Any], clave: int) -> dict[str, Any]:
 
 def _fila_especie_minima(registro: dict[str, Any], clave: int) -> dict[str, Any]:
     nombre = _nombre(registro.get("species"), registro.get("scientificName")) or str(clave)
+    canonico = _nombre(registro.get("species")) or _canonical_de_epitetos(registro) or canonical_sin_autor(nombre)
     return {
         "taxon_key": clave,
         "scientific_name": nombre,
-        "canonical_name": _nombre(registro.get("species")) or nombre,
+        "canonical_name": canonico or None,
         "taxon_rank": "SPECIES",
         "taxonomic_status": "ACCEPTED",
         "kingdom": registro.get("kingdom"),
@@ -110,6 +192,10 @@ def _claves_de_familia(familia: str):
     if familia == "Sin familia":
         return consulta.where(or_(Taxon.family.is_(None), Taxon.family == ""))
     return consulta.where(Taxon.family == familia)
+
+
+def _claves_de_clase(clase: str):
+    return select(Taxon.taxon_key).where(Taxon.class_name == clase)
 
 
 def _especie_listable():
@@ -274,6 +360,86 @@ class BiodiversidadRepository:
             cambiados += 1
         return cambiados
 
+    def anotar_ingesta(
+        self,
+        taxon_key: int,
+        filtros: dict[str, Any],
+        total_gbif: int,
+        descargados: int,
+        inicio: datetime,
+        fin: datetime,
+        estado: str,
+    ) -> int:
+        """Deja constancia de una descarga. Las anteriores a esta tabla no tienen fila."""
+        fila = Ingesta(
+            taxon_key=int(taxon_key),
+            filtros=filtros,
+            total_gbif=int(total_gbif),
+            descargados=int(descargados),
+            inicio=inicio,
+            fin=fin,
+            estado=estado,
+        )
+        self.session.add(fila)
+        self.session.flush()
+        return int(fila.id)
+
+    def especies_truncadas(self, filtro) -> list[tuple[int, str]]:
+        """Especies cuya última ingesta de ese ámbito bajó menos registros de los que anuncia GBIF.
+
+        Una especie sin fila se queda fuera: es «sin información de truncado», no una descarga cortada.
+        """
+        return [especie for especie, estado in self._estado_de_ingesta(filtro) if estado == "truncada"]
+
+    def especies_sin_informacion_de_truncado(self, filtro) -> list[tuple[int, str]]:
+        """Especies del filtro que no tienen ninguna ingesta de ese ámbito."""
+        return [especie for especie, estado in self._estado_de_ingesta(filtro) if estado == "sin_informacion"]
+
+    def _estado_de_ingesta(self, filtro) -> list[tuple[tuple[int, str], str]]:
+        from descarga import ambito_cubre, grupo_cubre_especie
+
+        especie = func.coalesce(Ocurrencia.species_key, Ocurrencia.taxon_key)
+        rango = func.upper(func.coalesce(Taxon.taxon_rank, ""))
+        estado = func.upper(func.coalesce(Taxon.taxonomic_status, ""))
+        consulta = (
+            select(
+                especie,
+                Taxon.canonical_name,
+                Taxon.scientific_name,
+                Taxon.class_name,
+                Taxon.order_name,
+                Taxon.family,
+            )
+            .select_from(Ocurrencia)
+            .join(Taxon, Taxon.taxon_key == especie)
+            .where(and_(rango == "SPECIES", estado == "ACCEPTED"))
+            .distinct()
+        )
+        from kpis.filtros import aplicar
+
+        especies = list(self.session.execute(aplicar(consulta, self.session, filtro)))
+        ingestas = list(self.session.scalars(select(Ingesta).order_by(Ingesta.id.desc())))
+        salida: list[tuple[tuple[int, str], str]] = []
+        for clave, canonico, cientifico, clase, orden, familia in especies:
+            if clave is None:
+                continue
+            nombre = canonico or cientifico or str(clave)
+            ultima = None
+            for ingesta in ingestas:
+                if not grupo_cubre_especie(ingesta.filtros, ingesta.taxon_key, clase, orden, familia, int(clave)):
+                    continue
+                if not ambito_cubre(ingesta.filtros, filtro):
+                    continue
+                ultima = ingesta
+                break
+            if ultima is None:
+                salida.append(((int(clave), nombre), "sin_informacion"))
+            elif ultima.descargados < ultima.total_gbif:
+                salida.append(((int(clave), nombre), "truncada"))
+            else:
+                salida.append(((int(clave), nombre), "completa"))
+        return salida
+
     def listar_claves_a_enriquecer(self) -> list[int]:
         """Especies aceptadas, o sin estado. No incluye sinónimos ni subespecies."""
         return [int(clave) for clave in self.session.scalars(select(Taxon.taxon_key).where(_especie_enriquecible()))]
@@ -305,6 +471,50 @@ class BiodiversidadRepository:
         nuevas = [fila for clave, fila in propuestas.items() if clave not in ya]
         self._insertar_si_no_existe(Taxon, nuevas)
         return len(nuevas)
+
+    def rellenar_canonical_vacios(self, simular: bool = False, tamano: int = 400) -> dict[str, int]:
+        """Rellena canonical_name vacío con el raw_json de las ocurrencias de esa ficha.
+
+        No pisa un nombre que ya existe. Con simular solo cuenta. Se puede repetir.
+        """
+        vacio = or_(Taxon.canonical_name.is_(None), Taxon.canonical_name == "")
+        claves = [int(clave) for clave in self.session.scalars(select(Taxon.taxon_key).where(vacio))]
+        antes = len(claves)
+        mejores: dict[int, tuple[int, str]] = {}
+        pendientes = set(claves)
+        for inicio in range(0, len(claves), tamano):
+            lote = claves[inicio : inicio + tamano]
+            consulta = select(Ocurrencia.taxon_key, Ocurrencia.species_key, Ocurrencia.raw_json).where(
+                or_(Ocurrencia.taxon_key.in_(lote), Ocurrencia.species_key.in_(lote))
+            )
+            for taxon_key, species_key, crudo in self.session.execute(consulta):
+                registro = _como_dict(crudo)
+                if registro is None:
+                    continue
+                for clave in {taxon_key, species_key}:
+                    if clave not in pendientes:
+                        continue
+                    propuesta = _propuesta_canonical(registro, int(clave))
+                    if propuesta is None:
+                        continue
+                    previa = mejores.get(int(clave))
+                    if previa is None or propuesta[0] > previa[0]:
+                        mejores[int(clave)] = propuesta
+        if simular:
+            return {"antes": antes, "despues": antes - len(mejores), "rellenados": len(mejores)}
+        for inicio in range(0, len(claves), tamano):
+            lote = [clave for clave in claves[inicio : inicio + tamano] if clave in mejores]
+            if not lote:
+                continue
+            for ficha in self.session.scalars(select(Taxon).where(Taxon.taxon_key.in_(lote))):
+                if (ficha.canonical_name or "").strip():
+                    continue
+                propuesta = mejores.get(int(ficha.taxon_key))
+                if propuesta:
+                    ficha.canonical_name = propuesta[1]
+        self.session.flush()
+        despues = int(self.session.scalar(select(func.count()).select_from(Taxon).where(vacio)) or 0)
+        return {"antes": antes, "despues": despues, "rellenados": len(mejores)}
 
     def upsert_organizaciones(self, lista_orgs: list[dict[str, Any]]) -> None:
         if not lista_orgs:
@@ -499,6 +709,8 @@ class BiodiversidadRepository:
         excluir_graves: bool = False,
         excluir_duplicados: bool = False,
         solo_amenazadas: bool = False,
+        clase: str | None = None,
+        excluir_domesticas: bool = False,
     ) -> list[Any]:
         filtros: list[Any] = []
         if paises:
@@ -513,6 +725,13 @@ class BiodiversidadRepository:
                 or_(
                     Ocurrencia.species_key.in_(_claves_de_familia(familia)),
                     Ocurrencia.taxon_key.in_(_claves_de_familia(familia)),
+                )
+            )
+        if clase:
+            filtros.append(
+                or_(
+                    Ocurrencia.species_key.in_(_claves_de_clase(clase)),
+                    Ocurrencia.taxon_key.in_(_claves_de_clase(clase)),
                 )
             )
         if solo_lobo_silvestre:
@@ -545,6 +764,10 @@ class BiodiversidadRepository:
             especie = func.coalesce(Ocurrencia.species_key, Ocurrencia.taxon_key)
             amenazadas = select(Taxon.taxon_key).where(Taxon.iucn_categoria.in_(CATEGORIAS_AMENAZADAS))
             filtros.append(especie.in_(amenazadas))
+        if excluir_domesticas:
+            from kpis.catalogo_domesticas import clausula_nombre_domestico
+
+            filtros.append(~or_(clausula_perro(), clausula_nombre_domestico()))
         return filtros
 
     def contar_ocurrencias(

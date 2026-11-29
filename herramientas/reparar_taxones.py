@@ -1,7 +1,9 @@
-"""Crea los taxones que faltan y rellena taxon_key y species_key, sin llamar a GBIF.
+"""Crea los taxones que faltan y rellena taxon_key, species_key y canonical_name.
 
 Recorre las ocurrencias con alguna de las dos claves vacía, inserta la ficha mínima
-que sale de raw_json y rellena las claves. Se puede ejecutar más de una vez.
+que sale de raw_json y rellena las claves. También rellena el canonical_name vacío
+de las fichas que ya existen, desde el raw_json de sus ocurrencias, sin pisar
+un nombre que ya esté. Se puede ejecutar más de una vez.
 Por defecto aplica antes la migración 002.
 
 Desde la raíz del proyecto::
@@ -71,6 +73,8 @@ def reparar(session: Session | None = None, simular: bool = False, tamano: int =
 
 def _reparar(session: Session, simular: bool, tamano: int) -> dict[str, int | bool]:
     antes_taxon, antes_especie = _nulos(session)
+    repo = BiodiversidadRepository(session)
+    previsto = repo.rellenar_canonical_vacios(simular=True, tamano=tamano)
     consulta = select(Ocurrencia).where(or_(Ocurrencia.taxon_key.is_(None), Ocurrencia.species_key.is_(None)))
     pendientes = list(session.scalars(consulta).all())
     registros = [crudo for fila in pendientes if (crudo := _json(fila.raw_json))]
@@ -94,9 +98,16 @@ def _reparar(session: Session, simular: bool, tamano: int) -> dict[str, int | bo
                 despues_taxon -= 1
             if fila.species_key is None and especie is not None:
                 despues_especie -= 1
-        return _resumen(antes_taxon, antes_especie, despues_taxon, despues_especie, len(propuestas - ya), True)
+        return _resumen(
+            antes_taxon,
+            antes_especie,
+            despues_taxon,
+            despues_especie,
+            len(propuestas - ya),
+            True,
+            previsto,
+        )
 
-    repo = BiodiversidadRepository(session)
     creados = 0
     for inicio in range(0, len(pendientes), tamano):
         lote = pendientes[inicio : inicio + tamano]
@@ -114,10 +125,20 @@ def _reparar(session: Session, simular: bool, tamano: int) -> dict[str, int | bo
                 fila.species_key = especie
         session.flush()
     despues_taxon, despues_especie = _nulos(session)
-    return _resumen(antes_taxon, antes_especie, despues_taxon, despues_especie, creados, False)
+    canonical = repo.rellenar_canonical_vacios(simular=False, tamano=tamano)
+    canonical["antes"] = int(previsto["antes"])
+    return _resumen(antes_taxon, antes_especie, despues_taxon, despues_especie, creados, False, canonical)
 
 
-def _resumen(antes_taxon: int, antes_especie: int, despues_taxon: int, despues_especie: int, creados: int, simulado: bool) -> dict[str, int | bool]:
+def _resumen(
+    antes_taxon: int,
+    antes_especie: int,
+    despues_taxon: int,
+    despues_especie: int,
+    creados: int,
+    simulado: bool,
+    canonical: dict[str, int],
+) -> dict[str, int | bool]:
     return {
         "antes_taxon_null": antes_taxon,
         "antes_species_null": antes_especie,
@@ -125,6 +146,9 @@ def _resumen(antes_taxon: int, antes_especie: int, despues_taxon: int, despues_e
         "despues_species_null": despues_especie,
         "taxones_creados": creados,
         "simulado": simulado,
+        "antes_canonical_vacio": canonical["antes"],
+        "despues_canonical_vacio": canonical["despues"],
+        "canonical_rellenados": canonical["rellenados"],
     }
 
 
@@ -134,12 +158,18 @@ def _imprimir(resultado: dict[str, int | bool]) -> None:
     print(f"taxon_key NULL: {resultado['antes_taxon_null']} -> {resultado['despues_taxon_null']}")
     print(f"species_key NULL: {resultado['antes_species_null']} -> {resultado['despues_species_null']}")
     print(f"Taxones creados: {resultado['taxones_creados']}")
+    print(
+        f"canonical_name vacío: {resultado['antes_canonical_vacio']} -> {resultado['despues_canonical_vacio']}"
+    )
+    print(f"canonical_name rellenados: {resultado['canonical_rellenados']}")
 
 
 def main() -> None:
     import argparse
 
-    parser = argparse.ArgumentParser(description="Rellena taxon_key y species_key desde raw_json.")
+    parser = argparse.ArgumentParser(
+        description="Rellena taxon_key, species_key y los canonical_name vacíos desde raw_json."
+    )
     parser.add_argument("--simular", action="store_true", help="Muestra el resumen sin escribir.")
     args = parser.parse_args()
     _imprimir(reparar(simular=args.simular))

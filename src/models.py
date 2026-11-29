@@ -91,6 +91,25 @@ class MigracionAplicada(Base):
     aplicada_en: Mapped[datetime] = mapped_column(DateTime, nullable=False)
 
 
+class Ingesta(Base):
+    """Una descarga. La Fase 8 ampliará esta tabla; no lleva más columnas."""
+
+    __tablename__ = "ingestas"
+    __table_args__ = (
+        Index("idx_ingesta_taxon", "taxon_key"),
+        {"mysql_engine": "InnoDB", "mysql_charset": "utf8mb4", "mysql_collate": "utf8mb4_unicode_ci"},
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    taxon_key: Mapped[int] = mapped_column(Integer, nullable=False)
+    filtros: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False)
+    total_gbif: Mapped[int] = mapped_column(Integer, nullable=False)
+    descargados: Mapped[int] = mapped_column(Integer, nullable=False)
+    inicio: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+    fin: Mapped[Optional[datetime]] = mapped_column(DateTime)
+    estado: Mapped[str] = mapped_column(String(20), nullable=False)
+
+
 class Organizacion(Base):
     __tablename__ = "organizaciones"
     __table_args__ = {"mysql_engine": "InnoDB", "mysql_charset": "utf8mb4", "mysql_collate": "utf8mb4_unicode_ci"}
