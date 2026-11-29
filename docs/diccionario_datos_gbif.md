@@ -102,3 +102,22 @@ Estos campos no vienen en el JSON de la ocurrencia. Se piden a GBIF para cada ta
 | **`nombres_vernaculos`** | tabla | Un nombre por fila: `taxon_key` (clave ajena a `taxones`, al borrar el taxón se borran sus nombres), `nombre`, `idioma` (ISO 639-3: `spa`, `cat`, `glg`, `eus`, `por`) y `fuente`. |
 
 Una base creada antes de estas columnas se actualiza con `uv run python -m herramientas.migrar`. La segunda ejecución no añade nada. Los taxones que ya estaban se enriquecen con `uv run python -m herramientas.enriquecer_taxones`. `--recalcular-nombres` vuelve a elegir `nombre_comun_es` sin llamar a GBIF.
+
+---
+
+## 8. Esquema actual de la aplicación (ORM)
+
+Además de la muestra JSON del cuaderno 01, la base persistente (MySQL o SQLite) incluye:
+
+| Pieza | Dónde | Significado |
+| :--- | :--- | :--- |
+| **`species_key`** | `ocurrencias` | Clave de la especie aceptada; las consultas filtran por `species_key` **o** `taxon_key`. |
+| **`issues`** | `ocurrencias` | Códigos de calidad GBIF (JSON/lista) extraídos de `raw_json`. |
+| **`retirado_en`** | `ocurrencias` | Marca de baja tras comparar con GBIF; por defecto las consultas la excluyen. |
+| **`iucn_categoria`**, **`nombre_comun_es`** | `taxones` | Enriquecimiento global UICN y nombre en español. |
+| **`nombres_vernaculos`** | tabla | Nombres por idioma/fuente ligados al taxón. |
+| **`ingestas`** | tabla | Historial de descargas (filtros, método, DOI, trozos, estado). |
+| **`esfuerzo_referencia`** | tabla | Denominador por clase/país/año/mes (y GADM/ámbito). |
+| **`migraciones_aplicadas`** | tabla | Scripts de `migraciones/` ya anotados en esa base. |
+
+Índices territoriales: `(comunidad_gadm, provincia_gadm)` y `municipio_gadm` (migración `009_indices_gadm.py`).

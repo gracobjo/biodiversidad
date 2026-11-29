@@ -1,3 +1,5 @@
+> **Documento de la versión 0.1; puede no reflejar la aplicación actual.**
+
 # 🎯 Visión General - Documentación de Biodiversidad GBIF
 
 La aplicación consulta cualquier especie en GBIF, elige país y periodo, persiste en SQLite o MySQL y mide indicadores. *Canis lupus* es el ejemplo del cuaderno 01 (600 registros en España, 2020–2026), con la separación de lobo y perro. Este archivo inventaría el primer paquete documental. El índice vivo es [README.md](./README.md): cuadernos, requisitos RF-01 a RF-22, casos CU-01 a CU-15, UML y los dos pipelines (SQLite y MySQL).

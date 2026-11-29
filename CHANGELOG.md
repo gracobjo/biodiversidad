@@ -1,0 +1,49 @@
+# Changelog
+
+## 0.2.0 — Limpieza final
+
+Retira el stack SQLite manual y `interfaz_gbif.py`. Unifica la ingesta en `servicio_ingesta`, el catálogo de especies en `gbif_cliente` y documenta la app hasta la Fase 10. Índices GADM; material pesado fuera de git (release).
+
+## Fase 10 — Streamlit
+
+Cuadro de mando de solo lectura (`app_web.py`, `pages/`), caché, `query_params`, exportación SQLite de publicación y despliegue en Community Cloud.
+
+## Fase 9 — Galería e informe
+
+Miniaturas StillImage, informe HTML/PDF compartido entre GUI y web, campos de medios en DWCA y `publishingOrgKey`.
+
+## Fase 8 — Ingesta avanzada
+
+Download API, trozos, DOI, `retirado_en` y CLI `herramientas.ingestar` / `comprobar_retirados`.
+
+## Fase 7 — Tendencias y esfuerzo
+
+Series normalizadas, Theil-Sen, fenología y tabla `esfuerzo_referencia` (GADM y ámbito).
+
+## Fase 6 — Espacial y diversidad
+
+EOO/AOO, celdas 10 km, índices de diversidad y exportación GeoJSON.
+
+## Fase 5 — KPIs y GUI unificada
+
+Pestañas Traer datos / Consultar / Indicadores sobre el repositorio ORM; lanzadores `kpi_*.py`.
+
+## Fase 4 — ORM SQLAlchemy 2
+
+`models.py`, `database.py`, `BiodiversidadRepository`; MySQL 8 como destino principal.
+
+## Fase 3 — Persistencia híbrida
+
+Esquema relacional + `raw_json`; SQLite y MySQL como caché local de GBIF.
+
+## Fase 2 — Notebooks
+
+Exploración *Canis lupus*, catálogo ibérico, multi-especie y mapas Folium.
+
+## Fase 1b — Multi-especie y Registry
+
+Organizaciones/datasets del Registry y carga multi-especie ES+PT.
+
+## Fase 1 — API GBIF
+
+Match taxonómico, búsqueda de ocurrencias paginada y sesión HTTP con reintentos.

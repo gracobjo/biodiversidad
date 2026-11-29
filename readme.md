@@ -12,15 +12,29 @@ Aplicación en Python (`gracobjo/biodiversidad`) para consultar la API REST púb
 
 ---
 
+## Instalación
+
+```bash
+uv sync
+cp .env.example .env   # rellena DB_URL o las piezas MySQL
+uv run python -m herramientas.crear_bd
+uv run python -m herramientas.migrar
+uv run python app_tkinter.py
+# o
+uv run streamlit run app_web.py
+```
+
+Equivalente con pip (mismo `pyproject.toml`): `pip install -e .` dentro del venv.
+
 ## 🎯 ¿Qué resuelve este proyecto?
 
 Trabajar con datos abiertos de biodiversidad requiere ir más allá de descargar una tabla y pintar puntos en un mapa. Este repositorio cubre la descarga, la persistencia relacional-documental, la consulta *offline* y la auditoría de los sesgos habituales en repositorios agregados:
 
 1. **Resolución taxonómica dinámica (`/v1/species/match`):** cualquier nombre científico se resuelve contra el *GBIF Backbone Taxonomy* sin codificar `taxonKey` a mano. Incluye un catálogo por clases (mamíferos, escamosos, anfibios, insectos, plantas y aves, cinco especies por clase).
 2. **Consulta multicriterio y paginada (`/v1/occurrence/search`):** permite filtrar por uno o varios códigos ISO de país, un año, un intervalo de años o de fechas, paginando con `offset`/`limit` sobre una sesión HTTP persistente con reintentos (`urllib3.Retry`).
-3. **Doble motor de persistencia y doble interfaz de escritorio:**
-   * **`python app_tkinter.py` (MySQL 8 + SQLAlchemy 2):** pestañas, por este orden, para ingesta online en segundo plano (*Traer datos de GBIF*), exploración filtrada (*Consultar*) y cálculo visual de métricas (*Indicadores*), con exportación a CSV y mapas HTML.
-   * **`python interfaz_gbif.py` (SQLite + MySQL):** gestión sobre `datos/gbif_biodiversidad.sqlite` y exportación directa a CSV, JSON y HTML.
+3. **Persistencia unificada y dos clientes:**
+   * **`uv run python app_tkinter.py`:** Traer datos, Consultar (CSV/JSON/mapa), Indicadores, Galería e Informe.
+   * **`uv run streamlit run app_web.py`:** cuadro de mando de solo lectura (MySQL local o SQLite exportado).
 4. **Indicadores de calidad y esfuerzo (`src/kpis/`):** análisis de volumen, cobertura territorial GADM, completitud de campos, tipo de evidencia, desambiguación taxonómica, incertidumbre espacial y entidades publicadoras. Un conteo de registros mide esfuerzo de publicación, no abundancia.
 5. **Desambiguación lobo vs. perro (*Canis lupus*):** `taxonKey=5219173` agrupa lobo silvestre (`specificEpithet == 'lupus'`) y perro doméstico (`familiaris`), permitiendo aislar ambos grupos en consultas, mapas e indicadores. En la muestra de 600 registros del cuaderno 01, el 47,5 % (285 registros) corresponde a perro doméstico. Esa cifra es de esa descarga, no de toda la base.
 
@@ -28,15 +42,21 @@ Trabajar con datos abiertos de biodiversidad requiere ir más allá de descargar
 
 ## 📈 Evolución arquitectónica del proyecto
 
-El sistema ha evolucionado a través de **cinco etapas progresivas**, cada una resolviendo una limitación técnica de la anterior:
+Detalle por fase en [CHANGELOG.md](./CHANGELOG.md). Resumen:
 
-| Fase | Hito técnico | Problema resuelto | Artefactos clave |
-| :--- | :--- | :--- | :--- |
-| **1. Exploración API REST** | Consulta directa a los endpoints `/v1/species/match`, `/v1/occurrence/search`, `/v1/organization` y `/v1/dataset` con paginación y backoff. | Obtener registros Darwin Core georreferenciados en la península ibérica (`ES`, `PT`) y resolver la taxonomía antes de descargar. | Sesiones `requests.Session` con `HTTPAdapter`. |
-| **2. Análisis en Notebooks** | Tabulación en `pandas`, desambiguación de `familiaris`, gráficos con `matplotlib`/`seaborn` y mapas interactivos con `folium`. | Evitar repetir descargas de miles de registros cada vez que se ajustaba una gráfica o filtro analítico. | `notebooks/exploracion_01_*.ipynb` a `04_*.ipynb`, `gbif_multiespecie_es_pt.ipynb`. |
-| **3. Persistencia híbrida (MySQL 8 y SQLite)** | Esquema normalizado (`taxones`, `organizaciones`, `datasets`, `ocurrencias`) combinado con columna nativa `JSON` (`raw_json`) e ingesta idempotente. | Separar la **Fase A (Ingesta Online)** de la **Fase B (Análisis Offline)**, garantizando integridad referencial sin perder campos anidados de GBIF (multimedia, hábitat, GADM). | `src/esquema_actual.sql`, `docs/schema_gbif.sql`, `datos/gbif_biodiversidad.sqlite`, `.env`. |
-| **4. Capa ORM con SQLAlchemy 2** | Sustitución del SQL manual por modelos declarativos tipados (`DeclarativeBase`, `Mapped`, `mapped_column`), relaciones y un Repositorio centralizado. | Eliminar SQL duplicado, prevenir consultas N+1 mediante `joinedload` y encapsular lógica de dominio (extracción de fotografías desde `raw_json`). | `src/database.py`, `src/models.py`, `src/repository.py`, `prueba_orm.py`. |
-| **5. Unificación, KPIs y GUI** | Refactorización de adaptadores heredados, creación de módulos de indicadores (`src/kpis/`) e interfaz Tkinter con la descarga en un hilo aparte. | Permitir ingesta en segundo plano (cancelable y con barra de progreso), exploración filtrada y un gráfico por tema desde una única fuente de verdad. | `app_tkinter.py`, `src/gui_tk.py`, `src/gui/`, `src/kpis/`, `src/kpi_*.py`. |
+| Fase | Hito | Artefactos |
+| :--- | :--- | :--- |
+| **1 / 1b** | API GBIF y multi-especie | Sesión HTTP, Registry |
+| **2** | Notebooks de exploración | `notebooks/exploracion_0*.ipynb` |
+| **3** | Persistencia MySQL/SQLite + `raw_json` | esquemas, `.env` |
+| **4** | ORM SQLAlchemy 2 | `models`, `repository`, `database` |
+| **5** | KPIs + GUI Tkinter | `src/kpis/`, `app_tkinter.py` |
+| **6** | Espacial y diversidad | EOO/AOO, `kpi_espacial`, `kpi_diversidad` |
+| **7** | Tendencias y esfuerzo | `esfuerzo_referencia`, Theil-Sen |
+| **8** | Ingesta avanzada | DWCA/Download API, `retirado_en` |
+| **9** | Galería e informe | `galeria_imagenes`, `informes/` |
+| **10** | Streamlit | `app_web.py`, `exportar_sqlite` |
+| **0.2** | Limpieza | Un solo camino de ingesta; sin `interfaz_gbif` |
 
 ---
 
@@ -53,8 +73,6 @@ biodiversidad/
 ├── .streamlit/secrets.toml.example    # Plantilla de secretos (DB_URL); secrets.toml no se versiona
 ├── herramientas/exportar_sqlite.py    # Recorte SQLite para publicar en Community Cloud
 ├── src/web/                           # Filtros, caché, arranque y sesión del cuadro de mando
-├── interfaz_gbif.py                   # Ventana de escritorio (API, SQLite, MySQL y exportación CSV/JSON/HTML)
-├── prueba_orm.py                      # Validación de integración del mapeo ORM y relaciones
 ├── notebooks/                         # Cuadernos Jupyter (Guía en docs/CUADERNOS.md)
 │   ├── exploracion_01_canis_lupus_espana_mortalidad.ipynb  # Punto de partida (auditoría n=600)
 │   ├── exploracion_02_catalogo_especies_es_pt.ipynb
@@ -69,10 +87,10 @@ biodiversidad/
 │   ├── database.py                    # Motor SQLAlchemy, SessionLocal y contextmanager get_session()
 │   ├── models.py                      # Entidades ORM: Taxon, NombreVernaculo, Organizacion, Dataset, Ocurrencia
 │   ├── repository.py                  # BiodiversidadRepository (upserts masivos y consultas tipadas)
-│   ├── gbif_cliente.py                # Sesión con reintentos, species/match, UICN y nombres comunes
+│   ├── gbif_cliente.py                # Sesión, match, UICN, vernáculos y listar_especies_con_coordenadas
 │   ├── esquema_actual.sql             # Volcado de la base MySQL 8 ya creada
-│   ├── volcarEndpoints.py             # Adaptador Fase A (Registry + ocurrencias -> ORM)
-│   ├── consulta_gbif.py               # Adaptador Fase B (consultas ORM -> pandas.DataFrame)
+│   ├── consulta_gbif.py               # Fachada pandas para cuadernos (species_key, retirados)
+│   ├── servicio_ingesta.py            # Ingesta: búsqueda, partición, Download API
 │   ├── gui_tk.py                      # Fachada: from gui_tk import lanzar_gui
 │   ├── gui/                           # Ventana Tkinter, una pestaña por módulo
 │   │   ├── app.py                     # Cuaderno, cola de eventos y lista de pestañas
@@ -140,8 +158,8 @@ El script de creación está en [`docs/schema_gbif.sql`](./docs/schema_gbif.sql)
 * **Repository Pattern (`BiodiversidadRepository`):** Centraliza en `src/repository.py` todas las operaciones de persistencia y consulta (`upsert_ocurrencias`, `buscar_ocurrencias`, `listar_taxones`, `listar_comunidades`, `conteo_por_comunidad`), aislando del dialecto SQL tanto a la interfaz Tkinter como a los cuadernos y módulos KPI.
 * **Unit of Work / Session Context Manager (`get_session`):** Implementado en `src/database.py` con `@contextmanager`, asegurando `commit()` automático o `rollback()` limpio ante fallos y cierre garantizado de conexiones.
 * **Data Mapper & Hybrid Relational-JSON Modeling (`src/models.py`):** Mapea las tablas InnoDB (`taxones`, `nombres_vernaculos`, `organizaciones`, `datasets`, `ocurrencias`; `CHAR(36)` para UUIDs, `DECIMAL(10,7)` para coordenadas e índices compuestos) junto con propiedades calculadas (`@property` como `url_primera_imagen`, `es_lobo_silvestre`, `habitat_json`) que extraen atributos directamente del diccionario `raw_json`.
-* **Adapter / Facade Pattern (`volcarEndpoints.py` y `consulta_gbif.py`):** Mantiene intactas las firmas y alias Darwin Core (`decimalLatitude`, `scientificName`, `basisOfRecord`) que consumen los cuadernos, delegando internamente en SQLAlchemy 2.
-* **Descarga en segundo plano (`src/gui/`):** La descarga HTTP paginada y los *upserts* por lotes (`tamano_lote=250`) corren en un `threading.Thread` (`gui/hilos.py`). El progreso y el resto de cambios de la ventana se encolan en una lista; el hilo principal la vacía cada 150 ms (`gui/app.py`). En este Python, llamar a `after()` desde el hilo de la descarga no programa nada. Cancelar usa un `threading.Event`: si se cancela antes de guardar, no se escribe. `src/gui_tk.py` solo reexporta `lanzar_gui`, así que `app_tkinter.py` no cambia. Una pestaña nueva es un módulo y una línea en `PESTANAS`. Al abrir `app_tkinter.py` o `interfaz_gbif.py`, si hay migraciones sin anotar la ventana avisa y no guarda hasta `uv run python -m herramientas.migrar`.
+* **Adapter / Facade Pattern (`consulta_gbif.py`):** Mantiene intactas las firmas y alias Darwin Core (`decimalLatitude`, `scientificName`, `basisOfRecord`) que consumen los cuadernos, delegando internamente en SQLAlchemy 2. La ingesta unificada vive en `servicio_ingesta`.
+* **Descarga en segundo plano (`src/gui/`):** La descarga HTTP paginada y los *upserts* por lotes (`tamano_lote=250`) corren en un `threading.Thread` (`gui/hilos.py`). El progreso y el resto de cambios de la ventana se encolan en una lista; el hilo principal la vacía cada 150 ms (`gui/app.py`). En este Python, llamar a `after()` desde el hilo de la descarga no programa nada. Cancelar usa un `threading.Event`: si se cancela antes de guardar, no se escribe. `src/gui_tk.py` solo reexporta `lanzar_gui`, así que `app_tkinter.py` no cambia. Una pestaña nueva es un módulo y una línea en `PESTANAS`. Al abrir `app_tkinter.py`, si hay migraciones sin anotar la ventana avisa y no guarda hasta `uv run python -m herramientas.migrar`.
 
 ### Flujo operativo y exportación
 1. **Fase A (Ingesta Idempotente):** Resuelve el `usageKey`, pagina las ocurrencias con coordenadas y consulta una única vez cada `publishingOrgKey` y `datasetKey` en el *Registry* de GBIF. Inserta mediante `ON DUPLICATE KEY UPDATE`, permitiendo ampliar años o países sin duplicar registros.
@@ -213,11 +231,11 @@ python -m ipykernel install --user --name=biodiversidad --display-name="Python (
 
 ### 4. Arranque de aplicaciones
 ```bash
-# Interfaz principal conectada a MySQL 8 vía SQLAlchemy
+# Escritorio (ingesta, consulta, indicadores, galería, informe)
 uv run python app_tkinter.py
 
-# Interfaz dual con soporte SQLite y exportación CSV/JSON/HTML
-uv run python interfaz_gbif.py
+# Cuadro web de solo lectura
+uv run streamlit run app_web.py
 ```
 
 > **Modo offline sin red:** Puedes explorar los datos sin peticiones HTTP cargando `datos/registros_gbif_brutos.json` desde la Sección 2b de `notebooks/exploracion_01_canis_lupus_espana_mortalidad.ipynb`, o consultando directamente las bases locales ya pobladas.
@@ -324,5 +342,23 @@ Todavía **no** hay `src/api.py`, FastAPI ni Celery. Si se construye:
 * **Documentación técnica interna:**
   * Guía de cuadernos: [`docs/CUADERNOS.md`](./docs/CUADERNOS.md)
   * Diccionario de datos Darwin Core y JSON: [`docs/diccionario_datos_gbif.md`](./docs/diccionario_datos_gbif.md)
-  * Documentación del pipeline ORM e indicadores: [`docs/documentacion_del_pipeline_gbif_y_mysql_8.md`](./docs/documentacion_del_pipeline_gbif_y_mysql_8.md)
+  * Documentación del pipeline: [`docs/documentacion_del_pipeline.md`](./docs/documentacion_del_pipeline.md)
 * **Referencias externas:** [GBIF Developer Portal](https://www.gbif.org/developer/summary) · [GBIF Occurrence API v1](https://techdocs.gbif.org/en/openapi/v1/occurrence) · [GBIF Species API v1](https://techdocs.gbif.org/en/openapi/v1/species) · [Estándar Darwin Core (TDWG)](https://dwc.tdwg.org/)
+
+
+## Material adicional
+
+La presentación, el vídeo y el informe de colecciones **no** están en el repositorio (pesan demasiado). Van como archivos adjuntos de la release **v0.2.0** en GitHub; la lista exacta está en [docs/RELEASE_v0.2.0.md](./docs/RELEASE_v0.2.0.md).
+
+La ficha del lobo del Inventario Español de Especies Terrestres (MITECO) se consulta en la página oficial:
+
+https://www.miteco.gob.es/es/biodiversidad/temas/inventarios-nacionales/inventario-especies-terrestres/inventario-nacional-de-biodiversidad/bdn-ieet-atlas-vert-mamif-c.html
+
+## Cómo citar los datos
+
+Los datos de ocurrencia proceden de GBIF. Cada descarga con DOI (Download API) debe citarse con el texto que muestra la app (página Ingestas / informe), del estilo:
+
+`GBIF.org (AAAA-MM-DD) GBIF Occurrence Download https://doi.org/10.15468/…`
+
+Si no hay DOI, documenta el filtro (especie, países, fechas) y la fecha de consulta a la API. El software de este repositorio: *Exploración de Biodiversidad con GBIF*, v0.2.0.
+
