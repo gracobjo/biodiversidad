@@ -396,8 +396,15 @@ def _linea_tendencia(resultado) -> Figure:
     eje.set_xlabel("Año")
     eje.set_ylabel("Proporción")
     eje.grid(axis="y", linestyle=":", alpha=0.6)
-    eje.legend(frameon=False, fontsize=8)
+    _leyenda_si_hay(eje)
     return figura
+
+
+def _leyenda_si_hay(eje, **kwargs) -> None:
+    """Evita el UserWarning de matplotlib cuando no hay series con etiqueta."""
+    asas, _etiquetas = eje.get_legend_handles_labels()
+    if asas:
+        eje.legend(frameon=False, fontsize=8, **kwargs)
 
 
 def _barras_fenologia(resultado) -> Figure:
@@ -451,7 +458,7 @@ def _barras_periodos(especies) -> Figure:
         eje.set_title(titulo)
         eje.set_xlabel("km²")
         eje.grid(axis="x", linestyle=":", alpha=0.6)
-        eje.legend(frameon=False, fontsize=8)
+        _leyenda_si_hay(eje)
     return figura
 
 
@@ -498,7 +505,7 @@ def _riqueza_chao(unidades) -> Figure:
     eje.set_yticklabels([fila.unidad for fila in con_chao])
     eje.invert_yaxis()
     eje.set_xlabel("Especies")
-    eje.legend(frameon=False)
+    _leyenda_si_hay(eje)
     eje.grid(axis="x", linestyle=":", alpha=0.6)
     return figura
 
@@ -525,6 +532,6 @@ def _curvas(unidades) -> Figure:
         return _vacia(figura, "Curva de acumulación")
     eje.set_xlabel("Registros")
     eje.set_ylabel("Especies acumuladas")
-    eje.legend(frameon=False, fontsize=8)
+    _leyenda_si_hay(eje)
     eje.grid(linestyle=":", alpha=0.6)
     return figura
