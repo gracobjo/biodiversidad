@@ -55,10 +55,24 @@ def enriquecer(forzar: bool = False) -> dict[str, int | float]:
     }
 
 
+def recalcular_nombres() -> int:
+    """Aplica la regla del nombre español sobre nombres_vernaculos, sin llamar a GBIF."""
+    with get_session() as session:
+        return BiodiversidadRepository(session).recalcular_nombres_comunes()
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Enriquece los taxones guardados con UICN y nombres comunes.")
     parser.add_argument("--forzar", action="store_true", help="Vuelve a pedir los enriquecidos hace menos de 30 días.")
+    parser.add_argument(
+        "--recalcular-nombres",
+        action="store_true",
+        help="Vuelve a elegir nombre_comun_es con los vernáculos ya guardados, sin llamar a GBIF.",
+    )
     args = parser.parse_args()
+    if args.recalcular_nombres:
+        print(f"Nombres recalculados: {recalcular_nombres()}.")
+        return
     resumen = enriquecer(forzar=args.forzar)
     print(
         f"Enriquecidos: {resumen['enriquecidos']}. "

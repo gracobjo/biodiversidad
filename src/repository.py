@@ -250,6 +250,30 @@ class BiodiversidadRepository:
             )
         return True
 
+    def recalcular_nombres_comunes(self) -> int:
+        """Vuelve a elegir nombre_comun_es con los vernáculos ya guardados. No llama a GBIF."""
+        from gbif_cliente import elegir_nombre_comun_es
+
+        cambiados = 0
+        taxones = list(self.session.scalars(select(Taxon.taxon_key)))
+        for clave in taxones:
+            filas = list(
+                self.session.scalars(select(NombreVernaculo).where(NombreVernaculo.taxon_key == int(clave)))
+            )
+            if not filas:
+                continue
+            payload = [
+                {"vernacularName": fila.nombre, "language": fila.idioma, "source": fila.fuente or ""}
+                for fila in filas
+            ]
+            elegido = elegir_nombre_comun_es(payload)
+            taxon = self.session.get(Taxon, int(clave))
+            if taxon is None or taxon.nombre_comun_es == elegido:
+                continue
+            taxon.nombre_comun_es = elegido
+            cambiados += 1
+        return cambiados
+
     def listar_claves_a_enriquecer(self) -> list[int]:
         """Especies aceptadas, o sin estado. No incluye sinónimos ni subespecies."""
         return [int(clave) for clave in self.session.scalars(select(Taxon.taxon_key).where(_especie_enriquecible()))]

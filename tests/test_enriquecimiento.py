@@ -43,7 +43,7 @@ def test_el_preferido_gana_aunque_otro_nombre_tenga_mas_fuentes():
         {"vernacularName": "lobo ibérico", "language": "spa", "source": "C", "preferred": True},
         {"vernacularName": "llop", "language": "cat", "source": "D", "preferred": True},
     ]
-    assert elegir_nombre_comun_es(nombres) == "lobo ibérico"
+    assert elegir_nombre_comun_es(nombres) == "Lobo ibérico"
 
 
 def test_sin_preferido_se_queda_el_nombre_mas_repetido():
@@ -54,8 +54,61 @@ def test_sin_preferido_se_queda_el_nombre_mas_repetido():
         {"vernacularName": "lobo", "language": "spa", "source": "Tres"},
         {"vernacularName": "wolf", "language": "eng", "source": "EN"},
     ]
-    assert elegir_nombre_comun_es(nombres) == "lobo"
+    assert elegir_nombre_comun_es(nombres) == "Lobo"
     assert elegir_nombre_comun_es([{"vernacularName": "lobo", "language": "eng"}]) is None
+
+
+def test_la_grafia_agrupa_tildes_y_mayusculas():
+    assert (
+        elegir_nombre_comun_es(
+            [
+                {"vernacularName": "Lince iberico", "language": "spa", "source": "Catalogue of Life"},
+                {"vernacularName": "Lince ibérico", "language": "spa", "source": "UICN"},
+            ]
+        )
+        == "Lince ibérico"
+    )
+    assert (
+        elegir_nombre_comun_es([{"vernacularName": "Paloma Torcaz", "language": "spa", "source": "EUNIS"}])
+        == "Paloma torcaz"
+    )
+    assert (
+        elegir_nombre_comun_es([{"vernacularName": "Liebre Europea", "language": "spa", "source": "Catalogue of Life"}])
+        == "Liebre europea"
+    )
+    conejo = elegir_nombre_comun_es(
+        [
+            {"vernacularName": "Conejo", "language": "spa", "source": "A"},
+            {"vernacularName": "Conejo", "language": "spa", "source": "B"},
+            {"vernacularName": "Conejo común", "language": "spa", "source": "C"},
+        ]
+    )
+    assert conejo == "Conejo"
+
+
+def test_recalcular_nombres_no_cambia_lo_guardado_en_vernaculos(sesion):
+    repo = BiodiversidadRepository(sesion)
+    repo.upsert_taxon(
+        {
+            "usageKey": 2435261,
+            "scientificName": "Lynx pardinus",
+            "canonicalName": "Lynx pardinus",
+            "rank": "SPECIES",
+            "status": "ACCEPTED",
+        }
+    )
+    sesion.add(NombreVernaculo(taxon_key=2435261, nombre="Lince iberico", idioma="spa", fuente="ITIS"))
+    sesion.add(NombreVernaculo(taxon_key=2435261, nombre="Lince ibérico", idioma="spa", fuente="UICN"))
+    taxon = sesion.get(Taxon, 2435261)
+    assert taxon is not None
+    taxon.nombre_comun_es = "Lince iberico"
+    sesion.flush()
+    assert repo.recalcular_nombres_comunes() == 1
+    assert taxon.nombre_comun_es == "Lince ibérico"
+    guardados = sorted(
+        sesion.scalars(select(NombreVernaculo.nombre).where(NombreVernaculo.taxon_key == 2435261))
+    )
+    assert guardados == ["Lince iberico", "Lince ibérico"]
 
 
 def test_la_etiqueta_une_el_nombre_comun():
@@ -125,7 +178,7 @@ def test_enriquecer_guarda_y_no_repite_antes_de_30_dias(repo, sesion):
     taxon = sesion.get(Taxon, _CLAVE)
     assert taxon is not None
     assert taxon.iucn_categoria == "LC"
-    assert taxon.nombre_comun_es == "lobo"
+    assert taxon.nombre_comun_es == "Lobo"
     assert taxon.enriquecido_en is not None
     idiomas = set(sesion.scalars(select(NombreVernaculo.idioma).where(NombreVernaculo.taxon_key == _CLAVE)))
     assert idiomas == {"spa", "cat", "glg", "eus", "por"}
