@@ -209,48 +209,86 @@ def exportar(
     }
 
 
-def _montar_selecciones(args) -> list[tuple[str | None, str | None, str, str, str, str]]:
-    """Alinea --especie/--grupo repetibles con paises/comunidad/desde/hasta."""
-    bloques: list[tuple[str, str]] = []
-    for e in args.especie or []:
-        bloques.append(("especie", e))
-    for g in args.grupo or []:
-        bloques.append(("grupo", g))
-    if not bloques:
+def montar_selecciones_argv(argv: list[str]) -> list[tuple[str | None, str | None, str, str, str, str]]:
+    """Agrupa cada --especie/--grupo con los filtros que le siguen en la línea de comandos.
+
+    Así `--especie A --paises ES,PT --desde 2015 --grupo B --comunidad Galicia`
+    no pisa la comunidad vacía de A con la de B (antes se alineaba por índice de listas).
+    """
+    tokens = list(argv)
+    salida: list[tuple[str | None, str | None, str, str, str, str]] = []
+    actual: dict[str, str] | None = None
+
+    def _cerrar() -> None:
+        nonlocal actual
+        if actual is None:
+            return
+        especie = actual.get("especie") or None
+        grupo = actual.get("grupo") or None
+        salida.append(
+            (
+                especie,
+                grupo,
+                actual.get("paises", "ES,PT"),
+                actual.get("comunidad", ""),
+                actual.get("desde", ""),
+                actual.get("hasta", ""),
+            )
+        )
+        actual = None
+
+    i = 0
+    while i < len(tokens):
+        tok = tokens[i]
+        if tok in ("--especie", "--grupo"):
+            _cerrar()
+            if i + 1 >= len(tokens) or tokens[i + 1].startswith("-"):
+                raise SystemExit(f"{tok} necesita un valor.")
+            actual = {"especie": "", "grupo": "", "paises": "ES,PT", "comunidad": "", "desde": "", "hasta": ""}
+            clave = "especie" if tok == "--especie" else "grupo"
+            actual[clave] = tokens[i + 1]
+            i += 2
+            continue
+        if tok in ("--paises", "--comunidad", "--desde", "--hasta"):
+            if actual is None:
+                raise SystemExit(f"{tok} debe ir después de --especie o --grupo.")
+            if i + 1 >= len(tokens) or tokens[i + 1].startswith("-"):
+                raise SystemExit(f"{tok} necesita un valor.")
+            actual[tok.lstrip("-")] = tokens[i + 1]
+            i += 2
+            continue
+        if tok == "--salida":
+            i += 2 if i + 1 < len(tokens) else 1
+            continue
+        if tok in ("-h", "--help"):
+            i += 1
+            continue
+        raise SystemExit(f"Argumento no reconocido: {tok}")
+    _cerrar()
+    if not salida:
         raise SystemExit("Indica al menos un --especie o --grupo.")
-
-    def _i(lista: list[str], indice: int, defecto: str) -> str:
-        if not lista:
-            return defecto
-        if indice < len(lista):
-            return lista[indice]
-        return lista[-1]
-
-    salida = []
-    for i, (tipo, nombre) in enumerate(bloques):
-        paises = _i(args.paises or [], i, "ES,PT")
-        comunidad = _i(args.comunidad or [], i, "")
-        desde = _i(args.desde or [], i, "")
-        hasta = _i(args.hasta or [], i, "")
-        if tipo == "especie":
-            salida.append((nombre, None, paises, comunidad, desde, hasta))
-        else:
-            salida.append((None, nombre, paises, comunidad, desde, hasta))
     return salida
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Exporta un SQLite de solo lectura para publicar.")
+    parser = argparse.ArgumentParser(
+        description="Exporta un SQLite de solo lectura para publicar.",
+        epilog=(
+            "Cada --especie/--grupo abre una selección; los --paises/--comunidad/"
+            "--desde/--hasta siguientes aplican solo a esa selección hasta el próximo taxón."
+        ),
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
     parser.add_argument("--especie", action="append", default=[], help="Especie (repetible).")
     parser.add_argument("--grupo", action="append", default=[], help="Clase o familia (repetible).")
-    parser.add_argument("--paises", action="append", default=[], help="Códigos ISO (repetible).")
-    parser.add_argument("--comunidad", action="append", default=[], help="Comunidad GADM (repetible).")
-    parser.add_argument("--desde", action="append", default=[], help="Año o fecha inicio (repetible).")
-    parser.add_argument("--hasta", action="append", default=[], help="Año o fecha fin (repetible).")
+    parser.add_argument("--paises", action="append", default=[], help="Códigos ISO (por selección).")
+    parser.add_argument("--comunidad", action="append", default=[], help="Comunidad GADM (por selección).")
+    parser.add_argument("--desde", action="append", default=[], help="Año o fecha inicio (por selección).")
+    parser.add_argument("--hasta", action="append", default=[], help="Año o fecha fin (por selección).")
     parser.add_argument("--salida", required=True, help="Ruta del SQLite de destino.")
+    # Validación de --salida / --help; el agrupado real usa el orden de sys.argv.
     args = parser.parse_args()
-
-    bloques = _montar_selecciones(args)
+    bloques = montar_selecciones_argv(sys.argv[1:])
     with get_session() as session:
         filtros = [
             _filtro_seleccion(
