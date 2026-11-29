@@ -133,6 +133,19 @@ CREATE TABLE IF NOT EXISTS ocurrencias (
     INDEX idx_occ_species (species_key)
 ) ENGINE=InnoDB;
 
+-- Registro mínimo de cada descarga. La Fase 8 añadirá columnas.
+CREATE TABLE IF NOT EXISTS ingestas (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    taxon_key INT NOT NULL,
+    filtros JSON NOT NULL,
+    total_gbif INT NOT NULL,
+    descargados INT NOT NULL,
+    inicio DATETIME NOT NULL,
+    fin DATETIME NULL,
+    estado VARCHAR(20) NOT NULL,
+    INDEX idx_ingesta_taxon (taxon_key)
+) ENGINE=InnoDB;
+
 -- Scripts de migraciones/ ya anotados. herramientas/migrar.py la crea si falta.
 CREATE TABLE IF NOT EXISTS migraciones_aplicadas (
     nombre VARCHAR(255) PRIMARY KEY,

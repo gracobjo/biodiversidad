@@ -233,38 +233,34 @@ def descargar_desde_gbif(
     clave_taxon = taxon["usageKey"]
     aviso(f"Taxón {taxon.get('scientificName')}  usageKey={clave_taxon}  status={taxon.get('status')}")
 
-    registros_crudos: list[dict] = []
-    for pais in paises_consulta:
-        offset = 0
-        descargados_pais = 0
-        total_anunciado = None
-        while True:
-            limite = 300 if max_registros_por_pais is None else min(300, max_registros_por_pais - descargados_pais)
-            if limite <= 0:
-                break
-            params = {"taxonKey": clave_taxon, "country": pais, "limit": limite, "offset": offset}
-            if year_range:
-                params["year"] = year_range
-            if has_coordinate:
-                params["hasCoordinate"] = "true"
-            aviso(f"GET {GBIF_API}/occurrence/search  country={pais} offset={offset} limit={limite}")
-            respuesta = sesion.get(f"{GBIF_API}/occurrence/search", params=params, timeout=30)
-            respuesta.raise_for_status()
-            payload = respuesta.json()
-            if total_anunciado is None:
-                total_anunciado = payload.get("count")
-            lote = payload.get("results", [])
-            if not lote:
-                break
-            registros_crudos.extend(lote)
-            descargados_pais += len(lote)
-            offset += len(lote)
-            aviso(f"{pais}: {descargados_pais} descargados de {total_anunciado} que anuncia GBIF")
-            if payload.get("endOfRecords", False):
-                break
-            time.sleep(0.2)
+    from descarga import contar_en_gbif, paginar_ocurrencias, planificar
+
+    anios = {"year": year_range} if year_range else {}
+    maximo = max_registros_por_pais if max_registros_por_pais is not None else 10**9
+    total_gbif = contar_en_gbif(sesion, int(clave_taxon), paises_consulta, anios, None, has_coordinate)
+    a_traer, bloqueo = planificar(total_gbif, maximo)
+    aviso(f"GBIF anuncia {total_gbif}. Se van a traer {a_traer}.")
+    if bloqueo:
+        aviso(bloqueo)
+        raise ValueError(bloqueo)
+    registros_crudos = paginar_ocurrencias(
+        sesion,
+        int(clave_taxon),
+        paises_consulta,
+        anios,
+        a_traer,
+        tiene_coordenadas=has_coordinate,
+        on_pagina=lambda pais, llevados, objetivo: aviso(f"{pais}: {llevados} de {objetivo}"),
+    )
 
     aviso(f"Descarga lista: {len(registros_crudos)} ocurrencias")
+    taxon = dict(taxon)
+    taxon["_descarga"] = {
+        "total_gbif": total_gbif,
+        "paises": paises_consulta,
+        "year": year_range,
+        "descargados": len(registros_crudos),
+    }
     return taxon, registros_crudos, sesion
 
 

@@ -2,29 +2,23 @@
 
 from __future__ import annotations
 
-import time
 from typing import Any
 
-import requests
 import tkinter as tk
 from tkinter import messagebox, ttk
 
-from gbif_cliente import ClienteGbif
+from descarga import descarga_max, ejecutar_descarga, leer_maximo_registros, listar_gadm_nivel1
 from gui.comun import (
     COLORES_UICN,
     anadir_codigo_pais,
     destino_en_uso,
     etiqueta_especie,
     filtro_gbif,
-    maximo_por_pais,
     paises_ingesta,
 )
 from gui.hilos import TareaEnSegundoPlano
 from ingesta_gbif_sqlite import listar_especies_con_coordenadas
 from paises_gbif import buscar_paises
-from repository import BiodiversidadRepository
-
-GBIF_API = "https://api.gbif.org/v1"
 
 
 class PestanaDescarga:
@@ -59,10 +53,17 @@ class PestanaDescarga:
         self.var_hasta_ing = tk.StringVar(value="")
         ttk.Entry(params, textvariable=self.var_hasta_ing, width=12).grid(row=0, column=7, padx=(0, 12))
 
-        ttk.Label(params, text="Máximo por país:").grid(row=1, column=0, padx=(0, 4), pady=(8, 0), sticky="w")
-        self.var_max_ing = tk.StringVar(value="300")
+        ttk.Label(params, text="Máximo de registros:").grid(row=1, column=0, padx=(0, 4), pady=(8, 0), sticky="w")
+        self.var_max_ing = tk.StringVar(value=str(descarga_max()))
         ttk.Entry(params, textvariable=self.var_max_ing, width=8).grid(
             row=1, column=1, padx=(0, 12), pady=(8, 0), sticky="w"
+        )
+        ttk.Label(params, text="Comunidad:").grid(row=3, column=0, padx=(0, 4), pady=(8, 0), sticky="w")
+        self.var_gadm = tk.StringVar()
+        self.cb_gadm = ttk.Combobox(params, textvariable=self.var_gadm, width=28)
+        self.cb_gadm.grid(row=3, column=1, columnspan=2, padx=(0, 12), pady=(8, 0), sticky="w")
+        ttk.Label(params, text="Opcional. Código GADM de nivel 1, por ejemplo ESP.12_1.").grid(
+            row=3, column=3, columnspan=5, padx=(0, 4), pady=(8, 0), sticky="w"
         )
 
         self.btn_descargar = ttk.Button(params, text="Descargar de GBIF", command=self.iniciar_descarga)
@@ -89,7 +90,8 @@ class PestanaDescarga:
             text=(
                 "Cómo se traen: el nombre se resuelve en /v1/species/match. "
                 "Por cada país se pagina /v1/occurrence/search, solo con coordenadas y con el periodo de arriba, "
-                "hasta el máximo. Después se piden la organización y el dataset de esos registros "
+                "hasta el máximo de registros de toda la consulta. Si GBIF anuncia más de 100.000, "
+                "hay que partir por años. Después se piden la organización y el dataset de esos registros "
                 f"y se guardan en {destino_en_uso()} el taxón, las organizaciones, los datasets y las ocurrencias. "
                 "Cargar especies disponibles lista hasta cinco especies de cada clase con coordenadas "
                 "para esos países y ese periodo. Pulsa una fila para rellenar Especie."
@@ -285,7 +287,7 @@ class PestanaDescarga:
             messagebox.showwarning("Revisa el filtro", str(exc))
             return
         try:
-            max_por_pais = maximo_por_pais(self.var_max_ing.get())
+            maximo = leer_maximo_registros(self.var_max_ing.get())
         except ValueError as exc:
             messagebox.showwarning("Revisa el máximo", str(exc))
             return
@@ -304,124 +306,50 @@ class PestanaDescarga:
         self.txt_log.delete("1.0", "end")
         self.txt_log.configure(state="disabled")
         periodo = ", ".join(f"{clave}={valor}" for clave, valor in filtro_fecha.items()) or "sin filtro de fecha"
-        tope = f"{max_por_pais} por país" if max_por_pais else "sin tope por país"
         self.ctx.log(
             f"Cómo se trae: /v1/species/match?name={especie}. "
-            f"Después, por cada país, /v1/occurrence/search con taxonKey, country, hasCoordinate=true, {periodo}, {tope}."
+            f"Después, por cada país, /v1/occurrence/search con taxonKey, country, hasCoordinate=true, "
+            f"{periodo}, máximo {maximo:,} en total."
         )
         self._poner_progreso(0, 1, "Resolviendo el nombre en GBIF...")
-        self.tarea.iniciar(self._worker_descarga, especie, paises, filtro_fecha, max_por_pais)
+        self._cargar_gadm()
+        self.tarea.iniciar(self._worker_descarga, especie, paises, filtro_fecha, maximo, self.var_gadm.get().strip())
         self.btn_cancelar.configure(state="normal")
 
-    def _descarga_cancelada(self) -> bool:
-        if not self.tarea.cancelada():
-            return False
-        self.ctx.log(f"Descarga cancelada. No se ha escrito nada en {destino_en_uso()}.")
-        self._poner_progreso(0, 1, "Descarga cancelada.")
-        return True
+    def _cargar_gadm(self) -> None:
+        try:
+            with self.ctx.sesion() as session:
+                pares = listar_gadm_nivel1(session)
+        except Exception:
+            pares = []
+        self.cb_gadm["values"] = [f"{nombre} ({gid})" for gid, nombre in pares]
 
     def _worker_descarga(
         self,
         especie: str,
         paises: list[str],
         anios: dict[str, str],
-        max_por_pais: int | None,
+        maximo: int,
+        gadm: str,
     ) -> None:
         try:
-            cliente = ClienteGbif()
-            sesion_http = cliente.sesion
-
-            self.ctx.log(f"Resolviendo «{especie}» en GBIF...")
-            taxon_data = cliente.match_especie(especie)
-            usage_key = taxon_data.get("usageKey")
-            if not usage_key:
-                raise ValueError(f"GBIF no reconoce el nombre «{especie}».")
-            self.ctx.log(f"Taxón: {taxon_data.get('scientificName')} (clave {usage_key}).")
-            if self._descarga_cancelada():
-                return
-
-            registros: list[dict[str, Any]] = []
-            for pais in paises:
-                offset = 0
-                descargados_pais = 0
-                while True:
-                    if self._descarga_cancelada():
-                        return
-                    limite = 300 if max_por_pais is None else min(300, max_por_pais - descargados_pais)
-                    if limite <= 0:
-                        break
-                    params: dict[str, Any] = {
-                        "taxonKey": usage_key,
-                        "country": pais,
-                        "hasCoordinate": "true",
-                        "limit": limite,
-                        "offset": offset,
-                    }
-                    if anios:
-                        params.update(anios)
-                    resp = sesion_http.get(f"{GBIF_API}/occurrence/search", params=params, timeout=30)
-                    resp.raise_for_status()
-                    payload = resp.json()
-                    lote = payload.get("results", [])
-                    if not lote:
-                        self._poner_progreso(descargados_pais, max(descargados_pais, 1), f"{pais}: no hay más registros.")
-                        break
-                    registros.extend(lote)
-                    descargados_pais += len(lote)
-                    offset += len(lote)
-                    disponible = int(payload.get("count") or descargados_pais)
-                    objetivo = disponible if max_por_pais is None else min(disponible, max_por_pais)
-                    self._poner_progreso(descargados_pais, objetivo, f"{pais}: {descargados_pais:,} de {objetivo:,}")
-                    self.ctx.log(f"{pais}: {descargados_pais:,} de {objetivo:,}")
-                    if payload.get("endOfRecords", False):
-                        break
-                    time.sleep(0.2)
-
-            if not registros:
-                self.ctx.log("GBIF no ha devuelto registros con esos filtros.")
-                self._poner_progreso(0, 1, "Sin registros.")
-                return
-            if self._descarga_cancelada():
-                return
-
-            self.ctx.log("Descargando organizaciones y datasets...")
-            self._poner_progreso(0, 1, "Guardando catálogos...")
-            org_keys = {r["publishingOrgKey"] for r in registros if r.get("publishingOrgKey")}
-            ds_keys = {r["datasetKey"] for r in registros if r.get("datasetKey")}
-            orgs_crudas = []
-            for ok in org_keys:
-                if self._descarga_cancelada():
-                    return
-                ro = sesion_http.get(f"{GBIF_API}/organization/{ok}", timeout=20)
-                if ro.ok:
-                    orgs_crudas.append(ro.json())
-            ds_crudos = []
-            for dk in ds_keys:
-                if self._descarga_cancelada():
-                    return
-                rd = sesion_http.get(f"{GBIF_API}/dataset/{dk}", timeout=20)
-                if rd.ok:
-                    ds_crudos.append(rd.json())
-            self.ctx.log(f"{len(orgs_crudas)} organizaciones y {len(ds_crudos)} datasets.")
-
-            self._poner_progreso(1, 1, f"Guardando en {destino_en_uso()}...")
-            with self.ctx.sesion() as session:
-                repo = BiodiversidadRepository(session)
-                repo.upsert_taxon(taxon_data)
-                repo.upsert_organizaciones(orgs_crudas)
-                repo.upsert_datasets(ds_crudos)
-                total = repo.upsert_ocurrencias(registros)
-                try:
-                    if repo.enriquecer_taxon(int(usage_key), cliente):
-                        self.ctx.log("Categoría UICN global y nombres comunes actualizados.")
-                except requests.RequestException as exc:
-                    self.ctx.log(f"No se ha podido enriquecer el taxón: {exc}")
-            self.ctx.log(
-                f"Listo: {total:,} ocurrencias guardadas o actualizadas. "
-                "Si alguna citaba un taxón que no está en el catálogo, esa clave quedó vacía y el registro se guardó."
+            resumen = ejecutar_descarga(
+                especie,
+                paises,
+                anios,
+                maximo,
+                gadm or None,
+                sesion_bd=self.ctx.sesion,
+                on_log=self.ctx.log,
+                on_progreso=self._poner_progreso,
+                cancelado=self.tarea.cancelada,
             )
-            self._poner_progreso(1, 1, f"Listo: {total:,} ocurrencias guardadas o actualizadas.")
-            self.ctx.en_principal(lambda: self.ctx.publicar("descarga_lista"))
+            if resumen.estado == "bloqueada" and resumen.aviso:
+                aviso = resumen.aviso
+                self.ctx.en_principal(lambda aviso=aviso: messagebox.showwarning("Descarga demasiado grande", aviso))
+                return
+            if resumen.estado not in ("cancelada", "vacia", "bloqueada"):
+                self.ctx.en_principal(lambda: self.ctx.publicar("descarga_lista"))
         except Exception as exc:
             self.ctx.log(f"No se pudo completar la descarga: {exc}")
             self._poner_progreso(0, 1, "La descarga no se ha completado.")

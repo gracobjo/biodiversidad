@@ -26,6 +26,7 @@ def guardar_en_mysql(
     """
     cliente = ClienteGbif(session) if session is not None else ClienteGbif()
     http = cliente.sesion
+    meta = taxon_info.pop("_descarga", None) if isinstance(taxon_info, dict) else None
 
     # 1. Extraer UUIDs únicos de organizaciones y datasets
     org_keys = {
@@ -69,6 +70,40 @@ def guardar_en_mysql(
         repo.upsert_organizaciones(orgs_crudas)
         repo.upsert_datasets(datasets_crudos)
         total_occ = repo.upsert_ocurrencias(registros_crudos)
+        vistas: set[int] = set()
+        for registro in registros_crudos:
+            clave = registro.get("speciesKey") or registro.get("taxonKey")
+            if clave is None or int(clave) in vistas:
+                continue
+            vistas.add(int(clave))
+            try:
+                repo.enriquecer_taxon(int(clave), cliente)
+            except requests.RequestException:
+                continue
+        if isinstance(meta, dict) and taxon_info.get("usageKey") is not None:
+            from datetime import datetime, timezone
+
+            from descarga import _estado
+
+            ahora = datetime.now(timezone.utc).replace(tzinfo=None)
+            descargados = int(meta.get("descargados") or len(registros_crudos))
+            total_gbif = int(meta.get("total_gbif") or descargados)
+            repo.anotar_ingesta(
+                taxon_key=int(taxon_info["usageKey"]),
+                filtros={
+                    "paises": list(meta.get("paises") or []),
+                    "year": meta.get("year"),
+                    "gadm_gid": None,
+                    "gadm_nombre": None,
+                    "rango": taxon_info.get("rank"),
+                    "nombre": taxon_info.get("canonicalName") or taxon_info.get("scientificName"),
+                },
+                total_gbif=total_gbif,
+                descargados=descargados,
+                inicio=ahora,
+                fin=ahora,
+                estado=_estado(descargados, total_gbif, False),
+            )
 
     resumen = {
         "taxones": 1,
