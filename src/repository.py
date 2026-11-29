@@ -369,6 +369,13 @@ class BiodiversidadRepository:
         inicio: datetime,
         fin: datetime,
         estado: str,
+        *,
+        nuevos: int | None = None,
+        actualizados: int | None = None,
+        mensaje_error: str | None = None,
+        metodo: str | None = None,
+        doi: str | None = None,
+        trozos: list | None = None,
     ) -> int:
         """Deja constancia de una descarga. Las anteriores a esta tabla no tienen fila."""
         fila = Ingesta(
@@ -379,6 +386,12 @@ class BiodiversidadRepository:
             inicio=inicio,
             fin=fin,
             estado=estado,
+            nuevos=nuevos,
+            actualizados=actualizados,
+            mensaje_error=mensaje_error,
+            metodo=metodo,
+            doi=doi,
+            trozos=trozos,
         )
         self.session.add(fila)
         self.session.flush()
@@ -711,8 +724,11 @@ class BiodiversidadRepository:
         solo_amenazadas: bool = False,
         clase: str | None = None,
         excluir_domesticas: bool = False,
+        excluir_retirados: bool = True,
     ) -> list[Any]:
         filtros: list[Any] = []
+        if excluir_retirados:
+            filtros.append(Ocurrencia.retirado_en.is_(None))
         if paises:
             filtros.append(Ocurrencia.country_code.in_(list(paises)))
         if taxon_keys:

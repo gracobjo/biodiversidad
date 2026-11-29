@@ -40,6 +40,7 @@ class FiltroKpi:
     excluir_incertidumbre: bool = False
     solo_peninsula: bool = False
     excluir_datasets: tuple[str, ...] = ()
+    excluir_retirados: bool = True
     periodo_a_desde: int | None = None
     periodo_a_hasta: int | None = None
     periodo_b_desde: int | None = None
@@ -66,6 +67,7 @@ def condiciones(session: Session, filtro: FiltroKpi | None = None) -> list[Any]:
         solo_amenazadas=filtro.solo_amenazadas,
         clase=filtro.clase,
         excluir_domesticas=filtro.excluir_domesticas,
+        excluir_retirados=filtro.excluir_retirados,
     )
 
 
