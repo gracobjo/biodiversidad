@@ -109,6 +109,7 @@ CREATE TABLE IF NOT EXISTS ocurrencias (
     license VARCHAR(255),
     gbif_url VARCHAR(255),
     issues TEXT,
+    retirado_en DATETIME NULL,
     
     -- Registro íntegro en JSON
     raw_json JSON,
@@ -143,6 +144,12 @@ CREATE TABLE IF NOT EXISTS ingestas (
     inicio DATETIME NOT NULL,
     fin DATETIME NULL,
     estado VARCHAR(20) NOT NULL,
+    nuevos INT NULL,
+    actualizados INT NULL,
+    mensaje_error TEXT NULL,
+    metodo VARCHAR(20) NULL,
+    doi VARCHAR(120) NULL,
+    trozos JSON NULL,
     INDEX idx_ingesta_taxon (taxon_key)
 ) ENGINE=InnoDB;
 

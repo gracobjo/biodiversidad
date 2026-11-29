@@ -102,6 +102,8 @@ biodiversidad/
 ├── herramientas/enriquecer_taxones.py # UICN global y nombres comunes de las especies aceptadas ya guardadas
 ├── herramientas/migrar.py             # Aplica las migraciones pendientes: uv run python -m herramientas.migrar
 ├── herramientas/descargar.py          # Especie o grupo: uv run python -m herramientas.descargar
+├── herramientas/ingestar.py           # Ingesta: --forzar-particion, --interpretado-desde, --download-api
+├── herramientas/comprobar_retirados.py # Marca ocurrencias que ya no están en GBIF
 ├── herramientas/esfuerzo.py           # Facetas de GBIF hacia esfuerzo_referencia
 ├── migraciones/001_issues_ocurrencia.py  # Añade ocurrencias.issues y la rellena desde raw_json
 ├── migraciones/002_species_key.py     # Columna species_key, índice y clave ajena
@@ -109,6 +111,9 @@ biodiversidad/
 ├── migraciones/004_ingestas.py        # Tabla ingestas: total de GBIF, descargados y estado
 ├── migraciones/005_esfuerzo_referencia.py  # Totales de la clase por país, año y mes
 ├── migraciones/006_esfuerzo_gadm.py   # gadm_gid en esfuerzo_referencia (comunidad o país entero)
+├── migraciones/007_esfuerzo_ambito.py # ámbito completo/península en esfuerzo
+├── migraciones/008_ingesta_avanzada.py # historial de ingestas, DOI, trozos, retirado_en
+├── src/servicio_ingesta.py            # Servicio único de ingesta (GUI y CLI)
 ├── tests/                             # pytest, SQLite en memoria, sin red
 ├── datos/                             # Base SQLite del pipeline, JSON bruto y CSV archivado
 ├── salidas_gbif_multiespecie/         # Exportaciones CSV, mapas HTML y SQLite multi-especie

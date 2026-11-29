@@ -7,7 +7,7 @@ from typing import Any
 import tkinter as tk
 from tkinter import messagebox, ttk
 
-from descarga import descarga_max, ejecutar_descarga, leer_maximo_registros, listar_gadm_nivel1
+from descarga import descarga_max, leer_maximo_registros, listar_gadm_nivel1
 from gui.comun import (
     COLORES_UICN,
     anadir_codigo_pais,
@@ -19,6 +19,7 @@ from gui.comun import (
 from gui.hilos import TareaEnSegundoPlano
 from ingesta_gbif_sqlite import listar_especies_con_coordenadas
 from paises_gbif import buscar_paises
+from servicio_ingesta import Estimacion, ejecutar_ingesta, hay_credenciales_gbif, listar_ingestas
 
 
 class PestanaDescarga:
@@ -72,9 +73,31 @@ class PestanaDescarga:
         self.btn_cancelar.grid(row=1, column=4, pady=(8, 0), sticky="w")
         self.btn_especies = ttk.Button(params, text="Cargar especies disponibles", command=self.cargar_especies_disponibles)
         self.btn_especies.grid(row=1, column=5, columnspan=2, padx=(8, 0), pady=(8, 0), sticky="w")
+        self.btn_historial = ttk.Button(params, text="Historial de ingestas", command=self._abrir_historial)
+        self.btn_historial.grid(row=4, column=0, columnspan=2, pady=(8, 0), sticky="w")
         ttk.Label(params, text="O busca el país por su nombre.").grid(
             row=1, column=7, columnspan=2, padx=(8, 0), pady=(8, 0), sticky="w"
         )
+        self.var_incremental = tk.BooleanVar(value=False)
+        ttk.Checkbutton(params, text="Solo lo nuevo (lastInterpreted)", variable=self.var_incremental).grid(
+            row=4, column=2, columnspan=3, pady=(8, 0), sticky="w"
+        )
+
+        avanzadas = ttk.LabelFrame(self.marco, text="Opciones avanzadas", padding=8)
+        avanzadas.pack(fill="x", pady=(0, 8))
+        self.var_forzar_particion = tk.StringVar(value="")
+        ttk.Label(avanzadas, text="Forzar partición:").pack(side="left", padx=(0, 6))
+        ttk.Combobox(
+            avanzadas,
+            textvariable=self.var_forzar_particion,
+            values=("", "año", "latitud"),
+            width=10,
+            state="readonly",
+        ).pack(side="left", padx=(0, 12))
+        ttk.Label(
+            avanzadas,
+            text="Vacío = automático (>100.000). «latitud» parte por franjas aunque el total sea menor.",
+        ).pack(side="left")
 
         ttk.Label(params, text="Buscar país:").grid(row=2, column=0, padx=(0, 4), pady=(8, 0), sticky="w")
         self.var_buscar_pais = tk.StringVar()
@@ -333,7 +356,36 @@ class PestanaDescarga:
         gadm: str,
     ) -> None:
         try:
-            resumen = ejecutar_descarga(
+            def _preguntar_si_no(titulo: str, mensaje: str) -> bool:
+                caja: list[bool] = []
+
+                def _preguntar() -> None:
+                    caja.append(messagebox.askyesno(titulo, mensaje))
+
+                self.ctx.en_principal(_preguntar)
+                while not caja and not self.tarea.cancelada():
+                    import time
+
+                    time.sleep(0.1)
+                return bool(caja and caja[0])
+
+            def confirmar(est: Estimacion) -> bool:
+                return _preguntar_si_no(
+                    "Confirmar descarga",
+                    f"GBIF anuncia {est.total_gbif:,} registros (~{est.mb_estimados:.1f} MB, "
+                    f"{len(est.trozos)} trozos). El máximo es {est.maximo:,}. ¿Continuar?",
+                )
+
+            def proponer_download(est: Estimacion) -> bool:
+                return _preguntar_si_no(
+                    "Download API recomendada",
+                    f"Hay {est.total_gbif:,} registros (>100.000) y credenciales GBIF. "
+                    "La Download API no tiene tope de búsqueda y aporta DOI. "
+                    "¿Usarla ahora? (No = partición por latitud.)",
+                )
+
+            forzar = (self.var_forzar_particion.get() or "").strip() or None
+            resumen = ejecutar_ingesta(
                 especie,
                 paises,
                 anios,
@@ -343,11 +395,13 @@ class PestanaDescarga:
                 on_log=self.ctx.log,
                 on_progreso=self._poner_progreso,
                 cancelado=self.tarea.cancelada,
+                confirmar=confirmar,
+                proponer_download_api=proponer_download if hay_credenciales_gbif() else None,
+                incremental=self.var_incremental.get(),
+                forzar_particion=forzar,
             )
-            if resumen.estado == "bloqueada" and resumen.aviso:
-                aviso = resumen.aviso
-                self.ctx.en_principal(lambda aviso=aviso: messagebox.showwarning("Descarga demasiado grande", aviso))
-                return
+            if resumen.doi:
+                self.ctx.log(f"DOI de la descarga: {resumen.doi}")
             if resumen.estado not in ("cancelada", "vacia", "bloqueada"):
                 self.ctx.en_principal(lambda: self.ctx.publicar("descarga_lista"))
         except Exception as exc:
@@ -357,3 +411,89 @@ class PestanaDescarga:
             self.ctx.en_principal(lambda: self.btn_descargar.configure(state="normal"))
             self.ctx.en_principal(lambda: self.btn_especies.configure(state="normal"))
             self.ctx.en_principal(lambda: self.btn_cancelar.configure(state="disabled"))
+
+    def _abrir_historial(self) -> None:
+        ventana = tk.Toplevel(self.marco)
+        ventana.title("Historial de ingestas")
+        ventana.geometry("780x360")
+        columnas = ("id", "nombre", "estado", "metodo", "descargados", "doi")
+        tabla = ttk.Treeview(ventana, columns=columnas, show="headings", height=12)
+        for col, titulo in zip(
+            columnas,
+            ("ID", "Nombre", "Estado", "Método", "Descargados", "DOI"),
+        ):
+            tabla.heading(col, text=titulo)
+            tabla.column(col, width=100 if col != "nombre" else 180)
+        tabla.pack(fill="both", expand=True, padx=8, pady=8)
+        filas = listar_ingestas(self.ctx.sesion)
+        for fila in filas:
+            tabla.insert(
+                "",
+                "end",
+                iid=str(fila["id"]),
+                values=(
+                    fila["id"],
+                    fila.get("nombre") or "",
+                    fila.get("estado") or "",
+                    fila.get("metodo") or "",
+                    fila.get("descargados") or 0,
+                    fila.get("doi") or "",
+                ),
+            )
+
+        def _repetir(solo_nuevo: bool) -> None:
+            seleccion = tabla.selection()
+            if not seleccion:
+                messagebox.showinfo("Historial", "Elige una ingesta.")
+                return
+            fila = next(f for f in filas if str(f["id"]) == seleccion[0])
+            filtros = fila.get("filtros") or {}
+            self.var_especie_ing.set(str(filtros.get("nombre") or self.var_especie_ing.get()))
+            self.var_paises_ing.set(",".join(filtros.get("paises") or []))
+            year = filtros.get("year") or ""
+            if year and "," in str(year):
+                a, b = str(year).split(",", 1)
+                self.var_desde_ing.set(a.strip())
+                self.var_hasta_ing.set(b.strip())
+            elif year:
+                self.var_desde_ing.set(str(year))
+                self.var_hasta_ing.set(str(year))
+            self.var_incremental.set(solo_nuevo)
+            ventana.destroy()
+            if fila.get("estado") == "cancelada" and not solo_nuevo:
+                self._reanudar_ingesta(int(fila["id"]))
+            else:
+                self.iniciar_descarga()
+
+        botones = ttk.Frame(ventana)
+        botones.pack(fill="x", padx=8, pady=(0, 8))
+        ttk.Button(botones, text="Repetir", command=lambda: _repetir(False)).pack(side="left", padx=(0, 8))
+        ttk.Button(botones, text="Repetir solo lo nuevo", command=lambda: _repetir(True)).pack(side="left")
+
+    def _reanudar_ingesta(self, ingesta_id: int) -> None:
+        self.btn_descargar.configure(state="disabled")
+        self.btn_cancelar.configure(state="normal")
+
+        def _worker() -> None:
+            try:
+                ejecutar_ingesta(
+                    self.var_especie_ing.get().strip(),
+                    paises_ingesta(self.var_paises_ing.get()),
+                    filtro_gbif(self.var_desde_ing.get(), self.var_hasta_ing.get()),
+                    leer_maximo_registros(self.var_max_ing.get()),
+                    self.var_gadm.get().strip() or None,
+                    sesion_bd=self.ctx.sesion,
+                    on_log=self.ctx.log,
+                    on_progreso=self._poner_progreso,
+                    cancelado=self.tarea.cancelada,
+                    confirmar=lambda _e: True,
+                    reanudar_id=ingesta_id,
+                )
+                self.ctx.en_principal(lambda: self.ctx.publicar("descarga_lista"))
+            except Exception as exc:
+                self.ctx.log(f"No se pudo reanudar: {exc}")
+            finally:
+                self.ctx.en_principal(lambda: self.btn_descargar.configure(state="normal"))
+                self.ctx.en_principal(lambda: self.btn_cancelar.configure(state="disabled"))
+
+        self.tarea.iniciar(_worker)

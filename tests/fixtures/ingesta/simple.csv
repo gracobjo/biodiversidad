@@ -1,0 +1,2 @@
+gbifID	taxonKey	speciesKey	scientificName	acceptedScientificName	taxonRank	countryCode	decimalLatitude	decimalLongitude	year	month	day	eventDate	basisOfRecord	datasetKey	publishingOrgKey	issue
+900001	2435261	2435261	Lynx pardinus	Lynx pardinus	SPECIES	ES	38.5	-5.2	2020	6	15	2020-06-15	HUMAN_OBSERVATION	aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee	11111111-2222-3333-4444-555555555555	COORDINATE_ROUNDED

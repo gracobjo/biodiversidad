@@ -927,9 +927,12 @@ def _leer_especie(
 
 
 def _aplicar_filtros_tendencia(filas: list[dict], filtro: FiltroKpi) -> list[dict]:
+    """Solo registros con coordenadas (como el esfuerzo de GBIF con hasCoordinate=true)."""
     excluidos = {str(d).strip().lower() for d in (filtro.excluir_datasets or ()) if str(d).strip()}
     salida = []
     for fila in filas:
+        if fila.get("latitud") is None or fila.get("longitud") is None:
+            continue
         if filtro.solo_peninsula and not filtro.comunidad and es_comunidad_insular(fila.get("comunidad")):
             continue
         if excluidos and fila.get("dataset_key") in excluidos:

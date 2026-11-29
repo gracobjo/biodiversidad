@@ -20,8 +20,9 @@ import truststore
 truststore.inject_into_ssl()
 
 from database import get_session
-from descarga import descarga_max, ejecutar_descarga
+from descarga import descarga_max
 from gui.comun import filtro_gbif, paises_ingesta
+from servicio_ingesta import Estimacion, ejecutar_ingesta
 
 
 def main() -> None:
@@ -32,8 +33,13 @@ def main() -> None:
     parser.add_argument("--hasta", default="", help="Año o fecha de fin.")
     parser.add_argument("--maximo", type=int, default=None, help="Tope de registros. Por defecto DESCARGA_MAX.")
     parser.add_argument("--gadm", default="", help="Comunidad: nombre o gid de GADM nivel 1.")
+    parser.add_argument("--si", action="store_true", help="Confirma si se supera el máximo.")
     args = parser.parse_args()
-    resumen = ejecutar_descarga(
+
+    def confirmar(est: Estimacion) -> bool:
+        return bool(args.si)
+
+    resumen = ejecutar_ingesta(
         args.especie.strip(),
         paises_ingesta(args.paises),
         filtro_gbif(args.desde, args.hasta),
@@ -43,13 +49,13 @@ def main() -> None:
         on_log=print,
         on_progreso=lambda _valor, _maximo, _texto: None,
         cancelado=lambda: False,
+        confirmar=confirmar,
     )
     print(
         f"Estado: {resumen.estado}. GBIF {resumen.total_gbif}. "
         f"Descargados {resumen.descargados}. Guardados {resumen.guardados}. "
-        f"Fichas nuevas {resumen.fichas_nuevas}. Especies {resumen.especies}. "
-        f"Enriquecidas {resumen.enriquecidos}. Llamadas de enriquecimiento {resumen.llamadas_enriquecimiento}. "
-        f"Tiempo {resumen.segundos} s."
+        f"Nuevos {resumen.nuevos}. Actualizados {resumen.actualizados}. "
+        f"Especies {resumen.especies}. Tiempo {resumen.segundos} s."
     )
     if resumen.aviso:
         print(resumen.aviso)

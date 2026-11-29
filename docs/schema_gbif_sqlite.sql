@@ -109,6 +109,7 @@ CREATE TABLE IF NOT EXISTS ocurrencias (
     license TEXT,
     gbif_url TEXT,
     issues TEXT,
+    retirado_en TEXT,
     
     -- Registro íntegro en JSON (SQLite soporta funciones json_extract nativas sobre TEXT)
     raw_json TEXT,
@@ -133,7 +134,6 @@ CREATE INDEX IF NOT EXISTS idx_occ_basis ON ocurrencias (basis_of_record);
 CREATE INDEX IF NOT EXISTS idx_occ_coords ON ocurrencias (decimal_latitude, decimal_longitude);
 CREATE INDEX IF NOT EXISTS idx_occ_species ON ocurrencias (species_key);
 
--- Registro mínimo de cada descarga. La Fase 8 añadirá columnas.
 CREATE TABLE IF NOT EXISTS ingestas (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     taxon_key INTEGER NOT NULL,
@@ -142,7 +142,13 @@ CREATE TABLE IF NOT EXISTS ingestas (
     descargados INTEGER NOT NULL,
     inicio TEXT NOT NULL,
     fin TEXT,
-    estado TEXT NOT NULL
+    estado TEXT NOT NULL,
+    nuevos INTEGER,
+    actualizados INTEGER,
+    mensaje_error TEXT,
+    metodo TEXT,
+    doi TEXT,
+    trozos TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_ingesta_taxon ON ingestas (taxon_key);
 
