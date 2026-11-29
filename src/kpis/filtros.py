@@ -38,6 +38,8 @@ class FiltroKpi:
     excluir_domesticas: bool = False
     excluir_atipicas: bool = False
     excluir_incertidumbre: bool = False
+    solo_peninsula: bool = False
+    excluir_datasets: tuple[str, ...] = ()
     periodo_a_desde: int | None = None
     periodo_a_hasta: int | None = None
     periodo_b_desde: int | None = None

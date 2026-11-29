@@ -110,6 +110,31 @@ class Ingesta(Base):
     estado: Mapped[str] = mapped_column(String(20), nullable=False)
 
 
+class EsfuerzoReferencia(Base):
+    """Total de registros del grupo de referencia (clase) por país, año y mes.
+
+    Sirve de denominador para normalizar las series de una especie. La fuente
+    preferente es la faceta de GBIF; si no hay red, se calcula con lo descargado.
+    gadm_gid vacío es todo el país; si tiene valor, es el nivel 1 (comunidad).
+    ambito distingue el país entero (completo) de solo península (sin islas).
+    """
+
+    __tablename__ = "esfuerzo_referencia"
+    __table_args__ = (
+        Index("idx_esfuerzo_clase_pais", "clase", "pais"),
+        {"mysql_engine": "InnoDB", "mysql_charset": "utf8mb4", "mysql_collate": "utf8mb4_unicode_ci"},
+    )
+
+    clase: Mapped[str] = mapped_column(String(100), primary_key=True)
+    pais: Mapped[str] = mapped_column(CHAR(2), primary_key=True)
+    gadm_gid: Mapped[str] = mapped_column(String(32), primary_key=True, default="")
+    ambito: Mapped[str] = mapped_column(String(20), primary_key=True, default="completo")
+    anio: Mapped[int] = mapped_column(Integer, primary_key=True)
+    mes: Mapped[int] = mapped_column(Integer, primary_key=True)
+    total: Mapped[int] = mapped_column(Integer, nullable=False)
+    consultado_en: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+
+
 class Organizacion(Base):
     __tablename__ = "organizaciones"
     __table_args__ = {"mysql_engine": "InnoDB", "mysql_charset": "utf8mb4", "mysql_collate": "utf8mb4_unicode_ci"}

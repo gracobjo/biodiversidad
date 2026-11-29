@@ -146,6 +146,20 @@ CREATE TABLE IF NOT EXISTS ingestas (
 );
 CREATE INDEX IF NOT EXISTS idx_ingesta_taxon ON ingestas (taxon_key);
 
+-- Totales del grupo de referencia (clase) por país, año y mes, para normalizar tendencias.
+CREATE TABLE IF NOT EXISTS esfuerzo_referencia (
+    clase TEXT NOT NULL,
+    pais TEXT NOT NULL,
+    gadm_gid TEXT NOT NULL DEFAULT '',
+    ambito TEXT NOT NULL DEFAULT 'completo',
+    anio INTEGER NOT NULL,
+    mes INTEGER NOT NULL,
+    total INTEGER NOT NULL,
+    consultado_en TEXT NOT NULL,
+    PRIMARY KEY (clase, pais, gadm_gid, ambito, anio, mes)
+);
+CREATE INDEX IF NOT EXISTS idx_esfuerzo_clase_pais ON esfuerzo_referencia (clase, pais);
+
 -- Scripts de migraciones/ ya anotados. herramientas/migrar.py la crea si falta.
 CREATE TABLE IF NOT EXISTS migraciones_aplicadas (
     nombre TEXT PRIMARY KEY,

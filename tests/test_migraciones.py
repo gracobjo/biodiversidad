@@ -22,6 +22,9 @@ def test_una_base_nueva_aplica_las_pendientes_y_la_segunda_pasada_ninguna():
         "002_species_key.py",
         "003_iucn_vernaculos.py",
         "004_ingestas.py",
+        "005_esfuerzo_referencia.py",
+        "006_esfuerzo_gadm.py",
+        "007_esfuerzo_ambito.py",
     ]
     assert aplicar_pendientes(motor) == []
     hechas, faltan = estado(motor)
@@ -33,12 +36,15 @@ def test_una_base_nueva_aplica_las_pendientes_y_la_segunda_pasada_ninguna():
 def test_simular_no_anota():
     motor = _motor()
     Base.metadata.create_all(motor)
-    assert len(aplicar_pendientes(motor, simular=True)) == 4
+    assert len(aplicar_pendientes(motor, simular=True)) == 7
     assert pendientes(motor) == [
         "001_issues_ocurrencia.py",
         "002_species_key.py",
         "003_iucn_vernaculos.py",
         "004_ingestas.py",
+        "005_esfuerzo_referencia.py",
+        "006_esfuerzo_gadm.py",
+        "007_esfuerzo_ambito.py",
     ]
 
 

@@ -140,6 +140,7 @@ class PestanaIndicadores:
             excluir_domesticas=self.var_excluir_domesticas_kpi.get(),
             excluir_atipicas=self.var_excluir_atipicas_kpi.get(),
             excluir_incertidumbre=self.var_excluir_incertidumbre_kpi.get(),
+            solo_peninsula=self.var_solo_peninsula_kpi.get(),
             periodo_a_desde=self.var_periodo_a_desde.get(),
             periodo_a_hasta=self.var_periodo_a_hasta.get(),
             periodo_b_desde=self.var_periodo_b_desde.get(),
@@ -298,11 +299,14 @@ class PestanaIndicadores:
             return
         if not self._exclusiones_manual:
             espacial = seleccion[0] == "espacial"
-            self.var_excluir_domesticas_kpi.set(espacial or seleccion[0] == "diversidad")
-            self.var_excluir_graves_kpi.set(espacial)
-            self.var_excluir_duplicados_kpi.set(espacial)
-            self.var_excluir_atipicas_kpi.set(espacial)
+            tendencias = seleccion[0] == "tendencias"
+            calidad = espacial or tendencias
+            self.var_excluir_domesticas_kpi.set(calidad or seleccion[0] == "diversidad")
+            self.var_excluir_graves_kpi.set(calidad)
+            self.var_excluir_duplicados_kpi.set(calidad)
+            self.var_excluir_atipicas_kpi.set(calidad)
             self.var_excluir_incertidumbre_kpi.set(espacial)
+            self.var_solo_peninsula_kpi.set(tendencias)
         try:
             filtro = filtro_kpi(self._controles())
         except ValueError as exc:
