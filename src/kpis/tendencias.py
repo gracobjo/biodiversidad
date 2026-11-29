@@ -38,6 +38,8 @@ DIAS_CACHE = 30
 MIN_ANIOS_TENDENCIA = 6
 MIN_REGISTROS_FENOLOGIA = 30
 FENOLOGIA_MIN_R_DEFECTO = 0.25
+# Por defecto GBIF usa facetLimit=10; hacen falta ≥12 meses y ≥ años del intervalo.
+FACET_LIMIT = 100
 AMBITO_COMPLETO = "completo"
 AMBITO_PENINSULA = "peninsula"
 # Restar islas al país entero: 3+2 facetas extra frente a ~15+18 regiones peninsulares.
@@ -79,6 +81,8 @@ class AnioSerie:
     celdas_10km: int
     en_curso: bool
     fiable: bool = True
+    sin_mes: int = 0
+    registros_con_mes: int | None = None
 
 
 @dataclass(frozen=True)
@@ -115,6 +119,7 @@ class ResultadoTendencias:
     avisos: tuple[str, ...]
     exclusiones: tuple[ExclusionAnio, ...] = ()
     datasets_excluidos: tuple[str, ...] = ()
+    sin_mes: int = 0
 
 
 @dataclass(frozen=True)
@@ -298,7 +303,14 @@ def por_tendencia(session: Session, filtro: FiltroKpi | None = None) -> Resultad
         )
     esfuerzo = esfuerzo_neto
     registros = len(filas)
-    if registros < MIN_REGISTROS_FENOLOGIA:
+    filas_con_mes = [fila for fila in filas if _tiene_mes(fila)]
+    sin_mes_total = registros - len(filas_con_mes)
+    if sin_mes_total:
+        avisos.append(
+            f"{sin_mes_total} registros de la especie sin mes: "
+            "entran en la serie bruta y quedan fuera de la normalizada y de la fenología."
+        )
+    if len(filas_con_mes) < MIN_REGISTROS_FENOLOGIA:
         avisos.append(NOTA_INSUFICIENTE)
     truncadas = _anios_truncados(session, filtro)
     anio_curso = datetime.now().year
@@ -310,9 +322,13 @@ def por_tendencia(session: Session, filtro: FiltroKpi | None = None) -> Resultad
     serie: list[AnioSerie] = []
     for anio in sorted(por_anio):
         grupo = por_anio[anio]
+        con_mes = [fila for fila in grupo if _tiene_mes(fila)]
         bruto = len(grupo)
+        n_con_mes = len(con_mes)
+        n_sin_mes = bruto - n_con_mes
         den = _suma_esfuerzo(esfuerzo, anio=anio) if fuente != "ninguna" else 0
-        proporcion = None if fuente == "ninguna" or den <= 0 else bruto / den
+        # La proporción usa solo registros con mes, igual que el denominador (facetas month).
+        proporcion = None if fuente == "ninguna" or den <= 0 else n_con_mes / den
         serie.append(
             AnioSerie(
                 anio,
@@ -322,6 +338,8 @@ def por_tendencia(session: Session, filtro: FiltroKpi | None = None) -> Resultad
                 _celdas(grupo),
                 anio == anio_curso,
                 anio not in truncadas,
+                n_sin_mes,
+                n_con_mes,
             )
         )
     cerrados = [punto for punto in serie if not punto.en_curso]
@@ -334,9 +352,9 @@ def por_tendencia(session: Session, filtro: FiltroKpi | None = None) -> Resultad
     )
     if any(not punto.fiable for punto in serie):
         avisos.append("Hay años con descarga cortada: esos puntos no son fiables.")
-    fenologia = _fenologia(filas, esfuerzo if fuente != "ninguna" else {})
+    fenologia = _fenologia(filas_con_mes, esfuerzo if fuente != "ninguna" else {})
     mes_pico = None
-    if registros >= MIN_REGISTROS_FENOLOGIA and fenologia:
+    if len(filas_con_mes) >= MIN_REGISTROS_FENOLOGIA and fenologia:
         mes_pico = max(
             fenologia,
             key=lambda fila: (
@@ -345,11 +363,11 @@ def por_tendencia(session: Session, filtro: FiltroKpi | None = None) -> Resultad
                 -fila.mes,
             ),
         ).mes
-    meses_obs = [fila["month"] for fila in filas if fila["month"] is not None and 1 <= fila["month"] <= 12]
+    meses_obs = [fila["month"] for fila in filas_con_mes if fila["month"] is not None and 1 <= fila["month"] <= 12]
     direccion: float | None = None
     r: float | None = None
     p_rayleigh: float | None = None
-    if registros >= MIN_REGISTROS_FENOLOGIA and meses_obs:
+    if len(filas_con_mes) >= MIN_REGISTROS_FENOLOGIA and meses_obs:
         media_calc, r = estadistica_circular(meses_obs)
         _z, p_rayleigh = prueba_rayleigh(len(meses_obs), float(r or 0.0))
         umbral_r = fenologia_min_r()
@@ -363,8 +381,8 @@ def por_tendencia(session: Session, filtro: FiltroKpi | None = None) -> Resultad
             and p_rayleigh < 0.05
         ):
             direccion = media_calc
-    fases = _fases(filas) if registros >= MIN_REGISTROS_FENOLOGIA else ()
-    muertos = _muertos(filas)
+    fases = _fases(filas_con_mes) if len(filas_con_mes) >= MIN_REGISTROS_FENOLOGIA else ()
+    muertos = _muertos(filas_con_mes)
     muertos_total = sum(fila.registros for fila in muertos)
     return ResultadoTendencias(
         clase,
@@ -384,6 +402,7 @@ def por_tendencia(session: Session, filtro: FiltroKpi | None = None) -> Resultad
         tuple(dict.fromkeys(avisos)),
         tuple(exclusiones_anio),
         tuple(datasets_excluidos),
+        sin_mes_total,
     )
 
 
@@ -553,7 +572,7 @@ def consultar_esfuerzo_gbif(
         "hasCoordinate": "true",
         "occurrenceStatus": "PRESENT",
         "limit": 0,
-        "facetLimit": 400,
+        "facetLimit": str(FACET_LIMIT),
     }
     if gadm_gid:
         base["gadmGid"] = gadm_gid
@@ -755,6 +774,11 @@ def _facet_counts(http, url: str, params: dict, nombre: str) -> dict[int, int]:
     return {}
 
 
+def _tiene_mes(fila: dict) -> bool:
+    mes = fila.get("month")
+    return mes is not None and 1 <= int(mes) <= 12
+
+
 def _vacio(clase, fuente, registros, avisos) -> ResultadoTendencias:
     return ResultadoTendencias(
         clase,
@@ -774,6 +798,7 @@ def _vacio(clase, fuente, registros, avisos) -> ResultadoTendencias:
         tuple(avisos),
         (),
         (),
+        0,
     )
 
 
@@ -974,7 +999,7 @@ def _restar_datasets_de_esfuerzo(
                         "year": str(anio),
                         "facet": "month",
                         "limit": 0,
-                        "facetLimit": 400,
+                        "facetLimit": str(FACET_LIMIT),
                     },
                     "month",
                 )

@@ -80,7 +80,7 @@ def main() -> None:
             f"Tendencia {etiqueta}: pendiente {t.pendiente:.6g}  p={t.p_valor:.4f}  "
             f"{t.tendencia}  (Theil-Sen y Mann-Kendall; {NOTA_ANIO_CURSO})"
         )
-    print(f"{'Año':>6} {'brutos':>8} {'esfuerzo':>10} {'proporción':>12} {'celdas':>7}")
+    print(f"{'Año':>6} {'brutos':>8} {'con_mes':>8} {'sin_mes':>7} {'esfuerzo':>10} {'proporción':>12}")
     for punto in resultado.serie:
         marcas = []
         if punto.en_curso:
@@ -89,10 +89,13 @@ def main() -> None:
             marcas.append("!")
         marca = "".join(marcas) or " "
         prop = "—" if punto.proporcion is None else f"{punto.proporcion:.6g}"
+        con_mes = punto.registros_con_mes if punto.registros_con_mes is not None else punto.registros
         print(
-            f"{punto.anio:6d}{marca} {punto.registros:8d} {punto.esfuerzo:10d} "
-            f"{prop:>12} {punto.celdas_10km:7d}"
+            f"{punto.anio:6d}{marca} {punto.registros:8d} {con_mes:8d} {punto.sin_mes:7d} "
+            f"{punto.esfuerzo:10d} {prop:>12}"
         )
+    if resultado.sin_mes:
+        print(f"Sin mes (fuera de la normalizada): {resultado.sin_mes}")
     if resultado.exclusiones:
         print("Exclusiones por año (especie / esfuerzo):")
         for fila in resultado.exclusiones:

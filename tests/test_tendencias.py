@@ -12,6 +12,7 @@ from sqlalchemy.pool import StaticPool
 from gbif_cliente import GBIF_API
 from kpis.filtros import FiltroKpi
 from kpis.tendencias import (
+    FACET_LIMIT,
     NOTA_SERIE_CORTA,
     NOTA_SIN_ESFUERZO,
     actualizar_esfuerzo_gbif,
@@ -300,6 +301,102 @@ def test_consultar_esfuerzo_gbif_cruza_anio_y_mes():
     filas, llamadas, _notas = consultar_esfuerzo_gbif(359, "ES", anio_min=2019, anio_max=2020)
     assert llamadas == 3
     assert filas[("ES", 2019, 6)] == 40
+    for llamada in responses.calls:
+        assert int(llamada.request.params["facetLimit"]) >= 12
+        assert int(llamada.request.params["facetLimit"]) >= FACET_LIMIT
+
+
+@responses.activate
+def test_la_peticion_de_esfuerzo_lleva_facet_limit_suficiente():
+    """GBIF usa facetLimit=10 por defecto; month necesita ≥12 y year ≥ años pedidos."""
+    responses.add(
+        responses.GET,
+        f"{GBIF_API}/occurrence/search",
+        json={
+            "facets": [
+                {
+                    "field": "YEAR",
+                    "counts": [{"name": str(anio), "count": 10} for anio in range(2010, 2022)],
+                }
+            ]
+        },
+        status=200,
+    )
+    for _ in range(12):
+        responses.add(
+            responses.GET,
+            f"{GBIF_API}/occurrence/search",
+            json={
+                "facets": [
+                    {
+                        "field": "MONTH",
+                        "counts": [{"name": str(mes), "count": 1} for mes in range(1, 13)],
+                    }
+                ]
+            },
+            status=200,
+        )
+    filas, llamadas, _notas = consultar_esfuerzo_gbif(359, "ES", anio_min=2010, anio_max=2021)
+    assert llamadas == 13
+    assert FACET_LIMIT >= 12
+    assert FACET_LIMIT >= (2021 - 2010 + 1)
+    for llamada in responses.calls:
+        limite = int(llamada.request.params["facetLimit"])
+        assert limite >= 12
+        assert limite >= FACET_LIMIT
+    assert all(("ES", anio, 12) in filas for anio in range(2010, 2022))
+
+
+def test_registro_sin_mes_entra_en_bruta_no_en_normalizada(sesion):
+    sesion.add(
+        Taxon(
+            taxon_key=1,
+            scientific_name="A a",
+            canonical_name="A a",
+            taxon_rank="SPECIES",
+            taxonomic_status="ACCEPTED",
+            class_name="Mammalia",
+        )
+    )
+    for indice in range(6):
+        sesion.add(
+            Ocurrencia(
+                occurrence_key=indice + 1,
+                taxon_key=1,
+                species_key=1,
+                country_code="ES",
+                year=2015 + indice,
+                month=6,
+                decimal_latitude=40.0,
+                decimal_longitude=-3.0,
+            )
+        )
+    sesion.add(
+        Ocurrencia(
+            occurrence_key=100,
+            taxon_key=1,
+            species_key=1,
+            country_code="ES",
+            year=2018,
+            month=None,
+            decimal_latitude=40.0,
+            decimal_longitude=-3.0,
+        )
+    )
+    guardar_esfuerzo(
+        sesion,
+        "Mammalia",
+        {("ES", anio, mes): 100 for anio in range(2015, 2021) for mes in range(1, 13)},
+    )
+    sesion.flush()
+    resultado = por_tendencia(sesion, FiltroKpi(paises=("ES",), taxon_keys=(1,)))
+    punto_2018 = next(p for p in resultado.serie if p.anio == 2018)
+    assert punto_2018.registros == 2
+    assert punto_2018.sin_mes == 1
+    assert punto_2018.registros_con_mes == 1
+    assert punto_2018.proporcion == pytest.approx(1 / 1200)
+    assert resultado.sin_mes == 1
+    assert any("sin mes" in aviso for aviso in resultado.avisos)
 
 
 def test_el_tema_tendencias_entra_en_la_tabla(sesion):

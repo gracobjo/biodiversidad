@@ -628,18 +628,28 @@ def _tendencias(session: Session, filtro: FiltroKpi) -> tuple[list[NodoIndicador
         if not punto.fiable:
             marcas.append("no fiable")
         sufijo = f" ({', '.join(marcas)})" if marcas else ""
+        detalle = (
+            f"brutos {punto.registros} · esfuerzo {punto.esfuerzo} · "
+            f"proporción {_prop(punto.proporcion)} · "
+            f"{punto.celdas_10km} celdas de 10 km"
+        )
+        if punto.sin_mes:
+            detalle += f" · {punto.sin_mes} sin mes (fuera de la normalizada)"
         hijos_serie.append(
             NodoIndicador(
                 f"{punto.anio}{sufijo}",
-                detalle=(
-                    f"brutos {punto.registros} · esfuerzo {punto.esfuerzo} · "
-                    f"proporción {_prop(punto.proporcion)} · "
-                    f"{punto.celdas_10km} celdas de 10 km"
-                ),
+                detalle=detalle,
                 registros=_n(punto.registros),
             )
         )
     nodos.append(_seccion("Serie anual", tuple(hijos_serie)))
+    if resultado.sin_mes:
+        nodos.append(
+            NodoIndicador(
+                f"{resultado.sin_mes} registros sin mes",
+                detalle="Entran en la serie bruta; fuera de la normalizada y de la fenología",
+            )
+        )
     if resultado.mes_pico is not None:
         nodos.append(NodoIndicador(f"Mes de máxima actividad: {_MESES[resultado.mes_pico]}"))
     if resultado.concentracion_r is not None:
