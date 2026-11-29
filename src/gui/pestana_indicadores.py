@@ -118,7 +118,19 @@ class PestanaIndicadores:
             self.marco,
             text="Un conteo de registros mide publicación, no abundancia.",
         )
-        self.lbl_kpi.pack(anchor="w", pady=(8, 0))
+        self.lbl_kpi.pack(anchor="w", pady=(4, 0))
+
+    def _alternar_exclusiones_kpi(self) -> None:
+        """Muestra u oculta casillas y periodos para dejar sitio al gráfico."""
+        if self._exclusiones_visibles:
+            self._marco_exclusiones_kpi.grid_remove()
+            self.btn_mas_filtros.config(text="Mostrar exclusiones y periodos ▾")
+            self._exclusiones_visibles = False
+        else:
+            self._marco_exclusiones_kpi.grid(row=4, column=0, columnspan=9, sticky="ew", pady=(4, 0))
+            self.btn_mas_filtros.config(text="Ocultar exclusiones y periodos ▴")
+            self._exclusiones_visibles = True
+        self.ctx.ventana.after(40, self._ajustar_tamano_grafico)
 
     def _especies_marcadas(self) -> list[str]:
         return [nombre for nombre, variable in self._vars_especies_kpi.items() if variable.get()]
