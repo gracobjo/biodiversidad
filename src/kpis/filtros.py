@@ -36,6 +36,12 @@ class FiltroKpi:
     clase: str | None = None
     separar_lobo_perro: bool = False
     excluir_domesticas: bool = False
+    excluir_atipicas: bool = False
+    excluir_incertidumbre: bool = False
+    periodo_a_desde: int | None = None
+    periodo_a_hasta: int | None = None
+    periodo_b_desde: int | None = None
+    periodo_b_hasta: int | None = None
 
 
 def condiciones(session: Session, filtro: FiltroKpi | None = None) -> list[Any]:

@@ -346,10 +346,22 @@ def test_el_jabali_se_queda_y_el_gato_el_cerdo_y_el_perro_salen(sesion):
     assert sin_domesticas.unidades[0].registros == 3
 
 
-def test_la_cuadricula_queda_para_la_fase_6(sesion):
-    resultado = por_unidad(sesion, FiltroKpi(), "cuadricula")
-    assert resultado.unidades == ()
-    assert "Fase 6" in resultado.avisos[0]
+def test_la_cuadricula_agrupa_por_celdas_de_10_km(sesion, monkeypatch):
+    monkeypatch.setenv("DIVERSIDAD_MIN_REGISTROS_CELDA", "20")
+    monkeypatch.setenv("DIVERSIDAD_MIN_ESPECIES_CELDA", "3")
+    _especies(sesion)
+    resultado = por_unidad(sesion, FiltroKpi(paises=("ES",), anio_min=2024, anio_max=2024), "cuadricula")
+    assert resultado.unidades
+    assert all(fila.unidad.startswith("10kmE") for fila in resultado.unidades)
+    assert all(fila.muestreo == "datos insuficientes" for fila in resultado.unidades)
+    con_indice = por_unidad(
+        sesion,
+        FiltroKpi(paises=("ES",), anio_min=2024, anio_max=2024),
+        "cuadricula",
+        min_registros=1,
+        min_especies=1,
+    )
+    assert any(fila.chao1 is not None or fila.riqueza < 2 for fila in con_indice.unidades)
 
 
 def _especies(sesion) -> None:
