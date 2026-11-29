@@ -513,7 +513,11 @@ python src\kpi_calidad.py
 python src\kpi_publicadores.py
 python src\kpi_diversidad.py --unidad provincia --pais ES --desde 2024 --hasta 2024
 python src\kpi_espacial.py --pais ES,PT --periodo-a 2015:2019 --periodo-b 2020:2025 --especie 2435261 --geojson salidas_gbif_multiespecie\cuadricula.geojson
+python src\kpi_tendencias.py --pais ES --clase Mammalia --desde 2015 --hasta 2024 --especie 2435261
+uv run python -m herramientas.esfuerzo --clase Mammalia --paises ES,PT --desde 2015 --hasta 2025
 ```
+
+El tema Tendencias y fenología normaliza los registros de una especie por el esfuerzo de muestreo del grupo de referencia (la misma clase taxonómica, por ejemplo Mammalia). Sin ese denominador, la serie bruta crece con los usuarios de iNaturalist. El denominador preferente está en la tabla `esfuerzo_referencia` (clase, país, año, mes, total): se rellena con las facetas de GBIF (`facet=year` y, por cada año, `facet=month`, con `classKey` y `country`) mediante `uv run python -m herramientas.esfuerzo`. Si la tabla no tiene filas, el indicador usa los registros ya descargados de esa clase y avisa de que el esfuerzo depende de lo descargado. La serie anual enseña registros brutos, proporción especie / esfuerzo y celdas de 10 km. La tendencia es la pendiente de Theil-Sen y la prueba de Mann-Kendall, calculadas con `numpy` (sin `scipy`). El año en curso queda fuera del cálculo y se marca en el gráfico. La fenología reparte los registros por mes, normalizados por el esfuerzo mensual; señala el mes de máxima actividad; si hay `life_stage`, lo desglosa; y cuenta por mes los registros con `vitality` DEAD (atropellos y mortalidad).
 
 El tema Espacial, en Indicadores y en `src/kpi_espacial.py`, calcula por especie la extensión de presencia y el área de ocupación. El EOO es el área de la envolvente convexa. El AOO cuenta las celdas de 2×2 km con algún registro y multiplica por 4. Las dos áreas se miden en la proyección de áreas iguales ETRS89-LAEA Europa (EPSG:3035), que cubre la península, Baleares y Canarias. Si hay un punto fuera de ese ámbito, por ejemplo en Azores, todo el conjunto se proyecta en una Lambert de áreas iguales centrada en el centroide, para no mezclar dos sistemas. La cuadrícula de 10 km usa el código de la Agencia Europea de Medio Ambiente, `10kmE{índice}N{índice}`.
 
