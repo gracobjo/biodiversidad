@@ -92,7 +92,7 @@ class MigracionAplicada(Base):
 
 
 class Ingesta(Base):
-    """Una descarga. La Fase 8 ampliará esta tabla; no lleva más columnas."""
+    """Una descarga (búsqueda, partición o Download API)."""
 
     __tablename__ = "ingestas"
     __table_args__ = (
@@ -108,6 +108,12 @@ class Ingesta(Base):
     inicio: Mapped[datetime] = mapped_column(DateTime, nullable=False)
     fin: Mapped[Optional[datetime]] = mapped_column(DateTime)
     estado: Mapped[str] = mapped_column(String(20), nullable=False)
+    nuevos: Mapped[Optional[int]] = mapped_column(Integer)
+    actualizados: Mapped[Optional[int]] = mapped_column(Integer)
+    mensaje_error: Mapped[Optional[str]] = mapped_column(Text)
+    metodo: Mapped[Optional[str]] = mapped_column(String(20))
+    doi: Mapped[Optional[str]] = mapped_column(String(120))
+    trozos: Mapped[Optional[list[Any]]] = mapped_column(JSON)
 
 
 class EsfuerzoReferencia(Base):
@@ -251,6 +257,7 @@ class Ocurrencia(Base):
     license: Mapped[Optional[str]] = mapped_column(String(255))
     gbif_url: Mapped[Optional[str]] = mapped_column(String(255))
     issues: Mapped[Optional[str]] = mapped_column(Text)
+    retirado_en: Mapped[Optional[datetime]] = mapped_column(DateTime)
 
     # JSON nativo y auditoría
     raw_json: Mapped[Optional[dict[str, Any]]] = mapped_column(JSON)
