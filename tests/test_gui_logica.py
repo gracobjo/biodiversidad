@@ -253,6 +253,20 @@ def test_el_contador_avisa_si_el_pais_no_esta_en_la_base():
     ) == "300 registros con estos filtros."
 
 
+def test_la_ficha_muestra_los_issues_y_los_filtros_los_pueden_excluir():
+    lobo = _occ()
+    lobo.issues = "ZERO_COORDINATE,COORDINATE_ROUNDED"
+    texto = texto_ficha(lobo)
+    assert "Coordenada en el punto cero (grave)" in texto
+    assert "Coordenada redondeada (aviso)" in texto
+    parametros = parametros_consulta(_consulta(excluir_graves=True, excluir_duplicados=True))
+    assert parametros["excluir_graves"] is True
+    assert parametros["excluir_duplicados"] is True
+    filtro = filtro_kpi(_indicador(excluir_graves=True, excluir_duplicados=True))
+    assert filtro.excluir_graves is True
+    assert filtro.excluir_duplicados is True
+
+
 def test_etiqueta_conectada_nombra_el_dialecto_sin_credenciales():
     mysql = "mysql+mysqlconnector://root:p%40ss%3Aword%2F@localhost:3306/gbif_biodiversidad?charset=utf8mb4"
     sqlite = "sqlite:///C:/Users/chuwi/Documents/biodiversidad/datos/prueba_fase1.sqlite"

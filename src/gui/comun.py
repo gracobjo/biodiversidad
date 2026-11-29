@@ -201,6 +201,8 @@ class ControlesConsulta:
     limite: str
     solo_lobo: bool
     mapa_taxones: dict[str, int]
+    excluir_graves: bool = False
+    excluir_duplicados: bool = False
 
 
 def parametros_consulta(controles: ControlesConsulta) -> dict[str, Any]:
@@ -220,6 +222,8 @@ def parametros_consulta(controles: ControlesConsulta) -> dict[str, Any]:
         "comunidad": comunidad,
         "taxon_key": taxon_key,
         "limite": limite,
+        "excluir_graves": controles.excluir_graves,
+        "excluir_duplicados": controles.excluir_duplicados,
         **intervalo(controles.desde, controles.hasta),
     }
 
@@ -235,6 +239,8 @@ class ControlesIndicador:
     especies: tuple[str, ...]
     solo_lobo: bool
     mapa_taxones: dict[str, int]
+    excluir_graves: bool = False
+    excluir_duplicados: bool = False
 
 
 def _vacio(texto: str, todos: str) -> str | None:
@@ -264,6 +270,25 @@ def filtro_kpi(controles: ControlesIndicador) -> FiltroKpi:
         taxon_keys=claves or None,
         familia=None if claves else familia,
         solo_lobo_silvestre=solo_lobo,
+        excluir_graves=controles.excluir_graves,
+        excluir_duplicados=controles.excluir_duplicados,
+    )
+
+
+def filtro_de_consulta(controles: ControlesConsulta) -> FiltroKpi:
+    """El mismo recorte que Consultar, sin el máximo de filas de la tabla."""
+    parametros = parametros_consulta(controles)
+    return FiltroKpi(
+        paises=parametros["paises"],
+        anio_min=parametros["anio_min"],
+        anio_max=parametros["anio_max"],
+        fecha_desde=parametros["fecha_desde"],
+        fecha_hasta=parametros["fecha_hasta"],
+        comunidad=parametros["comunidad"],
+        taxon_key=parametros["taxon_key"],
+        solo_lobo_silvestre=parametros["solo_lobo_silvestre"],
+        excluir_graves=parametros["excluir_graves"],
+        excluir_duplicados=parametros["excluir_duplicados"],
     )
 
 
@@ -389,6 +414,11 @@ def texto_ficha(occ: Any) -> str:
     ]
     if occ.habitat_json:
         lineas.append(f"Hábitat: {occ.habitat_json}")
+    from kpis.catalogo_issues import describir
+
+    problemas = describir(getattr(occ, "issues", None))
+    if problemas:
+        lineas.append("Problemas: " + "; ".join(problemas))
     return "\n".join(linea for linea in lineas if linea)
 
 
