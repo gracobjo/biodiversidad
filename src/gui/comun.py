@@ -206,6 +206,8 @@ class ControlesConsulta:
     limite: str
     solo_lobo: bool
     mapa_taxones: dict[str, int]
+    provincia: str = "Todas las provincias"
+    localidad: str = ""
     excluir_graves: bool = False
     excluir_duplicados: bool = False
     solo_amenazadas: bool = False
@@ -222,12 +224,18 @@ def parametros_consulta(controles: ControlesConsulta) -> dict[str, Any]:
     comunidad = controles.comunidad.strip()
     if not comunidad or comunidad == "Todas las comunidades":
         comunidad = None
+    provincia = controles.provincia.strip()
+    if not provincia or provincia == "Todas las provincias":
+        provincia = None
+    localidad = controles.localidad.strip() or None
     paises = paises_seleccionados(controles.pais)
     limite = leer_limite(controles.limite)
     return {
         "paises": paises,
         "solo_lobo_silvestre": solo_lobo,
         "comunidad": comunidad,
+        "provincia": provincia,
+        "localidad": localidad,
         "taxon_key": taxon_key,
         "limite": limite,
         "excluir_graves": controles.excluir_graves,
@@ -327,6 +335,8 @@ def filtro_de_consulta(controles: ControlesConsulta) -> FiltroKpi:
         fecha_desde=parametros["fecha_desde"],
         fecha_hasta=parametros["fecha_hasta"],
         comunidad=parametros["comunidad"],
+        provincia=parametros["provincia"],
+        localidad=parametros["localidad"],
         taxon_key=parametros["taxon_key"],
         solo_lobo_silvestre=parametros["solo_lobo_silvestre"],
         excluir_graves=parametros["excluir_graves"],

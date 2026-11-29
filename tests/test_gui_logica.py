@@ -49,6 +49,8 @@ def _consulta(**cambios) -> ControlesConsulta:
         desde="2020",
         hasta="",
         comunidad="Todas las comunidades",
+        provincia="Todas las provincias",
+        localidad="",
         limite="200",
         solo_lobo=False,
         mapa_taxones=MAPA,
@@ -151,13 +153,26 @@ def test_paises_de_consulta_y_de_descarga():
 
 
 def test_parametros_de_consulta_y_el_tope_de_la_tabla():
-    parametros = parametros_consulta(_consulta(solo_lobo=True, comunidad="Andalucía", limite="50"))
+    parametros = parametros_consulta(
+        _consulta(
+            solo_lobo=True,
+            comunidad="Andalucía",
+            provincia="Almería",
+            localidad="Níjar",
+            limite="50",
+        )
+    )
     assert parametros["paises"] == ("ES", "PT")
     assert parametros["solo_lobo_silvestre"] is True
     assert parametros["comunidad"] == "Andalucía"
+    assert parametros["provincia"] == "Almería"
+    assert parametros["localidad"] == "Níjar"
     assert parametros["taxon_key"] is None
     assert parametros["limite"] == 50
     assert parametros["anio_min"] == 2020
+    vacio = parametros_consulta(_consulta())
+    assert vacio["provincia"] is None
+    assert vacio["localidad"] is None
     zorro = parametros_consulta(_consulta(especie="Vulpes vulpes", solo_lobo=True))
     assert zorro["taxon_key"] == 5219243
     assert zorro["solo_lobo_silvestre"] is False

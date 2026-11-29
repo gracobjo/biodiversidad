@@ -95,6 +95,7 @@ def test_listados(repo):
     assert comunidades
     assert repo.listar_provincias()
     assert repo.listar_provincias(comunidad=comunidades[0])
+    assert isinstance(repo.listar_localidades(comunidad=comunidades[0]), list)
 
 
 def _coincide(repo, **filtro) -> list:

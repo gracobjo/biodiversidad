@@ -29,6 +29,7 @@ class FiltroKpi:
     solo_lobo_silvestre: bool = False
     taxon_keys: tuple[int, ...] | None = None
     provincia: str | None = None
+    localidad: str | None = None
     familia: str | None = None
     excluir_graves: bool = False
     excluir_duplicados: bool = False
@@ -61,6 +62,7 @@ def condiciones(session: Session, filtro: FiltroKpi | None = None) -> list[Any]:
         fecha_hasta=filtro.fecha_hasta,
         taxon_keys=filtro.taxon_keys,
         provincia=filtro.provincia,
+        localidad=filtro.localidad,
         familia=filtro.familia,
         excluir_graves=filtro.excluir_graves,
         excluir_duplicados=filtro.excluir_duplicados,

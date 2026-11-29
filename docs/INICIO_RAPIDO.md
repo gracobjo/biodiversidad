@@ -1,32 +1,35 @@
-# Inicio rápido (v0.2)
+# Inicio rápido (v0.2.0)
 
-## Requisitos
+Si acabas de abrir el proyecto o has perdido el hilo tras muchos cambios, la referencia de uso es:
 
-- Python 3.14 y [uv](https://github.com/astral-sh/uv)
-- MySQL 8 **o** un SQLite (local o exportado)
-- Opcional: credenciales GBIF Download API en `.env`
+**[GUIA_USO.md](./GUIA_USO.md)** — qué es la 0.2.0, arranque, Tkinter, consola, Streamlit, publicación y avisos.
 
 ## Arranque en 5 minutos
 
-```bash
-uv sync
+```powershell
+.venv\Scripts\Activate.ps1
+uv sync --system-certs
 cp .env.example .env
-# Edita DB_URL=mysql+mysqlconnector://… o sqlite:///datos/mi.sqlite
-uv run python -m herramientas.crear_bd
+# Edita DB_URL=sqlite:///datos/gbif_biodiversidad.sqlite
+# o mysql+mysqlconnector://…
+uv run python -m herramientas.crear_bd   # solo base vacía
 uv run python -m herramientas.migrar
 uv run python app_tkinter.py
 ```
 
 Cuadro web (solo lectura):
 
-```bash
+```powershell
 uv run streamlit run app_web.py
 ```
+
+Comprobación opcional: `uv run pytest -q` → 169 pruebas en verde (sin red ni tu `.env`).
 
 ## Qué abrir según el rol
 
 | Quieres… | Abre |
-|---|---|
+| --- | --- |
+| Usar la app de punta a punta | [GUIA_USO.md](./GUIA_USO.md) |
 | Descargar e indicar | `app_tkinter.py` |
 | Compartir un panel | `app_web.py` + `herramientas.exportar_sqlite` |
 | Entender la muestra *Canis lupus* | `notebooks/exploracion_01_…` + `datos/registros_gbif_brutos.json` |
@@ -36,6 +39,8 @@ uv run streamlit run app_web.py
 
 ## Documentación viva vs histórica
 
-Actualizados con la app: este archivo, [UML.md](./UML.md), [CUADERNOS.md](./CUADERNOS.md), [documentacion_del_pipeline.md](./documentacion_del_pipeline.md), el README raíz y [MANUAL_USUARIO.md](./MANUAL_USUARIO.md) (parcial).
+Actualizados con la app: [GUIA_USO.md](./GUIA_USO.md), este archivo, [UML.md](./UML.md), [CUADERNOS.md](./CUADERNOS.md), [documentacion_del_pipeline.md](./documentacion_del_pipeline.md), el README raíz y [CHANGELOG.md](../CHANGELOG.md).
+
+[MANUAL_USUARIO.md](./MANUAL_USUARIO.md) mezcla requisitos de la 0.1 y notas de la GUI actual; para el día a día manda la guía de uso.
 
 Con aviso **versión 0.1**: especificación de requisitos, casos de uso, visión general y resumen ejecutivo.

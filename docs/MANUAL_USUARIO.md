@@ -1,15 +1,19 @@
-# 📋 Manual de Usuario: Exploración de Biodiversidad con API GBIF
+# Manual de Usuario: Exploración de Biodiversidad con API GBIF
 
-Este manual es la guía de uso. La especificación vigente, los casos de uso y los diagramas están en documentos propios:
+> **v0.2.0 — por dónde empezar.** Si solo quieres volver a manejar la aplicación (Tkinter, Streamlit, consola, publicación y avisos), abre **[GUIA_USO.md](./GUIA_USO.md)**. El arranque corto está en [INICIO_RAPIDO.md](./INICIO_RAPIDO.md).
+>
+> Este manual mezcla material de la 0.1 (cuadernos y requisitos RF) con notas densas de la GUI actual. Si algo discrepa de la guía de uso o del [CHANGELOG.md](../CHANGELOG.md), mandan esos dos.
+
+La especificación, los casos de uso y los diagramas están en documentos propios:
 
 - [CUADERNOS.md](./CUADERNOS.md): qué hace cada cuaderno y cómo ejecutarlo.
-- [ESPECIFICACION_REQUISITOS.md](./ESPECIFICACION_REQUISITOS.md): requisitos funcionales y no funcionales, incluidos SQLite, MySQL, la interfaz y el filtro de ocurrencias.
+- [ESPECIFICACION_REQUISITOS.md](./ESPECIFICACION_REQUISITOS.md): requisitos funcionales y no funcionales (base 0.1 ampliada).
 - [CASOS_DE_USO.md](./CASOS_DE_USO.md): flujos CU-01 a CU-15.
 - [UML.md](./UML.md): casos de uso, componentes, secuencia, actividad y entidad-relación.
 
-La aplicación consulta cualquier especie, en cualquier país y en un año o un intervalo de fechas. Guarda en SQLite o en MySQL, y la ventana `app_tkinter.py` abre, por este orden, Traer datos de GBIF, Consultar e Indicadores. *Canis lupus* es la especie de partida y el caso en el que hay que separar lobo y perro; no es el límite de la aplicación.
+La aplicación consulta cualquier especie, en cualquier país y en un año o un intervalo de fechas. Guarda en SQLite o en MySQL, y la ventana `app_tkinter.py` abre, por este orden, Traer datos de GBIF, Consultar, Indicadores y Galería. *Canis lupus* es la especie de partida y el caso en el que hay que separar lobo y perro; no es el límite de la aplicación.
 
-Las secciones 1 a 4 de este manual describen los cuadernos 01 (mortalidad en España) y 04 (archivo del catálogo ES+PT), con su muestra de 600 registros. Los requisitos vigentes son RF-01 a RF-22 y los casos CU-01 a CU-15. Si estas secciones discrepan de esos documentos, mandan los documentos específicos.
+Las secciones 1 a 4 de este manual describen los cuadernos 01 (mortalidad en España) y 04 (archivo del catálogo ES+PT), con su muestra de 600 registros. Los requisitos históricos son RF-01 a RF-22 y los casos CU-01 a CU-15.
 
 ## 1. Requisitos Funcionales (RF)
 
@@ -491,17 +495,18 @@ El entorno virtual es la carpeta `.venv`. El kernel **Python (biodiversidad)** e
 3. Ejecutar todas las celdas en orden.
 4. Revisar salidas en `datos/` y `salidas_gbif_multiespecie/`.
 
-Dos ventanas de escritorio, desde la raíz del proyecto:
+Interfaz de escritorio y web, desde la raíz del proyecto:
 
 ```powershell
-python app_tkinter.py
-python interfaz_gbif.py
+uv run python app_tkinter.py
 uv run streamlit run app_web.py
 ```
 
-**Cuadro de mando web (Streamlit).** Solo lectura: Resumen, Consultar (tabla con `offset` y CSV), Mapa (`streamlit-folium` con las capas de Folium), Indicadores, Galería e Informe. Los filtros de la barra lateral coinciden con Indicadores y se guardan en la URL. No lanza ingestas. En local usa el mismo `.env` que la GUI. Para publicarlo (p. ej. Streamlit Community Cloud) apunta `DB_URL` a un SQLite ya poblado en solo lectura (`sqlite:///datos/gbif_biodiversidad.sqlite?mode=ro`); no subas credenciales de MySQL.
+(`interfaz_gbif.py` se retiró en la v0.2.0; la ventana única es `app_tkinter.py`.)
 
-`app_tkinter.py` es la ventana de MySQL. El código de esa ventana está en `src/gui/` (una clase por pestaña); `src/gui_tk.py` solo la arranca. Al abrirla ya hay una consulta. En Consultar el país es un código ISO (`FR`), varios (`ES, PT`) o Todos, y el tiempo es un año, un intervalo de años o un intervalo de fechas (`2018-03-01`). Hasta vacío llega hasta hoy. La pestaña muestra la ficha del registro, el mapa y el CSV de lo que está en pantalla. La ficha traduce los problemas que GBIF trae en `issues` y dice si son graves, avisos o informativos. Las pestañas van en este orden: Traer datos de GBIF, Consultar, Indicadores y Galería.
+**Cuadro de mando web (Streamlit).** Solo lectura: Resumen, Consultar (tabla con `offset` y CSV), Mapa (`streamlit-folium` con las capas de Folium), Indicadores, Galería, Informe e Ingestas. Los filtros de la barra lateral coinciden con Indicadores y se guardan en la URL. No lanza ingestas. En local usa el mismo `.env` que la GUI. Para publicarlo (p. ej. Streamlit Community Cloud) apunta `DB_URL` a un SQLite ya poblado en solo lectura (`sqlite:///datos/publicacion.sqlite?mode=ro`); no subas credenciales de MySQL. Pasos en [GUIA_USO.md](./GUIA_USO.md#6-publicar-la-web-en-streamlit-community-cloud).
+
+`app_tkinter.py` es la ventana completa (SQLite o MySQL según `DB_URL`). El código está en `src/gui/` (una clase por pestaña); `src/gui_tk.py` solo la arranca. En Consultar el país es un código ISO (`FR`), varios (`ES, PT`), `ES + PT` o Todos; el tiempo es un año, un intervalo de años o de fechas (`2018-03-01`); Hasta vacío llega hasta hoy. El territorio se acota por **comunidad**, **provincia** (GADM) y **localidad** (texto `locality` de GBIF, coincidencia parcial). La pestaña muestra la ficha del registro, el mapa y el CSV de lo que está en pantalla. La ficha traduce los problemas que GBIF trae en `issues` y dice si son graves, avisos o informativos. Las pestañas van en este orden: Traer datos de GBIF, Consultar, Indicadores y Galería.
 
 **Galería.** Misma batería de filtros que Consultar (incluida domésticas, graves, duplicados, retirados y solo amenazadas). Las fotos salen de `raw_json["media"]` con `type == StillImage`. Se cargan 48 por página en un hilo de fondo; la miniatura pide primero el caché de imágenes de GBIF (`api.gbif.org/v1/image/cache/{ancho}x/occurrence/{id}/media/{md5}`) y, si falla, baja el original y lo redimensiona con Pillow. El disco usa `datos/cache_imagenes/` (nombre = hash de la URL). Al pulsar una foto aparecen autor y licencia junto a la imagen, nombre común y científico, UICN, fecha, lugar, y botones a la ficha de GBIF y al original.
 
@@ -555,7 +560,7 @@ DB_URL=mysql+mysqlconnector://root:clave@localhost:3306/gbif_biodiversidad?chars
 DB_URL=sqlite:///datos/gbif_biodiversidad.sqlite
 ```
 
-`uv run python -m herramientas.crear_bd` crea las tablas en esa base. El esquema de columnas es el de `docs/schema_gbif_sqlite.sql`; no hay que copiar un archivo antiguo. `guardar_en_sqlite.py`, `ingesta_gbif_sqlite.py`, `consulta_gbif_sqlite.py` y `db_sqlite_config.py` siguen disponibles para `interfaz_gbif.py` y avisan de que están obsoletos. `uv run pytest -q` comprueba el repositorio y los indicadores sobre SQLite en memoria, sin llamar a GBIF, sin MySQL y sin `.env`. El mismo comando corre en GitHub en cada push.
+`uv run python -m herramientas.crear_bd` crea las tablas en esa base; `uv run python -m herramientas.migrar` aplica las 9 migraciones. El esquema de columnas es el de `docs/schema_gbif_sqlite.sql`; no hay que copiar un archivo antiguo. La pila SQLite paralela de la 0.1 (`interfaz_gbif.py` y módulos asociados) se retiró en la v0.2.0. `uv run pytest -q` comprueba el repositorio y los indicadores sobre SQLite en memoria (169 pruebas), sin llamar a GBIF, sin MySQL y sin `.env`. El mismo comando corre en GitHub en cada push.
 
 ### Comparación de los cuadernos y mapas
 

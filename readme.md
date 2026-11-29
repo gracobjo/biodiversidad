@@ -144,7 +144,7 @@ biodiversidad/
 ├── tests/                             # pytest, SQLite en memoria, sin red
 ├── datos/                             # Base SQLite del pipeline, JSON bruto y CSV archivado
 ├── salidas_gbif_multiespecie/         # Exportaciones CSV, mapas HTML y SQLite multi-especie
-├── docs/                              # Manual de usuario, requisitos, UML, schema_gbif.sql y diccionario
+├── docs/                              # GUIA_USO, inicio rápido, manual, UML, schema y diccionario
 └── readme.md
 ```
 
@@ -339,7 +339,9 @@ Todavía **no** hay `src/api.py`, FastAPI ni Celery. Si se construye:
 
 * **Registros $\neq$ Individuos:** Un conteo de ocurrencias en GBIF mide esfuerzo de muestreo y reporte, nunca densidad ni tamaño poblacional.
 * **Año 2026 en curso:** Los datos de 2026 corresponden a un año natural incompleto y no deben compararse directamente con series anuales cerradas.
-* **Documentación técnica interna:**
+* **Documentación:**
+  * Guía de uso v0.2.0 (Tkinter, Streamlit, consola): [`docs/GUIA_USO.md`](./docs/GUIA_USO.md)
+  * Inicio rápido: [`docs/INICIO_RAPIDO.md`](./docs/INICIO_RAPIDO.md)
   * Guía de cuadernos: [`docs/CUADERNOS.md`](./docs/CUADERNOS.md)
   * Diccionario de datos Darwin Core y JSON: [`docs/diccionario_datos_gbif.md`](./docs/diccionario_datos_gbif.md)
   * Documentación del pipeline: [`docs/documentacion_del_pipeline.md`](./docs/documentacion_del_pipeline.md)

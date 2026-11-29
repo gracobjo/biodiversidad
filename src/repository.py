@@ -808,6 +808,7 @@ class BiodiversidadRepository:
         fecha_hasta: date | None = None,
         taxon_keys: Sequence[int] | None = None,
         provincia: str | None = None,
+        localidad: str | None = None,
         familia: str | None = None,
         excluir_graves: bool = False,
         excluir_duplicados: bool = False,
@@ -856,6 +857,8 @@ class BiodiversidadRepository:
             filtros.append(Ocurrencia.comunidad_gadm == comunidad)
         if provincia:
             filtros.append(Ocurrencia.provincia_gadm == provincia)
+        if localidad:
+            filtros.append(Ocurrencia.locality.ilike(f"%{localidad}%"))
         if excluir_graves:
             from kpis.catalogo_issues import clausula_sin_graves
 
@@ -887,6 +890,7 @@ class BiodiversidadRepository:
         fecha_desde: date | None = None,
         fecha_hasta: date | None = None,
         provincia: str | None = None,
+        localidad: str | None = None,
         excluir_graves: bool = False,
         excluir_duplicados: bool = False,
         solo_amenazadas: bool = False,
@@ -908,6 +912,7 @@ class BiodiversidadRepository:
             fecha_hasta,
             taxon_keys=taxon_keys,
             provincia=provincia,
+            localidad=localidad,
             familia=familia,
             excluir_graves=excluir_graves,
             excluir_duplicados=excluir_duplicados,
@@ -933,6 +938,7 @@ class BiodiversidadRepository:
         fecha_desde: date | None = None,
         fecha_hasta: date | None = None,
         provincia: str | None = None,
+        localidad: str | None = None,
         excluir_graves: bool = False,
         excluir_duplicados: bool = False,
         solo_amenazadas: bool = False,
@@ -958,6 +964,7 @@ class BiodiversidadRepository:
             fecha_hasta,
             taxon_keys=taxon_keys,
             provincia=provincia,
+            localidad=localidad,
             familia=familia,
             excluir_graves=excluir_graves,
             excluir_duplicados=excluir_duplicados,
@@ -1107,6 +1114,33 @@ class BiodiversidadRepository:
             .where(*condiciones)
             .distinct()
             .order_by(Ocurrencia.provincia_gadm)
+        )
+        return list(self.session.scalars(stmt).all())
+
+    def listar_localidades(
+        self,
+        paises: Sequence[str] | None = None,
+        comunidad: str | None = None,
+        provincia: str | None = None,
+        limite: int = 400,
+    ) -> list[str]:
+        """Valores distintos de ``locality`` (texto libre de GBIF), acotados al territorio."""
+        condiciones: list[Any] = [
+            Ocurrencia.locality.is_not(None),
+            Ocurrencia.locality != "",
+        ]
+        if paises:
+            condiciones.append(Ocurrencia.country_code.in_(list(paises)))
+        if comunidad:
+            condiciones.append(Ocurrencia.comunidad_gadm == comunidad)
+        if provincia:
+            condiciones.append(Ocurrencia.provincia_gadm == provincia)
+        stmt = (
+            select(Ocurrencia.locality)
+            .where(*condiciones)
+            .distinct()
+            .order_by(Ocurrencia.locality)
+            .limit(limite)
         )
         return list(self.session.scalars(stmt).all())
 

@@ -5,7 +5,7 @@ from __future__ import annotations
 import threading
 import webbrowser
 from pathlib import Path
-from typing import Any
+from typing import Any, Sequence
 
 import tkinter as tk
 from tkinter import messagebox, ttk
@@ -102,6 +102,7 @@ class PestanaConsultar:
             width=32,
         )
         self.cb_comunidad.grid(row=1, column=1, padx=(0, 12), sticky="w")
+        self.cb_comunidad.bind("<<ComboboxSelected>>", self._al_cambiar_comunidad)
 
         ttk.Label(filtros, text="Máximo en tabla:").grid(row=1, column=2, padx=(0, 4), sticky="w")
         self.var_limite = tk.StringVar(value="200")
@@ -118,49 +119,76 @@ class PestanaConsultar:
             row=1, column=6, columnspan=3, padx=(0, 6), sticky="ew"
         )
 
+        ttk.Label(filtros, text="Provincia:").grid(row=2, column=0, padx=(0, 4), pady=(8, 0), sticky="w")
+        self.var_provincia = tk.StringVar(value="Todas las provincias")
+        self.cb_provincia = ttk.Combobox(
+            filtros,
+            textvariable=self.var_provincia,
+            values=("Todas las provincias",),
+            state="readonly",
+            width=32,
+        )
+        self.cb_provincia.grid(row=2, column=1, padx=(0, 12), pady=(8, 0), sticky="w")
+        self.cb_provincia.bind("<<ComboboxSelected>>", self._al_cambiar_provincia)
+
+        ttk.Label(filtros, text="Localidad:").grid(row=2, column=2, padx=(0, 4), pady=(8, 0), sticky="w")
+        self.var_localidad = tk.StringVar(value="")
+        self.cb_localidad = ttk.Combobox(
+            filtros,
+            textvariable=self.var_localidad,
+            values=(),
+            width=28,
+        )
+        self.cb_localidad.grid(row=2, column=3, columnspan=3, padx=(0, 12), pady=(8, 0), sticky="ew")
+        self.cb_localidad.bind("<Return>", lambda _e: self.ejecutar_consulta())
+        ttk.Label(
+            filtros,
+            text="Localidad: elige o escribe un trozo del nombre (campo locality de GBIF).",
+        ).grid(row=2, column=6, columnspan=3, padx=(0, 6), pady=(8, 0), sticky="w")
+
         self.var_solo_lobo = tk.BooleanVar(value=False)
         self.chk_lobo = ttk.Checkbutton(
             filtros,
             text="Excluir perro doméstico (dejar solo lobo)",
             variable=self.var_solo_lobo,
         )
-        self.chk_lobo.grid(row=2, column=0, columnspan=4, sticky="w", pady=(8, 0))
+        self.chk_lobo.grid(row=3, column=0, columnspan=4, sticky="w", pady=(8, 0))
         ttk.Label(
             filtros,
             text="País: FR o ES, PT. Fecha: 2018, o 2018-03-01. El mismo valor en Desde y Hasta acota ese año o ese día. Hasta vacío llega hasta hoy.",
-        ).grid(row=2, column=4, columnspan=5, sticky="w", pady=(8, 0))
+        ).grid(row=3, column=4, columnspan=5, sticky="w", pady=(8, 0))
         self.var_excluir_graves = tk.BooleanVar(value=False)
         ttk.Checkbutton(
             filtros,
             text="Excluir problemas graves",
             variable=self.var_excluir_graves,
-        ).grid(row=3, column=0, columnspan=4, sticky="w", pady=(8, 0))
+        ).grid(row=4, column=0, columnspan=4, sticky="w", pady=(8, 0))
         self.var_excluir_duplicados = tk.BooleanVar(value=False)
         ttk.Checkbutton(
             filtros,
             text="Excluir duplicados probables",
             variable=self.var_excluir_duplicados,
-        ).grid(row=3, column=4, columnspan=5, sticky="w", pady=(8, 0))
+        ).grid(row=4, column=4, columnspan=5, sticky="w", pady=(8, 0))
         self.var_solo_amenazadas = tk.BooleanVar(value=False)
         ttk.Checkbutton(
             filtros,
             text="Solo amenazadas (CR, EN, VU)",
             variable=self.var_solo_amenazadas,
-        ).grid(row=4, column=0, columnspan=4, sticky="w", pady=(8, 0))
+        ).grid(row=5, column=0, columnspan=4, sticky="w", pady=(8, 0))
         self.var_excluir_domesticas = tk.BooleanVar(value=False)
         ttk.Checkbutton(
             filtros,
             text="Excluir especies domésticas",
             variable=self.var_excluir_domesticas,
-        ).grid(row=4, column=4, columnspan=5, sticky="w", pady=(8, 0))
+        ).grid(row=5, column=4, columnspan=5, sticky="w", pady=(8, 0))
         self.var_excluir_retirados = tk.BooleanVar(value=True)
         ttk.Checkbutton(
             filtros,
             text="Excluir retirados",
             variable=self.var_excluir_retirados,
-        ).grid(row=5, column=0, columnspan=4, sticky="w", pady=(8, 0))
+        ).grid(row=6, column=0, columnspan=4, sticky="w", pady=(8, 0))
         ttk.Label(filtros, text=leyenda_uicn(), wraplength=720, justify="left").grid(
-            row=5, column=4, columnspan=5, sticky="w", pady=(8, 0)
+            row=6, column=4, columnspan=5, sticky="w", pady=(8, 0)
         )
 
         panel = ttk.Panedwindow(self.marco, orient="horizontal")
@@ -241,6 +269,8 @@ class PestanaConsultar:
             desde=self.var_desde.get(),
             hasta=self.var_hasta.get(),
             comunidad=self.var_comunidad.get(),
+            provincia=self.var_provincia.get(),
+            localidad=self.var_localidad.get(),
             limite=self.var_limite.get(),
             solo_lobo=self.var_solo_lobo.get(),
             mapa_taxones=self.ctx.estado.mapa_taxones,
@@ -258,6 +288,16 @@ class PestanaConsultar:
         else:
             self.chk_lobo.grid_remove()
 
+    def _territorio_seleccionado(self) -> tuple[Sequence[str] | None, str | None, str | None]:
+        paises = paises_seleccionados(self.var_pais.get())
+        comunidad = self.var_comunidad.get().strip()
+        if not comunidad or comunidad == "Todas las comunidades":
+            comunidad = None
+        provincia = self.var_provincia.get().strip()
+        if not provincia or provincia == "Todas las provincias":
+            provincia = None
+        return paises, comunidad, provincia
+
     def _al_cambiar_pais(self, _evento=None) -> None:
         try:
             paises = paises_seleccionados(self.var_pais.get())
@@ -267,8 +307,66 @@ class PestanaConsultar:
         def trabajo() -> None:
             try:
                 with self.ctx.sesion() as session:
-                    comunidades = BiodiversidadRepository(session).listar_comunidades(paises=paises)
-                self.ctx.en_principal(lambda: self.actualizar_comunidades(comunidades=comunidades))
+                    repo = BiodiversidadRepository(session)
+                    comunidades = repo.listar_comunidades(paises=paises)
+                    provincias = repo.listar_provincias(paises=paises, comunidad=None)
+                self.ctx.en_principal(
+                    lambda: self.actualizar_territorio(comunidades=comunidades, provincias=provincias)
+                )
+            except Exception:
+                return
+
+        threading.Thread(target=trabajo, daemon=True).start()
+
+    def _al_cambiar_comunidad(self, _evento=None) -> None:
+        self.var_provincia.set("Todas las provincias")
+        self.var_localidad.set("")
+        self._recargar_territorio()
+
+    def _al_cambiar_provincia(self, _evento=None) -> None:
+        self.var_localidad.set("")
+        self._recargar_localidades()
+
+    def _recargar_territorio(self) -> None:
+        try:
+            paises, comunidad, _provincia = self._territorio_seleccionado()
+        except ValueError:
+            return
+
+        def trabajo() -> None:
+            try:
+                with self.ctx.sesion() as session:
+                    repo = BiodiversidadRepository(session)
+                    provincias = repo.listar_provincias(paises=paises, comunidad=comunidad)
+                    localidades = (
+                        repo.listar_localidades(paises=paises, comunidad=comunidad, provincia=None)
+                        if comunidad
+                        else []
+                    )
+                self.ctx.en_principal(
+                    lambda: self.aplicar_territorio(provincias=provincias, localidades=localidades)
+                )
+            except Exception:
+                return
+
+        threading.Thread(target=trabajo, daemon=True).start()
+
+    def _recargar_localidades(self) -> None:
+        try:
+            paises, comunidad, provincia = self._territorio_seleccionado()
+        except ValueError:
+            return
+        if not comunidad and not provincia:
+            self.cb_localidad["values"] = ()
+            return
+
+        def trabajo() -> None:
+            try:
+                with self.ctx.sesion() as session:
+                    localidades = BiodiversidadRepository(session).listar_localidades(
+                        paises=paises, comunidad=comunidad, provincia=provincia
+                    )
+                self.ctx.en_principal(lambda: self.aplicar_localidades(localidades))
             except Exception:
                 return
 
@@ -292,10 +390,54 @@ class PestanaConsultar:
             else:
                 with self.ctx.sesion() as session:
                     comunidades = BiodiversidadRepository(session).listar_comunidades(paises=paises)
-        opciones = ["Todas las comunidades", *comunidades]
-        self.cb_comunidad["values"] = opciones
-        if self.var_comunidad.get() not in opciones:
-            self.var_comunidad.set("Todas las comunidades")
+        self.actualizar_territorio(comunidades=comunidades, provincias=None, repo_existente=repo_existente)
+
+    def actualizar_territorio(
+        self,
+        comunidades: list[str] | None = None,
+        provincias: list[str] | None = None,
+        localidades: list[str] | None = None,
+        repo_existente: BiodiversidadRepository | None = None,
+    ) -> None:
+        try:
+            paises, comunidad, _provincia = self._territorio_seleccionado()
+        except ValueError:
+            return
+        if comunidades is not None:
+            opciones_c = ["Todas las comunidades", *comunidades]
+            self.cb_comunidad["values"] = opciones_c
+            if self.var_comunidad.get() not in opciones_c:
+                self.var_comunidad.set("Todas las comunidades")
+                comunidad = None
+        if provincias is None:
+            if repo_existente is not None:
+                provincias = repo_existente.listar_provincias(paises=paises, comunidad=comunidad)
+            else:
+                # No abrir MySQL en el hilo de la ventana: cascada en segundo plano.
+                self._recargar_territorio()
+                return
+        self.aplicar_territorio(provincias=provincias, localidades=localidades)
+
+    def aplicar_territorio(
+        self,
+        provincias: list[str],
+        localidades: list[str] | None = None,
+    ) -> None:
+        opciones_p = ["Todas las provincias", *provincias]
+        self.cb_provincia["values"] = opciones_p
+        if self.var_provincia.get() not in opciones_p:
+            self.var_provincia.set("Todas las provincias")
+        if localidades is None:
+            self._recargar_localidades()
+        else:
+            self.aplicar_localidades(localidades)
+
+    def aplicar_localidades(self, localidades: list[str]) -> None:
+        self.cb_localidad["values"] = localidades
+        actual = self.var_localidad.get().strip()
+        if actual and actual not in localidades:
+            # Se permite texto libre (ILIKE); no se borra si el usuario escribió un trozo.
+            pass
 
     def aplicar_especies(self) -> None:
         opciones = ["Todas las especies", *self.ctx.estado.mapa_taxones.keys()]
@@ -331,6 +473,8 @@ class PestanaConsultar:
                         fecha_desde=parametros["fecha_desde"],
                         fecha_hasta=parametros["fecha_hasta"],
                         comunidad=parametros["comunidad"],
+                        provincia=parametros["provincia"],
+                        localidad=parametros["localidad"],
                         taxon_key=parametros["taxon_key"],
                         excluir_graves=parametros["excluir_graves"],
                         excluir_duplicados=parametros["excluir_duplicados"],
@@ -347,6 +491,8 @@ class PestanaConsultar:
                             fecha_desde=parametros["fecha_desde"],
                             fecha_hasta=parametros["fecha_hasta"],
                             comunidad=parametros["comunidad"],
+                            provincia=parametros["provincia"],
+                            localidad=parametros["localidad"],
                             taxon_key=parametros["taxon_key"],
                             limite=parametros["limite"],
                             excluir_graves=parametros["excluir_graves"],

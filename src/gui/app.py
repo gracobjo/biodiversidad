@@ -158,6 +158,7 @@ class BiodiversidadApp(tk.Tk):
                     paises = set(repo.listar_paises())
                     comunidades_es_pt = repo.listar_comunidades(paises=["ES", "PT"])
                     comunidades_todas = repo.listar_comunidades(paises=None)
+                    provincias_es_pt = repo.listar_provincias(paises=["ES", "PT"], comunidad=None)
                     provincias = repo.listar_provincias(paises=None, comunidad=None)
                 self.ctx.en_principal(
                     lambda: self._aplicar_resumen(
@@ -166,6 +167,7 @@ class BiodiversidadApp(tk.Tk):
                         paises,
                         comunidades_es_pt,
                         comunidades_todas,
+                        provincias_es_pt,
                         provincias,
                         luego_consultar,
                     )
@@ -187,6 +189,7 @@ class BiodiversidadApp(tk.Tk):
         paises: set[str],
         comunidades_es_pt: list[str],
         comunidades_todas: list[str],
+        provincias_es_pt: list[str],
         provincias: list[str],
         luego_consultar: bool,
     ) -> None:
@@ -195,7 +198,9 @@ class BiodiversidadApp(tk.Tk):
         self.consultar.poner_paises(opciones_pais)
         self.indicadores.poner_paises(opciones_pais)
         self.galeria.poner_paises(opciones_pais)
-        self.consultar.actualizar_comunidades(comunidades=comunidades_es_pt)
+        self.consultar.actualizar_territorio(
+            comunidades=comunidades_es_pt, provincias=provincias_es_pt, localidades=[]
+        )
         self.indicadores.aplicar_territorio(comunidades_todas, provincias)
         self.galeria.actualizar_comunidades(comunidades=comunidades_todas)
         mapa: dict[str, int] = {}
