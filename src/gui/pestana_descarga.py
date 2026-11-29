@@ -17,7 +17,7 @@ from gui.comun import (
     paises_ingesta,
 )
 from gui.hilos import TareaEnSegundoPlano
-from ingesta_gbif_sqlite import listar_especies_con_coordenadas
+from gbif_cliente import listar_especies_con_coordenadas
 from paises_gbif import buscar_paises
 from servicio_ingesta import Estimacion, ejecutar_ingesta, hay_credenciales_gbif, listar_ingestas
 

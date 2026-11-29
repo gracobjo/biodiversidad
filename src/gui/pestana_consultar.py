@@ -9,7 +9,7 @@ from typing import Any
 import tkinter as tk
 from tkinter import messagebox, ttk
 
-from exportacion_gbif import CARPETA_SALIDAS, exportar_csv, exportar_mapa_html
+from exportacion_gbif import CARPETA_SALIDAS, exportar_csv, exportar_json, exportar_mapa_html
 from gui.comun import (
     NOTA_UICN,
     EVIDENCIA,
@@ -228,6 +228,7 @@ class PestanaConsultar:
             side="right", padx=(6, 0)
         )
         ttk.Button(barra, text="Ver mapa", command=self.ver_mapa).pack(side="right", padx=(6, 0))
+        ttk.Button(barra, text="Exportar JSON", command=self.exportar_json_visible).pack(side="right", padx=(6, 0))
         ttk.Button(barra, text="Exportar CSV", command=self.exportar_csv_visible).pack(side="right")
 
     def _controles(self) -> ControlesConsulta:
@@ -443,6 +444,15 @@ class PestanaConsultar:
         destino = CARPETA_SALIDAS / "consulta_gbif.csv"
         exportar_csv(tabla, destino, especie=especie_exportacion(self.var_especie_filtro.get()))
         messagebox.showinfo("CSV guardado", f"Se ha guardado {len(tabla):,} filas en\n{destino}")
+
+    def exportar_json_visible(self) -> None:
+        tabla = self._tabla_visible()
+        if tabla.empty:
+            messagebox.showinfo("Nada que exportar", "La consulta no tiene filas en pantalla.")
+            return
+        destino = CARPETA_SALIDAS / "consulta_gbif.json"
+        exportar_json(tabla, destino, especie=especie_exportacion(self.var_especie_filtro.get()))
+        messagebox.showinfo("JSON guardado", f"Se ha guardado {len(tabla):,} filas en\n{destino}")
 
     def ver_mapa(self) -> None:
         tabla = self._tabla_visible()

@@ -3,6 +3,16 @@
 __pycache__/
 *.pyc
 .pytest_cache/
+.idea/
+*.sqbpro
+*.sqlite
+*.db
 datos/cache_imagenes/
 datos/publicacion*.sqlite
 .streamlit/secrets.toml
+multimedia/
+docs/*.pptx
+docs/informe_colecciones_2026.pdf
+docs/ieet_mami_canis_lupus_tcm30-99788.pdf
+salidas_gbif_multiespecie/*
+!salidas_gbif_multiespecie/.gitkeep
