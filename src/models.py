@@ -170,6 +170,7 @@ class Ocurrencia(Base):
     institution_code: Mapped[Optional[str]] = mapped_column(String(100))
     license: Mapped[Optional[str]] = mapped_column(String(255))
     gbif_url: Mapped[Optional[str]] = mapped_column(String(255))
+    issues: Mapped[Optional[str]] = mapped_column(Text)
 
     # JSON nativo y auditoría
     raw_json: Mapped[Optional[dict[str, Any]]] = mapped_column(JSON)

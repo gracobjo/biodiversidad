@@ -10,6 +10,7 @@ from kpis.calidad import bandas_incertidumbre, fotos_y_habitat
 from kpis.cobertura import cobertura_campos
 from kpis.evidencia import individuos_declarados, por_evidencia, por_fase_vital, por_sexo, por_vitalidad
 from kpis.filtros import FiltroKpi, porcentaje
+from kpis.issues import por_codigo, por_dataset as problemas_por_dataset, por_gravedad, total_registros
 from kpis.publicadores import (
     catalogo_datasets,
     pais_publicador_y_pais_avistamiento,
@@ -28,6 +29,7 @@ TEMAS: tuple[tuple[str, str], ...] = (
     ("evidencia", "Evidencia y estado"),
     ("taxonomia", "Taxonomía"),
     ("calidad", "Calidad del registro"),
+    ("issues", "Problemas de calidad"),
     ("publicadores", "Quién publica"),
 )
 
@@ -87,6 +89,7 @@ def filas_indicador(tema: str, session: Session, filtro: FiltroKpi | None = None
         "evidencia": _evidencia,
         "taxonomia": _taxonomia,
         "calidad": _calidad,
+        "issues": _issues,
         "publicadores": _publicadores,
     }
     if tema not in constructores:
@@ -310,6 +313,46 @@ def _calidad(session: Session, filtro: FiltroKpi) -> tuple[list[NodoIndicador], 
         ),
     ]
     return nodos, _estado(presencia.total)
+
+
+def _issues(session: Session, filtro: FiltroKpi) -> tuple[list[NodoIndicador], str]:
+    codigos = por_codigo(session, filtro)
+    gravedades = por_gravedad(session, filtro)
+    datasets = problemas_por_dataset(session, filtro)
+    nodos = [
+        _seccion(
+            "Por código",
+            tuple(
+                NodoIndicador(
+                    fila.texto,
+                    detalle=fila.gravedad,
+                    registros=_n(fila.total),
+                    porcentaje=_p(fila.porcentaje),
+                )
+                for fila in codigos
+            ),
+        ),
+        _seccion(
+            "Por gravedad",
+            tuple(
+                NodoIndicador(fila.gravedad, registros=_n(fila.total), porcentaje=_p(fila.porcentaje))
+                for fila in gravedades
+            ),
+        ),
+        _seccion(
+            "Por dataset",
+            tuple(
+                NodoIndicador(
+                    fila.titulo,
+                    detalle=f"{_n(fila.graves)} graves",
+                    registros=_n(fila.registros),
+                    porcentaje=_p(fila.porcentaje),
+                )
+                for fila in datasets
+            ),
+        ),
+    ]
+    return nodos, _estado(total_registros(session, filtro))
 
 
 def _publicadores(session: Session, filtro: FiltroKpi) -> tuple[list[NodoIndicador], str]:

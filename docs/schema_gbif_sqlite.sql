@@ -93,6 +93,7 @@ CREATE TABLE IF NOT EXISTS ocurrencias (
     institution_code TEXT,
     license TEXT,
     gbif_url TEXT,
+    issues TEXT,
     
     -- Registro íntegro en JSON (SQLite soporta funciones json_extract nativas sobre TEXT)
     raw_json TEXT,

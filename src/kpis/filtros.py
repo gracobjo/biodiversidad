@@ -30,6 +30,8 @@ class FiltroKpi:
     taxon_keys: tuple[int, ...] | None = None
     provincia: str | None = None
     familia: str | None = None
+    excluir_graves: bool = False
+    excluir_duplicados: bool = False
 
 
 def condiciones(session: Session, filtro: FiltroKpi | None = None) -> list[Any]:
@@ -47,6 +49,8 @@ def condiciones(session: Session, filtro: FiltroKpi | None = None) -> list[Any]:
         taxon_keys=filtro.taxon_keys,
         provincia=filtro.provincia,
         familia=filtro.familia,
+        excluir_graves=filtro.excluir_graves,
+        excluir_duplicados=filtro.excluir_duplicados,
     )
 
 

@@ -1,1 +1,1 @@
-"""Migraciones idempotentes, válidas para MySQL y para SQLite."""
+"""Migraciones idempotentes para MySQL y SQLite. Cada script se puede ejecutar más de una vez."""

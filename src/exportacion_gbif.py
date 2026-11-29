@@ -97,6 +97,8 @@ def exportar_mapa_html(df: pd.DataFrame, ruta: Path, especie: str | None = None)
                 "</div>"
             )
         )
+    capa_atipicos = folium.FeatureGroup(name="Coordenadas atípicas", show=True)
+    hay_atipicos = False
     for _, fila in trabajo.iterrows():
         url_img = _texto(fila, "url_imagen", "")
         tiene_imagen = isinstance(url_img, str) and url_img.startswith("http")
@@ -125,16 +127,31 @@ def exportar_mapa_html(df: pd.DataFrame, ruta: Path, especie: str | None = None)
             f"Evidencia: {escape(str(_texto(fila, 'basisOfRecord')))}<br>"
             f"{bloque_imagen}{enlace_gbif}</div>"
         )
-        folium.CircleMarker(
-            location=[float(fila["decimalLatitude"]), float(fila["decimalLongitude"])],
-            radius=6 if tiene_imagen else 5,
-            color="#9b2226" if tiene_imagen else "#1b4332",
-            fill=True,
-            fill_color="#e63946" if tiene_imagen else "#2d6a4f",
-            fill_opacity=0.85,
-            popup=folium.Popup(popup_html, max_width=280),
-        ).add_to(cluster)
+        if _es_atipico(fila):
+            marcador = folium.CircleMarker(
+                location=[float(fila["decimalLatitude"]), float(fila["decimalLongitude"])],
+                radius=8,
+                color="#ee9b00",
+                fill=True,
+                fill_color="#ee9b00",
+                fill_opacity=0.9,
+                popup=folium.Popup(popup_html + "<div>Coordenada atípica</div>", max_width=280),
+            )
+            marcador.add_to(capa_atipicos)
+            hay_atipicos = True
+        else:
+            folium.CircleMarker(
+                location=[float(fila["decimalLatitude"]), float(fila["decimalLongitude"])],
+                radius=6 if tiene_imagen else 5,
+                color="#9b2226" if tiene_imagen else "#1b4332",
+                fill=True,
+                fill_color="#e63946" if tiene_imagen else "#2d6a4f",
+                fill_opacity=0.85,
+                popup=folium.Popup(popup_html, max_width=280),
+            ).add_to(cluster)
 
+    if hay_atipicos:
+        capa_atipicos.add_to(mapa)
     folium.LayerControl().add_to(mapa)
     from mapa_enlaces import activar_enlaces_externos
 
@@ -143,6 +160,22 @@ def exportar_mapa_html(df: pd.DataFrame, ruta: Path, especie: str | None = None)
     destino.parent.mkdir(parents=True, exist_ok=True)
     mapa.save(str(destino))
     return destino, len(trabajo), recortado
+
+
+def _es_atipico(fila: pd.Series) -> bool:
+    if "atipico" not in fila.index:
+        return False
+    valor = fila["atipico"]
+    if valor is None:
+        return False
+    if isinstance(valor, float) and math.isnan(valor):
+        return False
+    try:
+        if pd.isna(valor):
+            return False
+    except TypeError:
+        pass
+    return bool(valor)
 
 
 def _texto(fila: pd.Series, columna: str, defecto: str = "N/D"):

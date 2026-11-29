@@ -260,6 +260,7 @@ class BiodiversidadRepository:
     def upsert_ocurrencias(self, registros_crudos: list[dict[str, Any]], tamano_lote: int = 250) -> int:
         if not registros_crudos:
             return 0
+        from kpis.catalogo_issues import unir_codigos
 
         self.upsert_taxones_desde_ocurrencias(registros_crudos)
         filas = []
@@ -306,6 +307,7 @@ class BiodiversidadRepository:
                     "institution_code": r.get("institutionCode"),
                     "license": r.get("license"),
                     "gbif_url": f"https://www.gbif.org/occurrence/{key}",
+                    "issues": unir_codigos(r),
                     "raw_json": r,
                 }
             )
@@ -327,6 +329,7 @@ class BiodiversidadRepository:
                     "decimal_latitude",
                     "decimal_longitude",
                     "vitality",
+                    "issues",
                     "raw_json",
                 ),
             )
@@ -407,6 +410,8 @@ class BiodiversidadRepository:
         taxon_keys: Sequence[int] | None = None,
         provincia: str | None = None,
         familia: str | None = None,
+        excluir_graves: bool = False,
+        excluir_duplicados: bool = False,
     ) -> list[Any]:
         filtros: list[Any] = []
         if paises:
@@ -439,6 +444,16 @@ class BiodiversidadRepository:
             filtros.append(Ocurrencia.comunidad_gadm == comunidad)
         if provincia:
             filtros.append(Ocurrencia.provincia_gadm == provincia)
+        if excluir_graves:
+            from kpis.catalogo_issues import clausula_sin_graves
+
+            filtros.append(clausula_sin_graves())
+        if excluir_duplicados:
+            from kpis.duplicados import claves_a_descartar
+
+            descartadas = claves_a_descartar(self.session, filtros)
+            if descartadas:
+                filtros.append(Ocurrencia.occurrence_key.notin_(list(descartadas)))
         return filtros
 
     def contar_ocurrencias(
@@ -452,6 +467,8 @@ class BiodiversidadRepository:
         fecha_desde: date | None = None,
         fecha_hasta: date | None = None,
         provincia: str | None = None,
+        excluir_graves: bool = False,
+        excluir_duplicados: bool = False,
     ) -> int:
         """Cuenta las filas del mismo filtro que buscar_ocurrencias, sin el límite de pantalla."""
         filtros = self._filtros_ocurrencias(
@@ -464,6 +481,8 @@ class BiodiversidadRepository:
             fecha_desde,
             fecha_hasta,
             provincia=provincia,
+            excluir_graves=excluir_graves,
+            excluir_duplicados=excluir_duplicados,
         )
         consulta = select(func.count()).select_from(Ocurrencia)
         if filtros:
@@ -482,6 +501,8 @@ class BiodiversidadRepository:
         fecha_desde: date | None = None,
         fecha_hasta: date | None = None,
         provincia: str | None = None,
+        excluir_graves: bool = False,
+        excluir_duplicados: bool = False,
     ) -> Sequence[Ocurrencia]:
         """
         Ordena solo las claves. MySQL falla con el error 1038 si el ORDER BY
@@ -497,6 +518,8 @@ class BiodiversidadRepository:
             fecha_desde,
             fecha_hasta,
             provincia=provincia,
+            excluir_graves=excluir_graves,
+            excluir_duplicados=excluir_duplicados,
         )
         if comunidad:
             orden = (
