@@ -15,7 +15,7 @@ from datetime import datetime, timedelta, timezone
 from math import atan2, cos, degrees, erfc, exp, pi, sin, sqrt
 
 import numpy as np
-from sqlalchemy import and_, func, select
+from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session
 
 from kpis.filtros import FiltroKpi, aplicar
@@ -38,6 +38,26 @@ DIAS_CACHE = 30
 MIN_ANIOS_TENDENCIA = 6
 MIN_REGISTROS_FENOLOGIA = 30
 FENOLOGIA_MIN_R_DEFECTO = 0.25
+AMBITO_COMPLETO = "completo"
+AMBITO_PENINSULA = "peninsula"
+# Restar islas al país entero: 3+2 facetas extra frente a ~15+18 regiones peninsulares.
+ISLAS_GADM: dict[str, tuple[str, ...]] = {
+    "ES": ("ESP.13_1", "ESP.14_1", "ESP.7_1"),  # Baleares, Canarias, Ceuta y Melilla
+    "PT": ("PRT.2_1", "PRT.13_1"),  # Azores, Madeira
+}
+ISLAS_COMUNIDAD = frozenset(
+    {
+        "islas canarias",
+        "canarias",
+        "islas baleares",
+        "illes balears",
+        "ceuta",
+        "melilla",
+        "ceuta y melilla",
+        "azores",
+        "madeira",
+    }
+)
 
 
 @dataclass(frozen=True)
@@ -93,6 +113,8 @@ class ResultadoTendencias:
     muertos_total: int
     registros: int
     avisos: tuple[str, ...]
+    exclusiones: tuple[ExclusionAnio, ...] = ()
+    datasets_excluidos: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -101,6 +123,15 @@ class ResumenEsfuerzo:
     llamadas: int
     anios_consultados: tuple[int, ...]
     anios_en_cache: tuple[int, ...]
+    ambito: str = AMBITO_COMPLETO
+    exclusiones: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
+class ExclusionAnio:
+    anio: int
+    especie: int
+    esfuerzo: int
 
 
 def theil_sen(x: list[float] | np.ndarray, y: list[float] | np.ndarray) -> tuple[float, float]:
@@ -208,24 +239,67 @@ def nota_sin_estacionalidad(r: float) -> str:
     return f"Sin estacionalidad marcada (r = {r:.3f})"
 
 
+def es_comunidad_insular(nombre: str | None) -> bool:
+    """True si el nombre GADM de nivel 1 es Canarias, Baleares, Ceuta, Melilla, Azores o Madeira."""
+    if not nombre:
+        return False
+    return nombre.strip().casefold() in ISLAS_COMUNIDAD
+
+
+def ambito_de_filtro(filtro: FiltroKpi) -> str:
+    """Ámbito de esfuerzo: península si la casilla está activa y no hay comunidad concreta."""
+    if filtro.comunidad:
+        return AMBITO_COMPLETO
+    if filtro.solo_peninsula:
+        return AMBITO_PENINSULA
+    return AMBITO_COMPLETO
+
+
 def por_tendencia(session: Session, filtro: FiltroKpi | None = None) -> ResultadoTendencias:
     """Serie anual normalizada, tendencia y fenología del filtro."""
     filtro = filtro or FiltroKpi()
-    registros = int(
-        session.scalar(aplicar(select(func.count()).select_from(Ocurrencia), session, _conteo(filtro))) or 0
-    )
     avisos: list[str] = [NOTA_ANIO_CURSO, NOTA_RETRASO]
     clase = _clase_referencia(session, filtro)
     if clase is None:
+        registros = int(
+            session.scalar(aplicar(select(func.count()).select_from(Ocurrencia), session, _conteo(filtro))) or 0
+        )
         return _vacio(None, "ninguna", registros, avisos + ["Sin clase de referencia."])
-    if registros < MIN_REGISTROS_FENOLOGIA:
-        avisos.append(NOTA_INSUFICIENTE)
     esfuerzo, fuente = _esfuerzo(session, clase, filtro)
     if fuente == "base":
         avisos.append(NOTA_BASE)
     elif fuente == "ninguna":
         avisos.append(NOTA_SIN_ESFUERZO)
-    filas = _leer_especie(session, filtro)
+    if filtro.solo_peninsula and not filtro.comunidad:
+        avisos.append("Ámbito: solo península (sin Canarias, Baleares, Ceuta, Melilla, Azores ni Madeira).")
+    filas_brutas = _leer_especie(session, filtro, aplicar_exclusiones=False)
+    filas = _aplicar_filtros_tendencia(filas_brutas, filtro)
+    esfuerzo_neto = esfuerzo
+    quitados_esfuerzo: dict[int, int] = {}
+    if filtro.excluir_datasets and fuente != "ninguna":
+        esfuerzo_neto, quitados_esfuerzo, n_ll = _restar_datasets_de_esfuerzo(
+            esfuerzo, clase, filtro, sesion_http=None
+        )
+        if n_ll:
+            avisos.append(f"Esfuerzo ajustado restando {len(filtro.excluir_datasets)} dataset(s) ({n_ll} llamadas).")
+    exclusiones_anio, datasets_excluidos = _resumen_exclusiones(
+        filas_brutas, filas, quitados_esfuerzo, filtro
+    )
+    if datasets_excluidos:
+        avisos.append(
+            "Datasets excluidos: "
+            + ", ".join(datasets_excluidos)
+            + ". "
+            + "; ".join(
+                f"{fila.anio}: especie -{fila.especie}, esfuerzo -{fila.esfuerzo}"
+                for fila in exclusiones_anio
+                if fila.especie or fila.esfuerzo
+            )
+        )
+    esfuerzo = esfuerzo_neto
+    registros = len(filas)
+    if registros < MIN_REGISTROS_FENOLOGIA:
+        avisos.append(NOTA_INSUFICIENTE)
     truncadas = _anios_truncados(session, filtro)
     anio_curso = datetime.now().year
     por_anio: dict[int, list[dict]] = {}
@@ -308,6 +382,8 @@ def por_tendencia(session: Session, filtro: FiltroKpi | None = None) -> Resultad
         muertos_total,
         registros,
         tuple(dict.fromkeys(avisos)),
+        tuple(exclusiones_anio),
+        tuple(datasets_excluidos),
     )
 
 
@@ -316,6 +392,28 @@ def esfuerzo_desde_base(
 ) -> dict[tuple[str, int, int], int]:
     """Opción B: totales de la clase en lo ya descargado, por país, año y mes."""
     filtro = filtro or FiltroKpi()
+    condiciones = [
+        func.upper(func.coalesce(Taxon.class_name, "")) == clase.upper(),
+        Ocurrencia.year.is_not(None),
+        Ocurrencia.month.is_not(None),
+    ]
+    if filtro.solo_peninsula and not filtro.comunidad:
+        condiciones.append(
+            or_(
+                Ocurrencia.comunidad_gadm.is_(None),
+                Ocurrencia.comunidad_gadm == "",
+                ~func.lower(Ocurrencia.comunidad_gadm).in_(sorted(ISLAS_COMUNIDAD)),
+            )
+        )
+    if filtro.excluir_datasets:
+        condiciones.append(
+            or_(
+                Ocurrencia.dataset_key.is_(None),
+                ~func.lower(Ocurrencia.dataset_key).in_(
+                    [str(d).strip().lower() for d in filtro.excluir_datasets if str(d).strip()]
+                ),
+            )
+        )
     consulta = (
         select(
             Ocurrencia.country_code,
@@ -325,13 +423,7 @@ def esfuerzo_desde_base(
         )
         .select_from(Ocurrencia)
         .join(Taxon, Taxon.taxon_key == clave_de_especie())
-        .where(
-            and_(
-                func.upper(func.coalesce(Taxon.class_name, "")) == clase.upper(),
-                Ocurrencia.year.is_not(None),
-                Ocurrencia.month.is_not(None),
-            )
-        )
+        .where(and_(*condiciones))
         .group_by(Ocurrencia.country_code, Ocurrencia.year, Ocurrencia.month)
     )
     base = replace(
@@ -373,6 +465,7 @@ def leer_esfuerzo_tabla(
     clase: str,
     paises: tuple[str, ...] | None = None,
     gadm_gid: str | None = None,
+    ambito: str = AMBITO_COMPLETO,
 ) -> dict[tuple[str, int, int], int]:
     """Lee esfuerzo_referencia. Vacío si la tabla no tiene filas de esa clase."""
     gid = _gid(gadm_gid)
@@ -385,6 +478,7 @@ def leer_esfuerzo_tabla(
         and_(
             func.upper(EsfuerzoReferencia.clase) == clase.upper(),
             EsfuerzoReferencia.gadm_gid == gid,
+            EsfuerzoReferencia.ambito == ambito,
         )
     )
     if paises:
@@ -401,6 +495,7 @@ def guardar_esfuerzo(
     filas: dict[tuple[str, int, int], int],
     *,
     gadm_gid: str | None = None,
+    ambito: str = AMBITO_COMPLETO,
     consultado_en: datetime | None = None,
 ) -> int:
     """Escribe o actualiza filas de esfuerzo_referencia. Devuelve cuántas toca."""
@@ -408,7 +503,7 @@ def guardar_esfuerzo(
     gid = _gid(gadm_gid)
     tocadas = 0
     for (pais, anio, mes), total in filas.items():
-        clave = (clase, pais.upper(), gid, int(anio), int(mes))
+        clave = (clase, pais.upper(), gid, ambito, int(anio), int(mes))
         fila = session.get(EsfuerzoReferencia, clave)
         if fila is None:
             session.add(
@@ -416,6 +511,7 @@ def guardar_esfuerzo(
                     clase=clase,
                     pais=pais.upper(),
                     gadm_gid=gid,
+                    ambito=ambito,
                     anio=int(anio),
                     mes=int(mes),
                     total=int(total),
@@ -439,8 +535,14 @@ def consultar_esfuerzo_gbif(
     anio_max: int | None = None,
     gadm_gid: str | None = None,
     anios: list[int] | None = None,
-) -> tuple[dict[tuple[str, int, int], int], int]:
-    """Opción A: facetas year y month de GBIF. Devuelve (filas, llamadas HTTP)."""
+    solo_peninsula: bool = False,
+    excluir_datasets: tuple[str, ...] | list[str] = (),
+) -> tuple[dict[tuple[str, int, int], int], int, tuple[str, ...]]:
+    """Opción A: facetas month de GBIF. Devuelve (filas, llamadas, notas de exclusión).
+
+    Solo península: total del país menos las facetas de las islas (menos llamadas
+    que pedir cada región peninsular).
+    """
     from gbif_cliente import GBIF_API, crear_sesion
 
     http = sesion_http or crear_sesion()
@@ -455,7 +557,9 @@ def consultar_esfuerzo_gbif(
     }
     if gadm_gid:
         base["gadmGid"] = gadm_gid
+        solo_peninsula = False
     llamadas = 0
+    notas: list[str] = []
     if anios is None:
         anios_dict = _facet_counts(http, GBIF_API + "/occurrence/search", {**base, "facet": "year"}, "year")
         llamadas += 1
@@ -465,6 +569,8 @@ def consultar_esfuerzo_gbif(
         if anio_max is not None:
             anios = [anio for anio in anios if anio <= anio_max]
     salida: dict[tuple[str, int, int], int] = {}
+    islas = ISLAS_GADM.get(pais, ()) if solo_peninsula else ()
+    excluidos = tuple(dict.fromkeys(str(d).strip().lower() for d in excluir_datasets if str(d).strip()))
     for anio in anios:
         meses = _facet_counts(
             http,
@@ -473,10 +579,36 @@ def consultar_esfuerzo_gbif(
             "month",
         )
         llamadas += 1
-        for mes, total in meses.items():
-            if 1 <= mes <= 12:
-                salida[(pais, anio, mes)] = total
-    return salida, llamadas
+        por_mes = {mes: total for mes, total in meses.items() if 1 <= mes <= 12}
+        for gid_isla in islas:
+            restar = _facet_counts(
+                http,
+                GBIF_API + "/occurrence/search",
+                {**base, "gadmGid": gid_isla, "year": str(anio), "facet": "month"},
+                "month",
+            )
+            llamadas += 1
+            for mes, total in restar.items():
+                if 1 <= mes <= 12:
+                    por_mes[mes] = max(0, por_mes.get(mes, 0) - total)
+        for dataset in excluidos:
+            restar = _facet_counts(
+                http,
+                GBIF_API + "/occurrence/search",
+                {**base, "datasetKey": dataset, "year": str(anio), "facet": "month"},
+                "month",
+            )
+            llamadas += 1
+            for mes, total in restar.items():
+                if 1 <= mes <= 12:
+                    por_mes[mes] = max(0, por_mes.get(mes, 0) - total)
+        for mes, total in por_mes.items():
+            salida[(pais, anio, mes)] = total
+    if islas:
+        notas.append(f"{pais}: restadas islas {', '.join(islas)}")
+    if excluidos:
+        notas.append(f"{pais}: restados datasets {', '.join(excluidos)}")
+    return salida, llamadas, tuple(notas)
 
 
 def clave_clase_gbif(nombre: str, *, sesion_http=None) -> int | None:
@@ -506,6 +638,8 @@ def actualizar_esfuerzo_gbif(
     anio_min: int | None = None,
     anio_max: int | None = None,
     gadm_gid: str | None = None,
+    solo_peninsula: bool = False,
+    excluir_datasets: tuple[str, ...] | list[str] = (),
     ahora: datetime | None = None,
 ) -> ResumenEsfuerzo:
     """Rellena esfuerzo_referencia con caché de 30 días (salvo los dos últimos años cerrados)."""
@@ -513,33 +647,50 @@ def actualizar_esfuerzo_gbif(
     anio_curso = momento.year
     desde = anio_min or anio_curso - 20
     hasta = anio_max or anio_curso - 1
+    ambito = AMBITO_PENINSULA if solo_peninsula and not gadm_gid else AMBITO_COMPLETO
+    excluidos = tuple(dict.fromkeys(str(d).strip().lower() for d in excluir_datasets if str(d).strip()))
     plan: list[tuple[str, list[int], list[int]]] = []
     for pais in paises:
-        pedir, cache = _anios_a_consultar(session, clase, pais, gadm_gid, desde, hasta, momento)
+        pedir, cache = _anios_a_consultar(
+            session, clase, pais, gadm_gid, ambito, desde, hasta, momento
+        )
         plan.append((pais.upper(), pedir, cache))
     en_cache = sorted({anio for _pais, _pedir, cache in plan for anio in cache})
     if not any(pedir for _pais, pedir, _cache in plan):
-        return ResumenEsfuerzo(0, 0, (), tuple(en_cache))
+        return ResumenEsfuerzo(0, 0, (), tuple(en_cache), ambito)
     clave = clave_clase_gbif(clase, sesion_http=sesion_http)
     if clave is None:
         raise ValueError(f"GBIF no reconoce la clase «{clase}».")
     tocadas = 0
     llamadas = 0
     consultados: list[int] = []
+    notas: list[str] = []
     for pais, pedir, _cache in plan:
         if not pedir:
             continue
-        filas, n_llamadas = consultar_esfuerzo_gbif(
+        filas, n_llamadas, notas_pais = consultar_esfuerzo_gbif(
             clave,
             pais,
             sesion_http=sesion_http,
             gadm_gid=gadm_gid,
             anios=pedir,
+            solo_peninsula=solo_peninsula and not gadm_gid,
+            excluir_datasets=excluidos,
         )
         llamadas += n_llamadas
-        tocadas += guardar_esfuerzo(session, clase, filas, gadm_gid=gadm_gid, consultado_en=momento)
+        tocadas += guardar_esfuerzo(
+            session, clase, filas, gadm_gid=gadm_gid, ambito=ambito, consultado_en=momento
+        )
         consultados.extend(pedir)
-    return ResumenEsfuerzo(tocadas, llamadas, tuple(sorted(set(consultados))), tuple(en_cache))
+        notas.extend(notas_pais)
+    return ResumenEsfuerzo(
+        tocadas,
+        llamadas,
+        tuple(sorted(set(consultados))),
+        tuple(en_cache),
+        ambito,
+        tuple(dict.fromkeys(notas)),
+    )
 
 
 def _anios_a_consultar(
@@ -547,6 +698,7 @@ def _anios_a_consultar(
     clase: str,
     pais: str,
     gadm_gid: str | None,
+    ambito: str,
     desde: int,
     hasta: int,
     ahora: datetime,
@@ -562,6 +714,7 @@ def _anios_a_consultar(
                 func.upper(EsfuerzoReferencia.clase) == clase.upper(),
                 EsfuerzoReferencia.pais == pais.upper(),
                 EsfuerzoReferencia.gadm_gid == gid,
+                EsfuerzoReferencia.ambito == ambito,
                 EsfuerzoReferencia.anio >= desde,
                 EsfuerzoReferencia.anio <= hasta,
             )
@@ -604,7 +757,23 @@ def _facet_counts(http, url: str, params: dict, nombre: str) -> dict[int, int]:
 
 def _vacio(clase, fuente, registros, avisos) -> ResultadoTendencias:
     return ResultadoTendencias(
-        clase, fuente, (), None, None, (), None, None, None, None, (), (), 0, registros, tuple(avisos)
+        clase,
+        fuente,
+        (),
+        None,
+        None,
+        (),
+        None,
+        None,
+        None,
+        None,
+        (),
+        (),
+        0,
+        registros,
+        tuple(avisos),
+        (),
+        (),
     )
 
 
@@ -640,7 +809,8 @@ def _esfuerzo(
 ) -> tuple[dict[tuple[str, int, int], int], str]:
     paises = tuple(pais.upper() for pais in (filtro.paises or ())) or None
     gadm_gid = _gadm_del_filtro(session, filtro)
-    tabla = leer_esfuerzo_tabla(session, clase, paises, gadm_gid)
+    ambito = ambito_de_filtro(filtro) if not gadm_gid else AMBITO_COMPLETO
+    tabla = leer_esfuerzo_tabla(session, clase, paises, gadm_gid, ambito=ambito)
     if tabla:
         return tabla, "gbif"
     if hay_ingesta_de_grupo(session, clase, filtro):
@@ -684,7 +854,9 @@ def _conteo(filtro: FiltroKpi) -> FiltroKpi:
     return filtro
 
 
-def _leer_especie(session: Session, filtro: FiltroKpi) -> list[dict]:
+def _leer_especie(
+    session: Session, filtro: FiltroKpi, *, aplicar_exclusiones: bool = True
+) -> list[dict]:
     consulta = (
         select(
             Ocurrencia.occurrence_key,
@@ -695,6 +867,8 @@ def _leer_especie(session: Session, filtro: FiltroKpi) -> list[dict]:
             Ocurrencia.life_stage,
             Ocurrencia.vitality,
             Ocurrencia.coordinate_uncertainty_m,
+            Ocurrencia.comunidad_gadm,
+            Ocurrencia.dataset_key,
         )
         .select_from(Ocurrencia)
         .order_by(Ocurrencia.occurrence_key)
@@ -713,6 +887,8 @@ def _leer_especie(session: Session, filtro: FiltroKpi) -> list[dict]:
                 "fase": (fila[5] or "").strip() or None,
                 "vitalidad": (fila[6] or "").strip().upper() or None,
                 "incertidumbre": None if fila[7] is None else float(fila[7]),
+                "comunidad": (fila[8] or "").strip() or None,
+                "dataset_key": (str(fila[9]).strip().lower() if fila[9] else None),
             }
         )
     if getattr(filtro, "excluir_atipicas", False):
@@ -720,7 +896,99 @@ def _leer_especie(session: Session, filtro: FiltroKpi) -> list[dict]:
 
         sobran = claves_atipicas(session, replace(filtro, excluir_atipicas=False))
         salida = [fila for fila in salida if fila["occurrence_key"] not in sobran]
+    if aplicar_exclusiones:
+        salida = _aplicar_filtros_tendencia(salida, filtro)
     return salida
+
+
+def _aplicar_filtros_tendencia(filas: list[dict], filtro: FiltroKpi) -> list[dict]:
+    excluidos = {str(d).strip().lower() for d in (filtro.excluir_datasets or ()) if str(d).strip()}
+    salida = []
+    for fila in filas:
+        if filtro.solo_peninsula and not filtro.comunidad and es_comunidad_insular(fila.get("comunidad")):
+            continue
+        if excluidos and fila.get("dataset_key") in excluidos:
+            continue
+        salida.append(fila)
+    return salida
+
+
+def _resumen_exclusiones(
+    brutas: list[dict],
+    filtradas: list[dict],
+    quitados_esfuerzo: dict[int, int],
+    filtro: FiltroKpi,
+) -> tuple[list[ExclusionAnio], list[str]]:
+    claves = {fila["occurrence_key"] for fila in filtradas}
+    por_anio_sp: dict[int, int] = {}
+    for fila in brutas:
+        if fila["occurrence_key"] in claves or fila.get("year") is None:
+            continue
+        anio = int(fila["year"])
+        por_anio_sp[anio] = por_anio_sp.get(anio, 0) + 1
+    anios = sorted(set(por_anio_sp) | set(quitados_esfuerzo))
+    exclusiones = [
+        ExclusionAnio(anio, por_anio_sp.get(anio, 0), quitados_esfuerzo.get(anio, 0)) for anio in anios
+    ]
+    datasets = [
+        str(d).strip().lower() for d in (filtro.excluir_datasets or ()) if str(d).strip()
+    ]
+    # Títulos si están en la base.
+    return exclusiones, list(dict.fromkeys(datasets))
+
+
+def _restar_datasets_de_esfuerzo(
+    esfuerzo: dict[tuple[str, int, int], int],
+    clase: str,
+    filtro: FiltroKpi,
+    *,
+    sesion_http=None,
+) -> tuple[dict[tuple[str, int, int], int], dict[int, int], int]:
+    """Resta del denominador las facetas month de los datasets excluidos."""
+    excluidos = tuple(dict.fromkeys(str(d).strip().lower() for d in filtro.excluir_datasets if str(d).strip()))
+    if not excluidos or not esfuerzo:
+        return esfuerzo, {}, 0
+    from gbif_cliente import GBIF_API, crear_sesion
+
+    http = sesion_http or crear_sesion()
+    clave = clave_clase_gbif(clase, sesion_http=http)
+    if clave is None:
+        return esfuerzo, {}, 0
+    paises = sorted({pais for pais, _a, _m in esfuerzo})
+    anios = sorted({anio for _p, anio, _m in esfuerzo})
+    neto = dict(esfuerzo)
+    quitados: dict[int, int] = {}
+    llamadas = 0
+    for pais in paises:
+        for anio in anios:
+            for dataset in excluidos:
+                meses = _facet_counts(
+                    http,
+                    GBIF_API + "/occurrence/search",
+                    {
+                        "classKey": str(clave),
+                        "country": pais,
+                        "datasetKey": dataset,
+                        "hasCoordinate": "true",
+                        "occurrenceStatus": "PRESENT",
+                        "year": str(anio),
+                        "facet": "month",
+                        "limit": 0,
+                        "facetLimit": 400,
+                    },
+                    "month",
+                )
+                llamadas += 1
+                for mes, total in meses.items():
+                    if not (1 <= mes <= 12):
+                        continue
+                    clave_fila = (pais, anio, mes)
+                    if clave_fila not in neto:
+                        continue
+                    resta = min(neto[clave_fila], int(total))
+                    neto[clave_fila] -= resta
+                    quitados[anio] = quitados.get(anio, 0) + resta
+    return neto, quitados, llamadas
 
 
 def _anios_truncados(session: Session, filtro: FiltroKpi) -> set[int]:
