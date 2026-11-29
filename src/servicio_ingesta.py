@@ -285,6 +285,9 @@ def _partir_anio(
             salida.append(Trozo(pais=pais, year=anio, month=mes, total=n, estado="pendiente"))
     if not salida and total > 0:
         return [Trozo(pais=pais, year=anio, total=total, estado="pendiente")]
+    # year=N puede ser mayor que la suma de month=1..12: GBIF deja month vacío
+    # si eventDate es solo el año o un rango que cruza meses. occurrence/search
+    # no filtra «sin mes»; esos registros sí salen con year=N (y no son ABSENT).
     return salida
 
 

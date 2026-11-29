@@ -171,6 +171,33 @@ def test_forzar_particion_mes_aunque_bajo_tope():
     assert sum(t.total for t in trozos) == sum(40 + m for m in range(1, 13))
 
 
+@responses.activate
+def test_particion_por_meses_puede_quedar_por_debajo_del_year():
+    """Como el conejo ES 2024: year=5741 y suma de months=5675 (66 sin mes)."""
+    import requests
+
+    responses.add(
+        responses.GET,
+        f"{GBIF_API}/occurrence/search",
+        json={"count": 5741},
+        status=200,
+    )
+    for mes in range(1, 13):
+        responses.add(
+            responses.GET,
+            f"{GBIF_API}/occurrence/search",
+            json={"count": 400 if mes < 12 else 475},
+            status=200,
+        )
+    # 11*400+475 = 4875 < 5741 → documenta el hueco; la planificación no inventa trozos.
+    sesion = requests.Session()
+    trozos = planificar_trozos(
+        sesion, 2436940, ["ES"], {"year": "2024"}, None, forzar_particion="mes"
+    )
+    assert sum(t.total for t in trozos) < 5741
+    assert all(t.month is not None for t in trozos)
+
+
 def test_retirado_sale_de_indicadores(sesion: Session):
     sesion.add(
         Taxon(
