@@ -14,7 +14,7 @@ Una unidad sin nombre no entra en la tabla, ni una cuyo país GADM (nivel 0)
 queda fuera de los países del filtro. Por debajo del umbral de registros o
 de especies se enseña S y «datos insuficientes», sin índices.
 
-La cuadrícula queda reservada para la Fase 6.
+La cuadrícula es la de 10 km de la Agencia Europea de Medio Ambiente.
 """
 
 from __future__ import annotations
@@ -35,11 +35,12 @@ from models import Ingesta, Ocurrencia, Taxon
 NOTA_REGISTROS = "Índices sobre registros, no sobre individuos."
 NOTA_LISTA = "Riqueza sobre las especies descargadas, no sobre todas las del territorio."
 NOTA_UNA_ESPECIE = "El filtro deja una sola especie; los índices de diversidad no se calculan."
-NOTA_CUADRICULA = "La cuadrícula llega en la Fase 6."
 DATOS_INSUFICIENTES = "datos insuficientes"
 UMBRAL_PENDIENTE = 0.01
 MIN_REGISTROS = 50
 MIN_ESPECIES = 3
+MIN_REGISTROS_CELDA = 20
+MIN_ESPECIES_CELDA = 3
 SEMILLA = 42
 PERMUTACIONES = 50
 UNIDADES = ("comunidad", "provincia", "municipio", "cuadricula")
@@ -52,6 +53,7 @@ _ETIQUETA = {
     "comunidad": "comunidad",
     "provincia": "provincia",
     "municipio": "municipio",
+    "cuadricula": "celda",
 }
 # GADM nivel 0 usa ISO 3166-1 alfa-3. El filtro de la ventana usa alfa-2.
 _ISO3 = {
@@ -253,16 +255,25 @@ def por_unidad(
     min_registros: int | None = None,
     min_especies: int | None = None,
 ) -> ResultadoDiversidad:
-    """Indicadores de una unidad espacial. «cuadricula» queda para la Fase 6."""
+    """Indicadores de una unidad espacial. «cuadricula» usa celdas de 10 km."""
     filtro = filtro or FiltroKpi()
     registros = _total_filtro(session, filtro)
-    if unidad == "cuadricula":
-        return ResultadoDiversidad((), registros, None, (), (NOTA_CUADRICULA,))
-    if unidad not in _COLUMNAS:
+    if unidad not in _COLUMNAS and unidad != "cuadricula":
         raise ValueError(f"Unidad desconocida: {unidad}.")
-    minimo_n = min_registros if min_registros is not None else _umbral_entero("DIVERSIDAD_MIN_REGISTROS", MIN_REGISTROS)
-    minimo_s = min_especies if min_especies is not None else _umbral_entero("DIVERSIDAD_MIN_ESPECIES", MIN_ESPECIES)
+    if unidad == "cuadricula":
+        env_n, env_s = "DIVERSIDAD_MIN_REGISTROS_CELDA", "DIVERSIDAD_MIN_ESPECIES_CELDA"
+        defecto_n, defecto_s = MIN_REGISTROS_CELDA, MIN_ESPECIES_CELDA
+    else:
+        env_n, env_s = "DIVERSIDAD_MIN_REGISTROS", "DIVERSIDAD_MIN_ESPECIES"
+        defecto_n, defecto_s = MIN_REGISTROS, MIN_ESPECIES
+    minimo_n = min_registros if min_registros is not None else _umbral_entero(env_n, defecto_n)
+    minimo_s = min_especies if min_especies is not None else _umbral_entero(env_s, defecto_s)
     filas = _leer(session, filtro, unidad)
+    if unidad == "cuadricula":
+        from espacial import max_incertidumbre_10km_m
+
+        tope = max_incertidumbre_10km_m()
+        filas = [fila for fila in filas if fila["incertidumbre"] is None or fila["incertidumbre"] <= tope]
     from repository import BiodiversidadRepository
 
     repo = BiodiversidadRepository(session)
@@ -313,6 +324,16 @@ def _total_filtro(session: Session, filtro: FiltroKpi) -> int:
     return int(session.scalar(consulta) or 0)
 
 
+def _nombre_unidad(unidad: str, fila) -> str:
+    if unidad != "cuadricula":
+        return (fila[7] or "").strip()
+    if fila[5] is None or fila[6] is None:
+        return ""
+    from espacial import celda_10km, proyectar
+
+    return celda_10km(*proyectar(float(fila[5]), float(fila[6])))
+
+
 def _leer(session: Session, filtro: FiltroKpi, unidad: str) -> list[dict]:
     especie = clave_de_especie()
     rango = func.upper(func.coalesce(Taxon.taxon_rank, ""))
@@ -326,13 +347,14 @@ def _leer(session: Session, filtro: FiltroKpi, unidad: str) -> list[dict]:
             Ocurrencia.event_date,
             Ocurrencia.decimal_latitude,
             Ocurrencia.decimal_longitude,
-            _COLUMNAS[unidad],
+            Ocurrencia.decimal_latitude if unidad == "cuadricula" else _COLUMNAS[unidad],
             Taxon.canonical_name,
             Taxon.scientific_name,
             Taxon.class_name,
             Taxon.order_name,
             Taxon.family,
             Ocurrencia.raw_json["gadm"]["level0"]["gid"].as_string(),
+            Ocurrencia.coordinate_uncertainty_m,
         )
         .select_from(Ocurrencia)
         .join(Taxon, Taxon.taxon_key == especie)
@@ -350,12 +372,13 @@ def _leer(session: Session, filtro: FiltroKpi, unidad: str) -> list[dict]:
                 "fecha": fila[4],
                 "latitud": fila[5],
                 "longitud": fila[6],
-                "unidad": (fila[7] or "").strip(),
+                "unidad": _nombre_unidad(unidad, fila),
                 "nombre": fila[8] or fila[9] or str(fila[1]),
                 "clase": fila[10],
                 "orden": fila[11],
                 "familia": fila[12],
                 "gadm0": (str(fila[13]).strip().strip('"').upper() if fila[13] else ""),
+                "incertidumbre": None if fila[14] is None else float(fila[14]),
             }
         )
     return salida

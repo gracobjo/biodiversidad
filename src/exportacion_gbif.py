@@ -58,6 +58,7 @@ def exportar_mapa_html(df: pd.DataFrame, ruta: Path, especie: str | None = None)
     if trabajo.empty:
         raise ValueError("Ninguna fila de la tabla tiene coordenadas válidas.")
 
+    completos = trabajo
     recortado = False
     if len(trabajo) > MAX_PUNTOS_MAPA:
         trabajo = trabajo.head(MAX_PUNTOS_MAPA)
@@ -121,7 +122,7 @@ def exportar_mapa_html(df: pd.DataFrame, ruta: Path, especie: str | None = None)
             )
         popup_html = (
             "<div style='font-family: Segoe UI, Arial, sans-serif; font-size: 12px;'>"
-            f"<b>{escape(str(_texto(fila, 'scientificName')))}</b><br>"
+            f"<b>{escape(_titulo_punto(fila))}</b><br>"
             f"{_linea_uicn(fila)}"
             f"País: {escape(str(_texto(fila, 'countryCode')))} | Año: {escape(str(_texto(fila, 'year')))}<br>"
             f"Región: {escape(str(_texto(fila, 'comunidad_gadm')))}<br>"
@@ -153,7 +154,8 @@ def exportar_mapa_html(df: pd.DataFrame, ruta: Path, especie: str | None = None)
 
     if hay_atipicos:
         capa_atipicos.add_to(mapa)
-    folium.LayerControl().add_to(mapa)
+    _capas_analisis(mapa, completos)
+    folium.LayerControl(collapsed=False).add_to(mapa)
     from mapa_enlaces import activar_enlaces_externos
 
     activar_enlaces_externos(mapa)
@@ -161,6 +163,178 @@ def exportar_mapa_html(df: pd.DataFrame, ruta: Path, especie: str | None = None)
     destino.parent.mkdir(parents=True, exist_ok=True)
     mapa.save(str(destino))
     return destino, len(trabajo), recortado
+
+
+def _entra_en_celda_10km(fila) -> bool:
+    """El EOO y las celdas de 10 km dejan fuera la incertidumbre por encima de 5.000 m."""
+    from espacial import max_incertidumbre_10km_m
+
+    valor = _numero_fila(fila, "coordinateUncertaintyInMeters")
+    if valor is None:
+        valor = _numero_fila(fila, "coordinate_uncertainty_m")
+    if valor is None:
+        return True
+    return valor <= max_incertidumbre_10km_m()
+
+
+def _numero_fila(fila, columna: str) -> float | None:
+    if isinstance(fila, pd.Series):
+        if columna not in fila.index:
+            return None
+        valor = fila[columna]
+    elif hasattr(fila, columna):
+        valor = getattr(fila, columna)
+    else:
+        return None
+    if valor is None:
+        return None
+    try:
+        if pd.isna(valor):
+            return None
+    except TypeError:
+        pass
+    try:
+        return float(valor)
+    except (TypeError, ValueError):
+        return None
+
+
+def _titulo_punto(fila) -> str:
+    if isinstance(fila, pd.Series):
+        cientifico = str(_texto(fila, "scientificName"))
+        comun = _texto(fila, "nombre_comun", "")
+    else:
+        cientifico = str(getattr(fila, "scientificName", "N/D") or "N/D")
+        comun = getattr(fila, "nombre_comun", "") or ""
+    if isinstance(comun, str) and comun.strip() and comun not in {"N/D", "None"}:
+        return f"{cientifico} — {comun.strip()}"
+    return cientifico
+
+
+def _capas_analisis(mapa, tabla: pd.DataFrame) -> None:
+    """Calor, envolvente y celdas de 10 km, con todas las coordenadas de la tabla."""
+    import folium
+    from folium.plugins import HeatMap
+
+    from espacial import anillo_celda, anillo_eoo, resumir_celdas
+
+    puntos = [
+        (float(fila.decimalLatitude), float(fila.decimalLongitude), _titulo_punto(fila))
+        for fila in tabla.itertuples(index=False)
+    ]
+    if not puntos:
+        return
+    calor = folium.FeatureGroup(name="Mapa de calor", show=False)
+    HeatMap([[lat, lon] for lat, lon, _nombre in puntos], radius=16, blur=12).add_to(calor)
+    calor.add_to(mapa)
+
+    precisos = [
+        (float(fila.decimalLatitude), float(fila.decimalLongitude), _titulo_punto(fila))
+        for fila in tabla.itertuples(index=False)
+        if _entra_en_celda_10km(fila)
+    ]
+    por_especie: dict[str, list[tuple[float, float]]] = {}
+    for lat, lon, nombre in precisos:
+        por_especie.setdefault(nombre, []).append((lat, lon))
+    if len(por_especie) <= 12:
+        capa_eoo = folium.FeatureGroup(name="EOO", show=True)
+        hay_eoo = False
+        for indice, (nombre, grupo) in enumerate(por_especie.items()):
+            anillo = anillo_eoo(grupo)
+            if anillo is None:
+                continue
+            folium.Polygon(
+                locations=[(lat, lon) for lon, lat in anillo],
+                color="#1d3557",
+                weight=2,
+                fill=True,
+                fill_color="#457b9d",
+                fill_opacity=0.18,
+                popup=folium.Popup(f"EOO de {escape(nombre)}", max_width=280),
+            ).add_to(capa_eoo)
+            hay_eoo = True
+            del indice
+        if hay_eoo:
+            capa_eoo.add_to(mapa)
+
+    celdas = resumir_celdas(precisos)
+    if not celdas:
+        return
+    maximo = max(celda.registros for celda in celdas)
+    capa_celdas = folium.FeatureGroup(name="Celdas de 10 km", show=True)
+    for celda in celdas:
+        _poligono_celda(capa_celdas, celda, celda.registros, maximo, "registros")
+    capa_celdas.add_to(mapa)
+    if len({nombre for _lat, _lon, nombre in precisos}) > 1:
+        maximo_especies = max(len(celda.especies) for celda in celdas)
+        capa_riqueza = folium.FeatureGroup(name="Riqueza por celda", show=False)
+        for celda in celdas:
+            _poligono_celda(capa_riqueza, celda, len(celda.especies), maximo_especies, "especies")
+        capa_riqueza.add_to(mapa)
+    _leyenda(mapa, maximo)
+
+
+def _poligono_celda(capa, celda, valor: int, maximo: int, magnitud: str) -> None:
+    import folium
+
+    from espacial import anillo_celda
+
+    anillo = anillo_celda(celda.codigo)
+    if anillo is None:
+        return
+    frecuentes = "<br>".join(f"{escape(nombre)} ({cuenta})" for nombre, cuenta in celda.frecuentes)
+    popup = (
+        "<div style='font-family:Segoe UI,Arial,sans-serif;font-size:12px'>"
+        f"<b>{escape(celda.codigo)}</b><br>"
+        f"Registros: {celda.registros}<br>"
+        f"Especies: {len(celda.especies)}<br>"
+        f"{frecuentes}</div>"
+    )
+    color = _color_celda(valor, maximo)
+    folium.Polygon(
+        locations=[(lat, lon) for lon, lat in anillo],
+        color=color,
+        weight=1,
+        fill=True,
+        fill_color=color,
+        fill_opacity=0.55,
+        popup=folium.Popup(popup, max_width=260),
+    ).add_to(capa)
+    del magnitud
+
+
+_ESCALA = ("#fff7bc", "#fec44f", "#fe9929", "#d95f0e", "#993404")
+
+
+def _color_celda(valor: int, maximo: int) -> str:
+    if maximo <= 0:
+        return _ESCALA[0]
+    indice = min(len(_ESCALA) - 1, int((valor / maximo) * (len(_ESCALA) - 1)))
+    return _ESCALA[indice]
+
+
+def _leyenda(mapa, maximo: int) -> None:
+    from branca.element import Element
+
+    pasos = []
+    for indice, color in enumerate(_ESCALA):
+        bajo = 1 if indice == 0 else int(maximo * indice / (len(_ESCALA) - 1))
+        alto = maximo if indice == len(_ESCALA) - 1 else int(maximo * (indice + 1) / (len(_ESCALA) - 1))
+        pasos.append(
+            "<div style='display:flex;align-items:center;gap:6px;margin-top:2px'>"
+            f"<span style='width:14px;height:14px;background:{color};display:inline-block'></span>"
+            f"<span>{bajo}–{alto}</span></div>"
+        )
+    mapa.get_root().html.add_child(
+        Element(
+            "<div style='position:fixed;bottom:24px;left:12px;z-index:9999;background:#fff;"
+            "padding:8px 12px;border-radius:8px;font-family:Segoe UI,Arial,sans-serif;"
+            "font-size:12px;box-shadow:0 1px 4px rgba(0,0,0,.28)'>"
+            "<div style='font-weight:600;margin-bottom:4px'>Celdas de 10 km</div>"
+            + "".join(pasos)
+            + "</div>"
+        )
+    )
 
 
 def _linea_uicn(fila: pd.Series) -> str:

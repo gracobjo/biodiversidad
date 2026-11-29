@@ -13,7 +13,6 @@ from matplotlib.pyplot import close as cerrar_figura
 from tkinter import messagebox, ttk
 
 from gui.comun import (
-    NOTA_UICN,
     ControlesIndicador,
     filtro_kpi,
     filtro_lobo_visible,
@@ -23,6 +22,7 @@ from gui.comun import (
     pintar_etiqueta_uicn,
     texto_marcas,
 )
+from gui.filtros import montar_filtros_indicador
 from kpis.grafico import figuras_indicador
 from kpis.vista import NodoIndicador, TEMAS, filas_indicador
 from repository import BiodiversidadRepository
@@ -41,127 +41,12 @@ class PestanaIndicadores:
         self._kpi_repartido = False
         self._ajuste_grafico_pendiente = None
         self._kpi_visto = False
-        self._domesticas_manual = False
+        self._exclusiones_manual = False
         self._vars_especies_kpi: dict[str, tk.BooleanVar] = {}
         self._construir()
 
     def _construir(self) -> None:
-        filtros = ttk.LabelFrame(self.marco, text="Qué medir", padding=10)
-        filtros.pack(fill="x", pady=(0, 8))
-
-        ttk.Label(filtros, text="País:").grid(row=0, column=0, padx=(0, 4), sticky="w")
-        self.var_pais_kpi = tk.StringVar(value="Todos")
-        self.cb_pais_kpi = ttk.Combobox(
-            filtros, textvariable=self.var_pais_kpi, values=("Todos", "ES + PT", "ES", "PT"), width=16
-        )
-        self.cb_pais_kpi.grid(row=0, column=1, padx=(0, 12), sticky="w")
-        self.cb_pais_kpi.bind("<Return>", lambda _e: self.calcular_indicadores())
-
-        ttk.Label(filtros, text="Desde:").grid(row=0, column=2, padx=(0, 4), sticky="w")
-        self.var_desde_kpi = tk.StringVar(value="")
-        entrada_desde = ttk.Entry(filtros, textvariable=self.var_desde_kpi, width=12)
-        entrada_desde.grid(row=0, column=3, padx=(0, 8), sticky="w")
-        entrada_desde.bind("<Return>", lambda _e: self.calcular_indicadores())
-
-        ttk.Label(filtros, text="Hasta:").grid(row=0, column=4, padx=(0, 4), sticky="w")
-        self.var_hasta_kpi = tk.StringVar(value="")
-        entrada_hasta = ttk.Entry(filtros, textvariable=self.var_hasta_kpi, width=12)
-        entrada_hasta.grid(row=0, column=5, padx=(0, 12), sticky="w")
-        entrada_hasta.bind("<Return>", lambda _e: self.calcular_indicadores())
-
-        ttk.Label(filtros, text="Comunidad:").grid(row=0, column=6, padx=(0, 4), sticky="w")
-        self.var_comunidad_kpi = tk.StringVar(value="Todas las comunidades")
-        self.cb_comunidad_kpi = ttk.Combobox(
-            filtros, textvariable=self.var_comunidad_kpi, values=("Todas las comunidades",), state="readonly", width=28
-        )
-        self.cb_comunidad_kpi.grid(row=0, column=7, padx=(0, 12), sticky="w")
-        self.cb_comunidad_kpi.bind("<<ComboboxSelected>>", self._al_cambiar_comunidad_kpi)
-
-        ttk.Button(filtros, text="Calcular", command=self.calcular_indicadores).grid(row=0, column=8, sticky="e")
-
-        ttk.Label(filtros, text="Provincia:").grid(row=1, column=0, padx=(0, 4), pady=(8, 0), sticky="w")
-        self.var_provincia_kpi = tk.StringVar(value="Todas las provincias")
-        self.cb_provincia_kpi = ttk.Combobox(
-            filtros, textvariable=self.var_provincia_kpi, values=("Todas las provincias",), state="readonly", width=28
-        )
-        self.cb_provincia_kpi.grid(row=1, column=1, columnspan=2, padx=(0, 12), pady=(8, 0), sticky="w")
-
-        ttk.Label(filtros, text="Familia:").grid(row=1, column=3, padx=(0, 4), pady=(8, 0), sticky="w")
-        self.var_familia_kpi = tk.StringVar(value="Todas las familias")
-        self.cb_familia_kpi = ttk.Combobox(
-            filtros, textvariable=self.var_familia_kpi, values=("Todas las familias",), state="readonly", width=24
-        )
-        self.cb_familia_kpi.grid(row=1, column=4, columnspan=2, padx=(0, 12), pady=(8, 0), sticky="w")
-        self.cb_familia_kpi.bind("<<ComboboxSelected>>", lambda _e: self._rellenar_especies_kpi())
-
-        self.var_lobo_kpi = tk.BooleanVar(value=False)
-        self.chk_lobo_kpi = ttk.Checkbutton(
-            filtros,
-            text="Excluir perro doméstico (dejar solo lobo)",
-            variable=self.var_lobo_kpi,
-        )
-        self.chk_lobo_kpi.grid(row=1, column=6, columnspan=3, sticky="w", pady=(8, 0))
-
-        ttk.Label(filtros, text="Especies:").grid(row=2, column=0, pady=(8, 0), sticky="nw")
-        marco_especies = ttk.Frame(filtros)
-        marco_especies.grid(row=2, column=1, columnspan=6, pady=(8, 0), sticky="ew")
-        self._canvas_especies = tk.Canvas(marco_especies, height=92, highlightthickness=0)
-        scroll_especies = ttk.Scrollbar(marco_especies, orient="vertical", command=self._canvas_especies.yview)
-        self._marco_checks_especies = ttk.Frame(self._canvas_especies)
-        self._ventana_checks_especies = self._canvas_especies.create_window(
-            (0, 0), window=self._marco_checks_especies, anchor="nw"
-        )
-        self._marco_checks_especies.bind("<Configure>", self._ajustar_scroll_especies)
-        self._canvas_especies.bind("<Configure>", self._ancho_checks_especies)
-        self._canvas_especies.configure(yscrollcommand=scroll_especies.set)
-        self._canvas_especies.pack(side="left", fill="both", expand=True)
-        scroll_especies.pack(side="left", fill="y")
-        self._canvas_especies.bind("<MouseWheel>", self._rueda_especies)
-
-        acciones = ttk.Frame(filtros)
-        acciones.grid(row=2, column=7, sticky="ne", pady=(8, 0))
-        ttk.Button(acciones, text="Quitar selección", command=self._limpiar_especies_kpi).pack(anchor="e")
-        self.lbl_marcas_kpi = ttk.Label(acciones, text="Ninguna marcada")
-        self.lbl_marcas_kpi.pack(anchor="e", pady=(6, 0))
-
-        ttk.Label(
-            filtros,
-            text="Marca las casillas de las especies a comparar. Quitar selección las deja en blanco y entran todas las de la familia. Fecha: 2018, o 2018-03-01.",
-        ).grid(row=3, column=0, columnspan=9, sticky="w", pady=(8, 0))
-        self.var_excluir_graves_kpi = tk.BooleanVar(value=False)
-        ttk.Checkbutton(
-            filtros,
-            text="Excluir problemas graves",
-            variable=self.var_excluir_graves_kpi,
-        ).grid(row=4, column=0, columnspan=3, sticky="w", pady=(8, 0))
-        self.var_excluir_duplicados_kpi = tk.BooleanVar(value=False)
-        ttk.Checkbutton(
-            filtros,
-            text="Excluir duplicados probables",
-            variable=self.var_excluir_duplicados_kpi,
-        ).grid(row=4, column=3, columnspan=4, sticky="w", pady=(8, 0))
-        self.var_solo_amenazadas_kpi = tk.BooleanVar(value=False)
-        ttk.Checkbutton(
-            filtros,
-            text="Solo amenazadas (CR, EN, VU)",
-            variable=self.var_solo_amenazadas_kpi,
-        ).grid(row=5, column=0, columnspan=3, sticky="w", pady=(8, 0))
-        ttk.Label(filtros, text=NOTA_UICN).grid(row=5, column=3, columnspan=6, sticky="w", pady=(8, 0))
-        self.var_separar_lobo_kpi = tk.BooleanVar(value=False)
-        ttk.Checkbutton(
-            filtros,
-            text="Separar lobo y perro",
-            variable=self.var_separar_lobo_kpi,
-        ).grid(row=6, column=0, columnspan=3, sticky="w", pady=(4, 0))
-        self.var_excluir_domesticas_kpi = tk.BooleanVar(value=False)
-        ttk.Checkbutton(
-            filtros,
-            text="Excluir especies domésticas",
-            variable=self.var_excluir_domesticas_kpi,
-            command=self._marcar_domesticas,
-        ).grid(row=7, column=0, columnspan=4, sticky="w", pady=(4, 0))
-
-        self.cb_pais_kpi.bind("<<ComboboxSelected>>", self._al_cambiar_pais_kpi)
+        montar_filtros_indicador(self)
 
         cuerpo = ttk.Panedwindow(self.marco, orient="horizontal")
         cuerpo.pack(fill="both", expand=True)
@@ -253,10 +138,16 @@ class PestanaIndicadores:
             solo_amenazadas=self.var_solo_amenazadas_kpi.get(),
             separar_lobo_perro=self.var_separar_lobo_kpi.get(),
             excluir_domesticas=self.var_excluir_domesticas_kpi.get(),
+            excluir_atipicas=self.var_excluir_atipicas_kpi.get(),
+            excluir_incertidumbre=self.var_excluir_incertidumbre_kpi.get(),
+            periodo_a_desde=self.var_periodo_a_desde.get(),
+            periodo_a_hasta=self.var_periodo_a_hasta.get(),
+            periodo_b_desde=self.var_periodo_b_desde.get(),
+            periodo_b_hasta=self.var_periodo_b_hasta.get(),
         )
 
-    def _marcar_domesticas(self) -> None:
-        self._domesticas_manual = True
+    def _marcar_exclusiones(self) -> None:
+        self._exclusiones_manual = True
 
     def _limpiar_especies_kpi(self) -> None:
         for variable in self._vars_especies_kpi.values():
@@ -359,6 +250,45 @@ class PestanaIndicadores:
         if not hijos or self.tree_kpi.item(hijos[0], "text") == "Elige un tema a la izquierda.":
             self.calcular_indicadores()
 
+    def exportar_cuadricula(self) -> None:
+        from tkinter import filedialog
+        import json
+        from pathlib import Path
+
+        from dataclasses import replace
+
+        from kpis.espacial import geojson_del_filtro
+
+        try:
+            filtro = filtro_kpi(self._controles())
+        except ValueError as exc:
+            messagebox.showwarning("Revisa el filtro", str(exc))
+            return
+        destino = filedialog.asksaveasfilename(
+            title="Guardar la cuadrícula",
+            defaultextension=".geojson",
+            filetypes=(("GeoJSON", "*.geojson"), ("Todos", "*.*")),
+        )
+        if not destino:
+            return
+        if not self._exclusiones_manual:
+            filtro = replace(
+                filtro,
+                excluir_domesticas=True,
+                excluir_graves=True,
+                excluir_duplicados=True,
+                excluir_atipicas=True,
+                excluir_incertidumbre=True,
+            )
+        try:
+            with self.ctx.sesion() as session:
+                datos = geojson_del_filtro(session, filtro)
+        except Exception as exc:
+            messagebox.showerror("Cuadrícula", str(exc))
+            return
+        Path(destino).write_text(json.dumps(datos, ensure_ascii=False), encoding="utf-8")
+        messagebox.showinfo("Cuadrícula guardada", f"{len(datos['features'])} celdas en\n{destino}")
+
     def calcular_indicadores(self) -> None:
         if self._kpi_ocupado:
             return
@@ -366,8 +296,13 @@ class PestanaIndicadores:
         if not seleccion:
             self.lbl_kpi.config(text="Elige un tema a la izquierda.")
             return
-        if not self._domesticas_manual:
-            self.var_excluir_domesticas_kpi.set(seleccion[0] == "diversidad")
+        if not self._exclusiones_manual:
+            espacial = seleccion[0] == "espacial"
+            self.var_excluir_domesticas_kpi.set(espacial or seleccion[0] == "diversidad")
+            self.var_excluir_graves_kpi.set(espacial)
+            self.var_excluir_duplicados_kpi.set(espacial)
+            self.var_excluir_atipicas_kpi.set(espacial)
+            self.var_excluir_incertidumbre_kpi.set(espacial)
         try:
             filtro = filtro_kpi(self._controles())
         except ValueError as exc:

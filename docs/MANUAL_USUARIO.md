@@ -511,7 +511,21 @@ python src\kpi_evidencia.py
 python src\kpi_taxonomia.py
 python src\kpi_calidad.py
 python src\kpi_publicadores.py
+python src\kpi_diversidad.py --unidad provincia --pais ES --desde 2024 --hasta 2024
+python src\kpi_espacial.py --pais ES,PT --periodo-a 2015:2019 --periodo-b 2020:2025 --especie 2435261 --geojson salidas_gbif_multiespecie\cuadricula.geojson
 ```
+
+El tema Espacial, en Indicadores y en `src/kpi_espacial.py`, calcula por especie la extensión de presencia y el área de ocupación. El EOO es el área de la envolvente convexa. El AOO cuenta las celdas de 2×2 km con algún registro y multiplica por 4. Las dos áreas se miden en la proyección de áreas iguales ETRS89-LAEA Europa (EPSG:3035), que cubre la península, Baleares y Canarias. Si hay un punto fuera de ese ámbito, por ejemplo en Azores, todo el conjunto se proyecta en una Lambert de áreas iguales centrada en el centroide, para no mezclar dos sistemas. La cuadrícula de 10 km usa el código de la Agencia Europea de Medio Ambiente, `10kmE{índice}N{índice}`.
+
+Entran las especies aceptadas (`species_key`, o `taxon_key` si no viene). Al abrir el tema salen marcadas cinco casillas, y cada una dice cuántos registros quita, sin contar dos veces el mismo: especies domésticas (en el lobo, el perro por el epíteto `familiaris`), problemas graves, duplicados probables, coordenadas atípicas e incertidumbre de la coordenada. El AOO usa `ESPACIAL_MAX_INCERTIDUMBRE_M` (2.000 m). El EOO, las celdas de 10 km, el mapa de celdas, el GeoJSON y la cuadrícula de Diversidad usan `ESPACIAL_MAX_INCERTIDUMBRE_10KM_M` (5.000 m): la envolvente es mucho mayor que esa incertidumbre. La tabla escribe el umbral de cada medida. Una incertidumbre vacía se queda. Entre los que salen por incertidumbre, los que traen `informationWithheld` (en el lince, «to protect threatened taxon») se cuentan aparte: «N con coordenadas generalizadas por ser especie sensible». El resto es incertidumbre alta sin más. Las coordenadas generalizadas de iNaturalist andan por los 28 km y salen de las dos medidas. La envolvente es muy sensible a un punto suelto: por eso las coordenadas atípicas salen fuera salvo que se desmarque la casilla.
+
+Al lado de cada especie aparece la referencia del criterio B de la UICN: por debajo de 100, 5.000 y 20.000 km² de EOO, o de 10, 500 y 2.000 km² de AOO, la fila se acerca a CR, EN o VU. La nota fija es «Aproximación con datos de presencia, no una evaluación oficial»: no es una ficha de la UICN. Si el filtro junta la península con Canarias, Baleares, Azores o Madeira, avisa de que el EOO incluye mar. Periodo A y Periodo B, con un año en cada caja, comparan EOO, AOO y celdas de 10 km y escriben la variación en porcentaje. Si la especie tiene una descarga cortada en alguno de los dos, la fila dice que el área no es fiable. El gráfico pone el EOO y el AOO de los dos periodos en dos paneles.
+
+En Diversidad, la unidad cuadrícula agrupa por esas celdas de 10 km. Una celda necesita al menos 20 registros y 3 especies (`DIVERSIDAD_MIN_REGISTROS_CELDA` y `DIVERSIDAD_MIN_ESPECIES_CELDA`); por debajo dice «datos insuficientes».
+
+El mapa de Consultar sigue abriendo los puntos agrupados, con el nombre común y la categoría UICN en el popup, y la capa naranja de coordenadas atípicas. En el control de capas se encienden y apagan también el mapa de calor, el polígono del EOO, las celdas de 10 km coloreadas por número de registros y, cuando hay más de una especie, la riqueza por celda. El popup de la celda enseña el código, los registros, las especies y las tres más frecuentes. La leyenda de color queda fija en el mapa. Los puntos agrupados se cortan en 2.500; el calor, el EOO y las celdas usan todas las coordenadas de la tabla.
+
+Exportar cuadrícula, en Indicadores, y `--geojson` en la consola guardan esas celdas en GeoJSON, en coordenadas geográficas (EPSG:4326), con el código, los registros y las especies. En QGIS se abre con Capa → Añadir capa → Añadir capa vectorial, encima de un mapa base.
 
 Sin cambios, cada script mide toda la base. País, año o intervalo se acotan con `FiltroKpi` dentro del script. La sección 4.9 del documento de MySQL describe cada consulta.
 

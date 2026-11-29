@@ -243,6 +243,12 @@ class ControlesIndicador:
     solo_amenazadas: bool = False
     separar_lobo_perro: bool = False
     excluir_domesticas: bool = False
+    excluir_atipicas: bool = False
+    excluir_incertidumbre: bool = False
+    periodo_a_desde: str = ""
+    periodo_a_hasta: str = ""
+    periodo_b_desde: str = ""
+    periodo_b_hasta: str = ""
 
 
 def _vacio(texto: str, todos: str) -> str | None:
@@ -277,7 +283,22 @@ def filtro_kpi(controles: ControlesIndicador) -> FiltroKpi:
         solo_amenazadas=controles.solo_amenazadas,
         separar_lobo_perro=controles.separar_lobo_perro,
         excluir_domesticas=controles.excluir_domesticas,
+        excluir_atipicas=controles.excluir_atipicas,
+        excluir_incertidumbre=controles.excluir_incertidumbre,
+        periodo_a_desde=_anio_periodo(controles.periodo_a_desde, "Periodo A, desde"),
+        periodo_a_hasta=_anio_periodo(controles.periodo_a_hasta, "Periodo A, hasta"),
+        periodo_b_desde=_anio_periodo(controles.periodo_b_desde, "Periodo B, desde"),
+        periodo_b_hasta=_anio_periodo(controles.periodo_b_hasta, "Periodo B, hasta"),
     )
+
+
+def _anio_periodo(texto: str, etiqueta: str) -> int | None:
+    texto = (texto or "").strip()
+    if not texto:
+        return None
+    if not texto.isdigit() or len(texto) != 4:
+        raise ValueError(f"{etiqueta} tiene que ser un año, por ejemplo 2015.")
+    return int(texto)
 
 
 def filtro_de_consulta(controles: ControlesConsulta) -> FiltroKpi:
@@ -427,7 +448,6 @@ def texto_ficha(occ: Any) -> str:
         lineas.append("Problemas: " + "; ".join(problemas))
     return "\n".join(linea for linea in lineas if linea)
 
-
 def fila_exportacion(occ: Any) -> dict[str, Any]:
     return {
         "occurrence_key": occ.occurrence_key,
@@ -440,6 +460,7 @@ def fila_exportacion(occ: Any) -> dict[str, Any]:
         "vitality": occ.vitality,
         "decimalLatitude": occ.decimal_latitude,
         "decimalLongitude": occ.decimal_longitude,
+        "coordinateUncertaintyInMeters": getattr(occ, "coordinate_uncertainty_m", None),
         "url_imagen": occ.url_primera_imagen,
         "gbif_url": occ.gbif_url or f"https://www.gbif.org/occurrence/{occ.occurrence_key}",
         "dataset": occ.dataset.title if occ.dataset else None,

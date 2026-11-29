@@ -27,6 +27,7 @@ from kpis.taxonomia import (
     taxones_sin_ocurrencias,
 )
 from kpis.diversidad import NOTA_REGISTROS, por_unidad, texto_chao
+from kpis.espacial import por_especie
 from kpis.territorio import por_comunidad, por_municipio, por_provincia
 from kpis.volumen import Conteo, por_anio, por_mes, por_pais, por_pais_y_anio
 
@@ -40,6 +41,7 @@ TEMAS: tuple[tuple[str, str], ...] = (
     ("issues", "Problemas de calidad"),
     ("publicadores", "Quién publica"),
     ("diversidad", "Diversidad"),
+    ("espacial", "Espacial"),
 )
 
 _MESES = (
@@ -101,6 +103,7 @@ def filas_indicador(tema: str, session: Session, filtro: FiltroKpi | None = None
         "issues": _issues,
         "publicadores": _publicadores,
         "diversidad": _diversidad,
+        "espacial": _espacial,
     }
     if tema not in constructores:
         raise ValueError(f"No existe el indicador «{tema}».")
@@ -487,6 +490,106 @@ def _diversidad(session: Session, filtro: FiltroKpi) -> tuple[list[NodoIndicador
         )
     )
     return nodos, _estado(resultado.registros)
+
+
+def _espacial(session: Session, filtro: FiltroKpi) -> tuple[list[NodoIndicador], str]:
+    resultado = por_especie(session, filtro)
+    nodos = [NodoIndicador(aviso) for aviso in resultado.avisos]
+    if not resultado.especies:
+        nodos.append(NodoIndicador("Sin especies aceptadas en el filtro"))
+    for especie in resultado.especies:
+        primera = especie.medidas[0]
+        detalle = " · ".join(
+            parte
+            for parte in (
+                f"EOO {_km(primera.eoo_km2)}",
+                f"AOO {_km(primera.aoo_km2)}",
+                f"{primera.celdas_10km} celdas",
+                f"B {primera.referencia}" if primera.referencia else "",
+                "" if primera.fiable else "no fiable",
+            )
+            if parte
+        )
+        hijos = []
+        for medida in especie.medidas:
+            hijos.append(
+                NodoIndicador(
+                    medida.etiqueta,
+                    detalle=" · ".join(
+                        parte
+                        for parte in (
+                            f"EOO {_km(medida.eoo_km2)}{_umbral(medida.umbral_10km_m)}",
+                            f"AOO {_km(medida.aoo_km2)}{_umbral(medida.umbral_aoo_m)}",
+                            f"{medida.celdas_10km} celdas de 10 km{_umbral(medida.umbral_10km_m)}",
+                            f"usados EOO {medida.usados}",
+                            f"usados AOO {medida.usados_aoo}",
+                            f"excluidos {medida.exclusiones.total}",
+                        )
+                    ),
+                    registros=_n(medida.usados),
+                    hijos=_motivos(medida),
+                )
+            )
+        if especie.variacion_eoo is not None or especie.variacion_aoo is not None:
+            hijos.append(
+                NodoIndicador(
+                    "Variación",
+                    detalle=(
+                        f"EOO {_pct(especie.variacion_eoo)} · "
+                        f"AOO {_pct(especie.variacion_aoo)} · "
+                        f"celdas {_pct(especie.variacion_celdas)}"
+                    ),
+                )
+            )
+        for aviso in dict.fromkeys(aviso for medida in especie.medidas for aviso in medida.avisos):
+            hijos.append(NodoIndicador(aviso))
+        nodos.append(
+            NodoIndicador(especie.nombre, detalle=detalle, registros=_n(primera.usados), hijos=tuple(hijos))
+        )
+    return nodos, _estado(resultado.registros)
+
+
+def _motivos(medida) -> tuple[NodoIndicador, ...]:
+    exclusiones = medida.exclusiones
+    return (
+        NodoIndicador("Domésticas", registros=_n(exclusiones.domesticas)),
+        NodoIndicador("Problemas graves", registros=_n(exclusiones.graves)),
+        NodoIndicador("Duplicados", registros=_n(exclusiones.duplicados)),
+        NodoIndicador("Coordenadas atípicas", registros=_n(exclusiones.atipicas)),
+        NodoIndicador(
+            f"{exclusiones.generalizadas + exclusiones.generalizadas_aoo} con coordenadas generalizadas por ser especie sensible",
+            registros=_n(exclusiones.generalizadas + exclusiones.generalizadas_aoo),
+        ),
+        NodoIndicador("Incertidumbre alta", registros=_n(exclusiones.alta)),
+        *(
+            (
+                NodoIndicador(
+                    "Incertidumbre alta solo en el AOO",
+                    registros=_n(exclusiones.alta_aoo),
+                ),
+            )
+            if exclusiones.alta_aoo
+            else ()
+        ),
+    )
+
+
+def _umbral(metros: float | None) -> str:
+    if metros is None:
+        return ""
+    return f" (umbral {metros:,.0f} m)"
+
+
+def _km(valor: float | None) -> str:
+    if valor is None:
+        return "—"
+    return f"{valor:,.1f} km²"
+
+
+def _pct(valor: float | None) -> str:
+    if valor is None:
+        return "—"
+    return f"{valor:+.1f} %"
 
 
 def _num(valor: float | None) -> str:

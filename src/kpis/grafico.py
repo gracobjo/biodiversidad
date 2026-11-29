@@ -9,6 +9,7 @@ from kpis.calidad import bandas_incertidumbre, fotos_y_habitat
 from kpis.cobertura import cobertura_campos
 from kpis.evidencia import por_evidencia, por_fase_vital, por_sexo, por_vitalidad
 from kpis.diversidad import por_unidad
+from kpis.espacial import por_especie
 from kpis.filtros import FiltroKpi
 from kpis.issues import por_codigo, por_dataset as problemas_por_dataset, por_gravedad
 from kpis.publicadores import por_dataset, por_organizacion, top_registradores
@@ -50,6 +51,7 @@ def figuras_indicador(
         "issues": _issues,
         "publicadores": _publicadores,
         "diversidad": _diversidad,
+        "espacial": _espacial,
     }
     if tema not in constructores:
         raise ValueError(f"No existe el indicador «{tema}».")
@@ -320,6 +322,49 @@ def _publicadores(session: Session, filtro: FiltroKpi) -> list[tuple[str, Figure
         (titulo, _barras(titulo, [nombre for nombre, _ in filas], [total for _, total in filas], "Registros", horizontal=True))
         for titulo, filas in bloques
     ]
+
+
+def _espacial(session: Session, filtro: FiltroKpi) -> list[tuple[str, Figure]]:
+    resultado = por_especie(session, filtro)
+    especies = list(resultado.especies)[:8]
+    if not especies:
+        return [("EOO y AOO", _vacia(_figura(), "EOO y AOO"))]
+    etiquetas = [especie.nombre for especie in especies]
+    if len(especies[0].medidas) < 2:
+        return [
+            ("EOO", _barras("EOO", etiquetas, [_km(especie.medidas[0].eoo_km2) for especie in especies], "km²", horizontal=True, mostrar_ceros=True)),
+            ("AOO", _barras("AOO", etiquetas, [_km(especie.medidas[0].aoo_km2) for especie in especies], "km²", horizontal=True, mostrar_ceros=True)),
+        ]
+    return [("EOO y AOO", _barras_periodos(especies))]
+
+
+def _km(valor: float | None) -> float:
+    return 0.0 if valor is None else float(valor)
+
+
+def _barras_periodos(especies) -> Figure:
+    """EOO y AOO de los dos periodos. Cada magnitud va en su eje: el AOO no se aplasta."""
+    figura = _figura(max(4.2, 0.42 * len(especies) + 1.6))
+    antes = especies[0].medidas[0].etiqueta
+    despues = especies[0].medidas[1].etiqueta
+    nombres = [especie.nombre for especie in especies]
+    posiciones = list(range(len(especies)))
+    pares = (
+        ("EOO", [especie.medidas[0].eoo_km2 for especie in especies], [especie.medidas[1].eoo_km2 for especie in especies]),
+        ("AOO", [especie.medidas[0].aoo_km2 for especie in especies], [especie.medidas[1].aoo_km2 for especie in especies]),
+    )
+    for indice, (titulo, primero, segundo) in enumerate(pares):
+        eje = figura.add_subplot(1, 2, indice + 1)
+        eje.barh([pos + 0.18 for pos in posiciones], [_km(valor) for valor in primero], height=0.34, color=_COLORES[0], label=antes)
+        eje.barh([pos - 0.18 for pos in posiciones], [_km(valor) for valor in segundo], height=0.34, color=_COLORES[1], label=despues)
+        eje.set_yticks(list(posiciones))
+        eje.set_yticklabels(nombres if indice == 0 else [])
+        eje.invert_yaxis()
+        eje.set_title(titulo)
+        eje.set_xlabel("km²")
+        eje.grid(axis="x", linestyle=":", alpha=0.6)
+        eje.legend(frameon=False, fontsize=8)
+    return figura
 
 
 def _diversidad(session: Session, filtro: FiltroKpi) -> list[tuple[str, Figure]]:

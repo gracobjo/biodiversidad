@@ -948,6 +948,22 @@ class BiodiversidadRepository:
             if fila.iucn_categoria
         }
 
+    def nombres_comunes_de_ocurrencias(self, claves: Sequence[int]) -> dict[int, str]:
+        """Nombre común en español de la especie de cada ocurrencia."""
+        if not claves:
+            return {}
+        especie = func.coalesce(Ocurrencia.species_key, Ocurrencia.taxon_key)
+        stmt = (
+            select(Ocurrencia.occurrence_key, Taxon.nombre_comun_es)
+            .outerjoin(Taxon, Taxon.taxon_key == especie)
+            .where(Ocurrencia.occurrence_key.in_(list(claves)))
+        )
+        return {
+            fila.occurrence_key: fila.nombre_comun_es
+            for fila in self.session.execute(stmt)
+            if fila.nombre_comun_es
+        }
+
     def listar_provincias(self, paises: Sequence[str] | None = None, comunidad: str | None = None) -> list[str]:
         condiciones: list[Any] = [
             Ocurrencia.provincia_gadm.is_not(None),
