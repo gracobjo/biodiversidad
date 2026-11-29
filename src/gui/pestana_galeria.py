@@ -232,49 +232,75 @@ class PestanaGaleria:
             state="normal" if inicio + TAMANO_PAGINA < len(self._fotos) else "disabled"
         )
         self.btn_cancelar.configure(state="normal")
+        self._marcos_foto: list[ttk.Frame] = []
+        self._hechas = 0
+        self._total_lote = len(lote)
+        for i, item in enumerate(lote):
+            fila, col = divmod(i, COLUMNAS)
+            marco = ttk.Frame(self.marco_fotos, padding=4)
+            marco.grid(row=fila, column=col, sticky="nsew")
+            ttk.Label(marco, text="…").pack()
+            occ = item["occ"]
+            ttk.Label(marco, text=(occ.scientific_name or "")[:28], wraplength=160).pack()
+            self._marcos_foto.append(marco)
         self.tarea.iniciar(self._worker_miniaturas, lote)
 
     def _worker_miniaturas(self, lote: list[dict[str, Any]]) -> None:
         import time
+        from concurrent.futures import ThreadPoolExecutor, as_completed
 
         t0 = time.perf_counter()
-        cargadas: list[tuple[dict[str, Any], Path | None]] = []
-        for i, item in enumerate(lote):
+
+        def una(indice: int, item: dict[str, Any]) -> tuple[int, dict[str, Any], Path | None]:
             if self.tarea.cancelada():
-                break
+                return indice, item, None
             occ: Ocurrencia = item["occ"]
             media = item["media"]
             ruta = None
             try:
+                # Thumbor GBIF: /v1/image/cache/{ancho}x/occurrence/{id}/media/{md5}
                 ruta = cargar_miniatura(int(occ.occurrence_key), media["identifier"])
             except Exception:
                 ruta = None
-            cargadas.append((item, ruta))
-            self.tarea.publicar_progreso(i + 1, len(lote), f"Miniatura {i + 1}/{len(lote)}", self._progreso)
+            return indice, item, ruta
+
+        with ThreadPoolExecutor(max_workers=6) as pool:
+            futuros = [pool.submit(una, i, item) for i, item in enumerate(lote)]
+            for futuro in as_completed(futuros):
+                if self.tarea.cancelada():
+                    break
+                indice, item, ruta = futuro.result()
+                self._hechas += 1
+                hechas = self._hechas
+                total = self._total_lote
+                self.ctx.en_principal(lambda i=indice, it=item, r=ruta: self._pintar_una(i, it, r))
+                self.tarea.publicar_progreso(hechas, total, f"Miniatura {hechas}/{total}", self._progreso)
         segundos = round(time.perf_counter() - t0, 2)
-        self.ctx.en_principal(lambda: self._pintar(cargadas, segundos))
+        self.ctx.en_principal(lambda: self._fin_carga(segundos))
 
     def _progreso(self, valor: int, maximo: int, texto: str) -> None:
         self.lbl_estado.configure(text=texto)
 
-    def _pintar(self, cargadas: list[tuple[dict[str, Any], Path | None]], segundos: float) -> None:
+    def _pintar_una(self, indice: int, item: dict[str, Any], ruta: Path | None) -> None:
+        if indice < 0 or indice >= len(self._marcos_foto):
+            return
+        marco = self._marcos_foto[indice]
+        for hijo in marco.winfo_children():
+            hijo.destroy()
+        if ruta and ruta.exists():
+            try:
+                img = tk.PhotoImage(file=str(ruta))
+                self._fotos_tk.append(img)
+                ttk.Button(marco, image=img, command=lambda it=item: self._detalle(it)).pack()
+            except tk.TclError:
+                ttk.Label(marco, text="(sin preview)").pack()
+        else:
+            ttk.Label(marco, text="(error)").pack()
+        occ = item["occ"]
+        ttk.Label(marco, text=(occ.scientific_name or "")[:28], wraplength=160).pack()
+
+    def _fin_carga(self, segundos: float) -> None:
         self.btn_cancelar.configure(state="disabled")
-        for i, (item, ruta) in enumerate(cargadas):
-            fila, col = divmod(i, COLUMNAS)
-            marco = ttk.Frame(self.marco_fotos, padding=4)
-            marco.grid(row=fila, column=col, sticky="nsew")
-            if ruta and ruta.exists():
-                try:
-                    img = tk.PhotoImage(file=str(ruta))
-                    self._fotos_tk.append(img)
-                    btn = ttk.Button(marco, image=img, command=lambda it=item: self._detalle(it))
-                    btn.pack()
-                except tk.TclError:
-                    ttk.Label(marco, text="(sin preview)").pack()
-            else:
-                ttk.Label(marco, text="(error)").pack()
-            occ = item["occ"]
-            ttk.Label(marco, text=(occ.scientific_name or "")[:28], wraplength=160).pack()
         self.lbl_estado.configure(
             text=f"{len(self._fotos)} fotos. Página {self._pagina + 1}. Carga {segundos}s."
         )
