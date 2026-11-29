@@ -632,7 +632,7 @@ class BiodiversidadRepository:
             for d in lista_datasets
             if d.get("key")
         ]
-        self._upsert(Dataset, filas, ("title", "license", "doi", "raw_json"))
+        self._upsert(Dataset, filas, ("organization_key", "title", "license", "doi", "raw_json"))
 
     def upsert_ocurrencias(self, registros_crudos: list[dict[str, Any]], tamano_lote: int = 250) -> int:
         if not registros_crudos:

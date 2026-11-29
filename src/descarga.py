@@ -508,26 +508,88 @@ def _catalogos(
     registros: list[dict[str, Any]],
     cancelado: Callable[[], bool],
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
-    orgs: list[dict[str, Any]] = []
-    org_keys = {r["publishingOrgKey"] for r in registros if r.get("publishingOrgKey")}
-    for clave in org_keys:
-        if cancelado():
-            return orgs, []
-        respuesta = sesion.get(f"{GBIF_API}/organization/{clave}", timeout=20)
-        if respuesta.ok:
-            orgs.append(respuesta.json())
+    """Pide al Registry los datasets citados y las organizaciones publicadoras.
+
+    El DWCA a menudo trae datasetKey pero no publishingOrgKey: la org se toma
+    de publishingOrganizationKey del dataset.
+    """
     datasets: list[dict[str, Any]] = []
+    org_keys = {r["publishingOrgKey"] for r in registros if r.get("publishingOrgKey")}
     for clave in {r["datasetKey"] for r in registros if r.get("datasetKey")}:
         if cancelado():
-            return orgs, datasets
+            return [], datasets
         respuesta = sesion.get(f"{GBIF_API}/dataset/{clave}", timeout=20)
         if not respuesta.ok:
             continue
         ficha = respuesta.json()
-        if ficha.get("publishingOrganizationKey") not in org_keys:
-            ficha["publishingOrganizationKey"] = None
+        pub = ficha.get("publishingOrganizationKey")
+        if pub:
+            org_keys.add(pub)
         datasets.append(ficha)
+    orgs: list[dict[str, Any]] = []
+    for clave in org_keys:
+        if cancelado():
+            return orgs, datasets
+        respuesta = sesion.get(f"{GBIF_API}/organization/{clave}", timeout=20)
+        if respuesta.ok:
+            orgs.append(respuesta.json())
     return orgs, datasets
+
+
+def aplicar_org_desde_datasets(registros: list[dict[str, Any]], datasets: list[dict[str, Any]]) -> None:
+    """Si falta publishingOrgKey, usa publishingOrganizationKey del dataset del Registry."""
+    por_clave = {
+        d.get("key"): d.get("publishingOrganizationKey")
+        for d in datasets
+        if d.get("key") and d.get("publishingOrganizationKey")
+    }
+    for registro in registros:
+        if registro.get("publishingOrgKey"):
+            continue
+        org = por_clave.get(registro.get("datasetKey"))
+        if org:
+            registro["publishingOrgKey"] = org
+
+
+def completar_publishing_org(
+    repo: Any,
+    registros: list[dict[str, Any]],
+    *,
+    sesion_http: requests.Session | None = None,
+    cancelado: Callable[[], bool] | None = None,
+) -> None:
+    """Rellena publishingOrgKey desde datasets.organization_key o el Registry."""
+    from models import Dataset
+
+    cancelado = cancelado or (lambda: False)
+    faltan_dataset: set[str] = set()
+    for registro in registros:
+        if registro.get("publishingOrgKey"):
+            continue
+        dataset_key = registro.get("datasetKey")
+        if not dataset_key:
+            continue
+        dataset = repo.session.get(Dataset, dataset_key)
+        if dataset and dataset.organization_key:
+            registro["publishingOrgKey"] = dataset.organization_key
+        else:
+            faltan_dataset.add(str(dataset_key))
+    if not faltan_dataset or sesion_http is None:
+        return
+    stub = [{"datasetKey": clave} for clave in faltan_dataset]
+    orgs, datasets = _catalogos(sesion_http, stub, cancelado)
+    if orgs:
+        repo.upsert_organizaciones(orgs)
+    if datasets:
+        repo.upsert_datasets(datasets)
+    aplicar_org_desde_datasets(registros, datasets)
+    # Segunda pasada por si el upsert dejó organization_key en la tabla
+    for registro in registros:
+        if registro.get("publishingOrgKey") or not registro.get("datasetKey"):
+            continue
+        dataset = repo.session.get(Dataset, registro["datasetKey"])
+        if dataset and dataset.organization_key:
+            registro["publishingOrgKey"] = dataset.organization_key
 
 
 def ambito_cubre(filtros_ingesta: dict[str, Any] | None, filtro) -> bool:

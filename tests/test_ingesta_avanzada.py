@@ -97,7 +97,109 @@ def test_leer_simple_csv_y_dwca_rellenan_species_key_issues_y_gadm(sesion: Sessi
     assert occ.raw_json["media"][0]["license"].endswith("/by-nc/4.0/")
 
 
+def test_dwca_nuevo_toma_publishing_org_del_dataset(sesion: Session):
+    """Un registro DWCA sin publishingOrgKey hereda la org del dataset ya cargado."""
+    from descarga import completar_publishing_org
+    from models import Dataset, Organizacion
+    from repository import BiodiversidadRepository
+
+    org_key = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"
+    ds_key = "ffffffff-1111-2222-3333-444444444444"
+    sesion.add(
+        Taxon(
+            taxon_key=2435261,
+            scientific_name="Lynx pardinus",
+            canonical_name="Lynx pardinus",
+            taxon_rank="SPECIES",
+            taxonomic_status="ACCEPTED",
+        )
+    )
+    sesion.add(Organizacion(organization_key=org_key, title="Org prueba"))
+    sesion.add(Dataset(dataset_key=ds_key, organization_key=org_key, title="Dataset prueba"))
+    sesion.flush()
+
+    registro = {
+        "key": 900099,
+        "taxonKey": 2435261,
+        "speciesKey": 2435261,
+        "scientificName": "Lynx pardinus",
+        "countryCode": "ES",
+        "datasetKey": ds_key,
+        "publishingOrgKey": None,
+        "decimalLatitude": 38.0,
+        "decimalLongitude": -5.0,
+        "year": 2022,
+        "media": [],
+    }
+    assert not registro["publishingOrgKey"]
+    repo = BiodiversidadRepository(sesion)
+    completar_publishing_org(repo, [registro])
+    assert registro["publishingOrgKey"] == org_key
+    repo.upsert_ocurrencias([registro])
+    sesion.flush()
+    occ = sesion.get(Ocurrencia, 900099)
+    assert occ is not None
+    assert occ.organization_key == org_key
+    assert occ.raw_json["publishingOrgKey"] == org_key
+
+
+@responses.activate
+def test_dwca_pide_dataset_al_registry_si_no_esta_en_tabla(sesion: Session):
+    """Si el dataset no está en BD, se pide al Registry y se rellena la org."""
+    from descarga import completar_publishing_org
+    from models import Organizacion
+    from repository import BiodiversidadRepository
+
+    org_key = "bbbbbbbb-cccc-dddd-eeee-ffffffffffff"
+    ds_key = "cccccccc-dddd-eeee-ffff-000000000000"
+    sesion.add(
+        Taxon(
+            taxon_key=2435261,
+            scientific_name="Lynx pardinus",
+            canonical_name="Lynx pardinus",
+            taxon_rank="SPECIES",
+            taxonomic_status="ACCEPTED",
+        )
+    )
+    sesion.flush()
+    responses.add(
+        responses.GET,
+        f"{GBIF_API}/dataset/{ds_key}",
+        json={"key": ds_key, "title": "Nuevo", "publishingOrganizationKey": org_key, "type": "OCCURRENCE"},
+        status=200,
+    )
+    responses.add(
+        responses.GET,
+        f"{GBIF_API}/organization/{org_key}",
+        json={"key": org_key, "title": "Org Registry", "country": "ES"},
+        status=200,
+    )
+    registro = {
+        "key": 900100,
+        "taxonKey": 2435261,
+        "speciesKey": 2435261,
+        "scientificName": "Lynx pardinus",
+        "countryCode": "ES",
+        "datasetKey": ds_key,
+        "publishingOrgKey": None,
+        "decimalLatitude": 39.0,
+        "decimalLongitude": -4.0,
+        "year": 2023,
+        "media": [],
+    }
+    repo = BiodiversidadRepository(sesion)
+    completar_publishing_org(repo, [registro], sesion_http=requests.Session())
+    assert registro["publishingOrgKey"] == org_key
+    repo.upsert_ocurrencias([registro])
+    sesion.flush()
+    occ = sesion.get(Ocurrencia, 900100)
+    assert occ is not None
+    assert occ.organization_key == org_key
+    assert sesion.get(Organizacion, org_key) is not None
+
+
 def test_upsert_dwca_no_borra_campos_con_valor(sesion: Session):
+
     """Al reimportar, un campo relleno no cae ante uno vacío del DWCA."""
     from repository import BiodiversidadRepository
 

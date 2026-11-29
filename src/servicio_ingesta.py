@@ -25,7 +25,9 @@ from descarga import (
     _especies_distintas,
     _filtros,
     _unicos,
+    aplicar_org_desde_datasets,
     aviso_de_cuota,
+    completar_publishing_org,
     contar_en_gbif,
     descarga_max,
     listar_gadm_nivel1,
@@ -1167,6 +1169,7 @@ def ejecutar_ingesta(
             _actualizar_trozos(sesion_bd, ingesta_id, estimacion.trozos, "en_curso")
             continue
         orgs, datasets = _catalogos(cliente.sesion, unicos, cancelado)
+        aplicar_org_desde_datasets(unicos, datasets)
         if cancelado():
             trozo.estado = "pendiente"
             cancelada = True
@@ -1181,6 +1184,7 @@ def ejecutar_ingesta(
             repo.upsert_taxon(taxon)
             repo.upsert_organizaciones(orgs)
             repo.upsert_datasets(datasets)
+            completar_publishing_org(repo, unicos, sesion_http=cliente.sesion, cancelado=cancelado)
             repo.upsert_ocurrencias(unicos)
         trozo.estado = "ok"
         todos.extend(unicos)
@@ -1366,11 +1370,13 @@ def _ingesta_download_api(
     claves = [int(r["key"]) for r in unicos if r.get("key")]
     ya = claves_existentes(sesion_bd, claves)
     orgs, datasets = _catalogos(cliente.sesion, unicos, cancelado)
+    aplicar_org_desde_datasets(unicos, datasets)
     with sesion_bd() as session:
         repo = BiodiversidadRepository(session)
         repo.upsert_taxon(taxon)
         repo.upsert_organizaciones(orgs)
         repo.upsert_datasets(datasets)
+        completar_publishing_org(repo, unicos, sesion_http=cliente.sesion, cancelado=cancelado)
         guardados = repo.upsert_ocurrencias(unicos)
         fila = session.get(Ingesta, ingesta_id)
         if fila:
