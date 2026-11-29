@@ -167,6 +167,13 @@ def montar_filtros_indicador(pestana: Any) -> None:
         variable=pestana.var_solo_peninsula_kpi,
         command=pestana._marcar_exclusiones,
     ).grid(row=9, column=0, columnspan=4, sticky="w", pady=(4, 0))
+    pestana.var_excluir_retirados_kpi = tk.BooleanVar(value=True)
+    ttk.Checkbutton(
+        filtros,
+        text="Excluir retirados de GBIF",
+        variable=pestana.var_excluir_retirados_kpi,
+        command=pestana._marcar_exclusiones,
+    ).grid(row=9, column=4, columnspan=4, sticky="w", pady=(4, 0))
 
     ttk.Label(filtros, text="Periodo A:").grid(row=10, column=0, pady=(8, 0), sticky="w")
     pestana.var_periodo_a_desde = tk.StringVar(value="")

@@ -246,6 +246,7 @@ class ControlesIndicador:
     excluir_atipicas: bool = False
     excluir_incertidumbre: bool = False
     solo_peninsula: bool = True
+    excluir_retirados: bool = True
     periodo_a_desde: str = ""
     periodo_a_hasta: str = ""
     periodo_b_desde: str = ""
@@ -287,6 +288,7 @@ def filtro_kpi(controles: ControlesIndicador) -> FiltroKpi:
         excluir_atipicas=controles.excluir_atipicas,
         excluir_incertidumbre=controles.excluir_incertidumbre,
         solo_peninsula=controles.solo_peninsula,
+        excluir_retirados=controles.excluir_retirados,
         periodo_a_desde=_anio_periodo(controles.periodo_a_desde, "Periodo A, desde"),
         periodo_a_hasta=_anio_periodo(controles.periodo_a_hasta, "Periodo A, hasta"),
         periodo_b_desde=_anio_periodo(controles.periodo_b_desde, "Periodo B, desde"),
