@@ -9,6 +9,7 @@ from kpis.calidad import bandas_incertidumbre, fotos_y_habitat
 from kpis.cobertura import cobertura_campos
 from kpis.evidencia import por_evidencia, por_fase_vital, por_sexo, por_vitalidad
 from kpis.filtros import FiltroKpi
+from kpis.issues import por_codigo, por_dataset as problemas_por_dataset, por_gravedad
 from kpis.publicadores import por_dataset, por_organizacion, top_registradores
 from kpis.taxonomia import comparar_especies, lobo_y_perro, por_taxon
 from kpis.territorio import por_comunidad, por_municipio, por_provincia
@@ -45,6 +46,7 @@ def figuras_indicador(
         "evidencia": _evidencia,
         "taxonomia": _taxonomia,
         "calidad": _calidad,
+        "issues": _issues,
         "publicadores": _publicadores,
     }
     if tema not in constructores:
@@ -253,6 +255,43 @@ def _calidad(session: Session, filtro: FiltroKpi) -> list[tuple[str, Figure]]:
                 [banda.banda for banda in incertidumbre.bandas],
                 [banda.porcentaje for banda in incertidumbre.bandas],
                 "% de registros",
+                horizontal=True,
+            ),
+        ),
+    ]
+
+
+def _issues(session: Session, filtro: FiltroKpi) -> list[tuple[str, Figure]]:
+    codigos = por_codigo(session, filtro)
+    gravedades = por_gravedad(session, filtro)
+    datasets = problemas_por_dataset(session, filtro)
+    return [
+        (
+            "Por código",
+            _barras(
+                "Registros por código",
+                [fila.texto for fila in codigos],
+                [float(fila.total) for fila in codigos],
+                "Registros",
+                horizontal=True,
+            ),
+        ),
+        (
+            "Por gravedad",
+            _barras(
+                "Registros por gravedad",
+                [fila.gravedad for fila in gravedades],
+                [float(fila.total) for fila in gravedades],
+                "Registros",
+            ),
+        ),
+        (
+            "Por dataset",
+            _barras(
+                "Datasets con más problemas",
+                [fila.titulo for fila in datasets[:8]],
+                [float(fila.registros) for fila in datasets[:8]],
+                "Registros",
                 horizontal=True,
             ),
         ),

@@ -125,6 +125,18 @@ class PestanaIndicadores:
             filtros,
             text="Marca las casillas de las especies a comparar. Quitar selección las deja en blanco y entran todas las de la familia. Fecha: 2018, o 2018-03-01.",
         ).grid(row=3, column=0, columnspan=9, sticky="w", pady=(8, 0))
+        self.var_excluir_graves_kpi = tk.BooleanVar(value=False)
+        ttk.Checkbutton(
+            filtros,
+            text="Excluir problemas graves",
+            variable=self.var_excluir_graves_kpi,
+        ).grid(row=4, column=0, columnspan=3, sticky="w", pady=(8, 0))
+        self.var_excluir_duplicados_kpi = tk.BooleanVar(value=False)
+        ttk.Checkbutton(
+            filtros,
+            text="Excluir duplicados probables",
+            variable=self.var_excluir_duplicados_kpi,
+        ).grid(row=4, column=3, columnspan=4, sticky="w", pady=(8, 0))
 
         self.cb_pais_kpi.bind("<<ComboboxSelected>>", self._al_cambiar_pais_kpi)
 
@@ -213,6 +225,8 @@ class PestanaIndicadores:
             especies=tuple(self._especies_marcadas()),
             solo_lobo=self.var_lobo_kpi.get(),
             mapa_taxones=self.ctx.estado.mapa_taxones,
+            excluir_graves=self.var_excluir_graves_kpi.get(),
+            excluir_duplicados=self.var_excluir_duplicados_kpi.get(),
         )
 
     def _limpiar_especies_kpi(self) -> None:

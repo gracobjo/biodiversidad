@@ -93,6 +93,7 @@ CREATE TABLE IF NOT EXISTS ocurrencias (
     institution_code VARCHAR(100),
     license VARCHAR(255),
     gbif_url VARCHAR(255),
+    issues TEXT,
     
     -- Registro íntegro en JSON
     raw_json JSON,

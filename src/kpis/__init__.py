@@ -25,6 +25,7 @@ Temas:
 - evidencia: tipo de registro, vitalidad, sexo, fase vital, individuos
 - taxonomia: lobo y perro, fichas y registros sin taxón
 - calidad: fotografía, hábitat e incertidumbre de la coordenada
+- issues: códigos de GBIF, gravedad y datasets con más problemas
 - publicadores: datasets, organizaciones y quien registra
 """
 

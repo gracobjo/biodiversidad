@@ -17,6 +17,7 @@ from gui.comun import (
     especie_exportacion,
     especie_permite_filtro_lobo,
     filas_visibles,
+    filtro_de_consulta,
     destino_en_uso,
     paises_seleccionados,
     parametros_consulta,
@@ -120,6 +121,18 @@ class PestanaConsultar:
             filtros,
             text="País: FR o ES, PT. Fecha: 2018, o 2018-03-01. El mismo valor en Desde y Hasta acota ese año o ese día. Hasta vacío llega hasta hoy.",
         ).grid(row=2, column=4, columnspan=5, sticky="w", pady=(8, 0))
+        self.var_excluir_graves = tk.BooleanVar(value=False)
+        ttk.Checkbutton(
+            filtros,
+            text="Excluir problemas graves",
+            variable=self.var_excluir_graves,
+        ).grid(row=3, column=0, columnspan=4, sticky="w", pady=(8, 0))
+        self.var_excluir_duplicados = tk.BooleanVar(value=False)
+        ttk.Checkbutton(
+            filtros,
+            text="Excluir duplicados probables",
+            variable=self.var_excluir_duplicados,
+        ).grid(row=3, column=4, columnspan=5, sticky="w", pady=(8, 0))
 
         panel = ttk.Panedwindow(self.marco, orient="horizontal")
         panel.pack(fill="both", expand=True)
@@ -201,6 +214,8 @@ class PestanaConsultar:
             limite=self.var_limite.get(),
             solo_lobo=self.var_solo_lobo.get(),
             mapa_taxones=self.ctx.estado.mapa_taxones,
+            excluir_graves=self.var_excluir_graves.get(),
+            excluir_duplicados=self.var_excluir_duplicados.get(),
         )
 
     def _actualizar_filtro_lobo(self) -> None:
@@ -268,6 +283,8 @@ class PestanaConsultar:
                     fecha_hasta=parametros["fecha_hasta"],
                     comunidad=parametros["comunidad"],
                     taxon_key=parametros["taxon_key"],
+                    excluir_graves=parametros["excluir_graves"],
+                    excluir_duplicados=parametros["excluir_duplicados"],
                 )
                 self._ocurrencias = list(
                     repo.buscar_ocurrencias(
@@ -280,6 +297,8 @@ class PestanaConsultar:
                         comunidad=parametros["comunidad"],
                         taxon_key=parametros["taxon_key"],
                         limite=parametros["limite"],
+                        excluir_graves=parametros["excluir_graves"],
+                        excluir_duplicados=parametros["excluir_duplicados"],
                     )
                 )
             self._pintar_filas()
@@ -396,6 +415,12 @@ class PestanaConsultar:
             return
         destino = CARPETA_SALIDAS / "mapa_consulta_gbif.html"
         try:
+            with self.ctx.sesion() as session:
+                from kpis.atipicos import claves_atipicas
+
+                claves = claves_atipicas(session, filtro_de_consulta(self._controles()))
+            tabla = tabla.copy()
+            tabla["atipico"] = tabla["occurrence_key"].isin(claves)
             ruta, puntos, recortado = exportar_mapa_html(
                 tabla, destino, especie=especie_exportacion(self.var_especie_filtro.get())
             )
