@@ -149,15 +149,20 @@ class PestanaGaleria:
         elif opciones:
             self.var_pais.set(opciones[0])
 
-    def actualizar_comunidades(self, repo_existente: BiodiversidadRepository | None = None) -> None:
-        from descarga import listar_gadm_nivel1
-
-        if repo_existente is not None:
-            pares = listar_gadm_nivel1(repo_existente.session)
-        else:
-            with self.ctx.sesion() as session:
-                pares = listar_gadm_nivel1(session)
-        self.cb_comunidad["values"] = ["Todas las comunidades", *[n for _g, n in pares]]
+    def actualizar_comunidades(
+        self,
+        repo_existente: BiodiversidadRepository | None = None,
+        comunidades: list[str] | None = None,
+    ) -> None:
+        if comunidades is None:
+            if repo_existente is not None:
+                comunidades = repo_existente.listar_comunidades(paises=None)
+            else:
+                with self.ctx.sesion() as session:
+                    comunidades = BiodiversidadRepository(session).listar_comunidades(paises=None)
+        self.cb_comunidad["values"] = ["Todas las comunidades", *comunidades]
+        if self.var_comunidad.get() not in self.cb_comunidad["values"]:
+            self.var_comunidad.set("Todas las comunidades")
 
     def aplicar_especies(self) -> None:
         nombres = ["Todas las especies", *sorted(self.ctx.estado.mapa_taxones)]

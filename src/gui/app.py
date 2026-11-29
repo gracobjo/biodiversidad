@@ -141,57 +141,92 @@ class BiodiversidadApp(tk.Tk):
         messagebox.showwarning("Migraciones pendientes", aviso, parent=self)
 
     def _arranque(self) -> None:
-        self.refrescar_resumen_bd()
-        if self.ctx.estado.bd_ok:
-            self.consultar.ejecutar_consulta()
+        self.refrescar_resumen_bd(luego_consultar=True)
 
     def _tras_descarga(self) -> None:
-        self.refrescar_resumen_bd()
-        self.consultar.ejecutar_consulta()
+        self.refrescar_resumen_bd(luego_consultar=True)
 
-    def refrescar_resumen_bd(self) -> None:
-        try:
-            with self.ctx.sesion() as session:
-                repo = BiodiversidadRepository(session)
-                conteos = repo.resumen_conteo_tablas()
-                fichas = repo.listar_fichas_especie()
-                self.ctx.estado.paises_en_bd = set(repo.listar_paises())
-                opciones_pais = ["Todos", "ES + PT", *sorted(self.ctx.estado.paises_en_bd)]
-                self.consultar.poner_paises(opciones_pais)
-                self.indicadores.poner_paises(opciones_pais)
-                self.galeria.poner_paises(opciones_pais)
-                self.consultar.actualizar_comunidades(repo)
-                self.indicadores.actualizar_territorio(repo)
-                self.galeria.actualizar_comunidades(repo)
-            mapa: dict[str, int] = {}
-            iucn: dict[str, str | None] = {}
-            por_clave: dict[int, tuple[str, str | None, str | None]] = {}
-            kpi: list[tuple[int, str, str | None]] = []
-            for clave, nombre, comun, categoria, familia in fichas:
-                etiqueta = etiqueta_especie(nombre, comun)
-                mapa[etiqueta] = clave
-                iucn[etiqueta] = categoria
-                por_clave[clave] = (nombre, comun, categoria)
-                kpi.append((clave, etiqueta, familia))
-            self.ctx.estado.mapa_taxones = mapa
-            self.ctx.estado.iucn_por_etiqueta = iucn
-            self.ctx.estado.fichas_por_clave = por_clave
-            self.ctx.estado.taxones_kpi = kpi
-            self.consultar.aplicar_especies()
-            self.indicadores.aplicar_catalogo()
-            self.galeria.aplicar_especies()
-            self.ctx.estado.bd_ok = True
-            url = get_engine().url.render_as_string(hide_password=True)
-            self.lbl_estado_bd.config(
-                text=etiqueta_conectada(url, conteos["ocurrencias"], conteos["datasets"])
-            )
-        except Exception:
-            self.ctx.estado.bd_ok = False
-            url = get_engine().url.render_as_string(hide_password=True)
-            self.lbl_estado_bd.config(text=etiqueta_sin_conexion(url))
+    def refrescar_resumen_bd(self, luego_consultar: bool = False) -> None:
+        """Lee la base fuera del hilo de la ventana para no congelarla."""
+
+        def trabajo() -> None:
+            try:
+                with self.ctx.sesion() as session:
+                    repo = BiodiversidadRepository(session)
+                    conteos = repo.resumen_conteo_tablas()
+                    fichas = repo.listar_fichas_especie()
+                    paises = set(repo.listar_paises())
+                    comunidades_es_pt = repo.listar_comunidades(paises=["ES", "PT"])
+                    comunidades_todas = repo.listar_comunidades(paises=None)
+                    provincias = repo.listar_provincias(paises=None, comunidad=None)
+                self.ctx.en_principal(
+                    lambda: self._aplicar_resumen(
+                        conteos,
+                        fichas,
+                        paises,
+                        comunidades_es_pt,
+                        comunidades_todas,
+                        provincias,
+                        luego_consultar,
+                    )
+                )
+            except Exception:
+                self.ctx.en_principal(self._marcar_sin_conexion)
+
+        threading.Thread(target=trabajo, daemon=True).start()
+
+    def _marcar_sin_conexion(self) -> None:
+        self.ctx.estado.bd_ok = False
+        url = get_engine().url.render_as_string(hide_password=True)
+        self.lbl_estado_bd.config(text=etiqueta_sin_conexion(url))
+
+    def _aplicar_resumen(
+        self,
+        conteos: dict[str, int],
+        fichas: list[tuple[int, str, str | None, str | None, str | None]],
+        paises: set[str],
+        comunidades_es_pt: list[str],
+        comunidades_todas: list[str],
+        provincias: list[str],
+        luego_consultar: bool,
+    ) -> None:
+        self.ctx.estado.paises_en_bd = paises
+        opciones_pais = ["Todos", "ES + PT", *sorted(paises)]
+        self.consultar.poner_paises(opciones_pais)
+        self.indicadores.poner_paises(opciones_pais)
+        self.galeria.poner_paises(opciones_pais)
+        self.consultar.actualizar_comunidades(comunidades=comunidades_es_pt)
+        self.indicadores.aplicar_territorio(comunidades_todas, provincias)
+        self.galeria.actualizar_comunidades(comunidades=comunidades_todas)
+        mapa: dict[str, int] = {}
+        iucn: dict[str, str | None] = {}
+        por_clave: dict[int, tuple[str, str | None, str | None]] = {}
+        kpi: list[tuple[int, str, str | None]] = []
+        for clave, nombre, comun, categoria, familia in fichas:
+            etiqueta = etiqueta_especie(nombre, comun)
+            mapa[etiqueta] = clave
+            iucn[etiqueta] = categoria
+            por_clave[clave] = (nombre, comun, categoria)
+            kpi.append((clave, etiqueta, familia))
+        self.ctx.estado.mapa_taxones = mapa
+        self.ctx.estado.iucn_por_etiqueta = iucn
+        self.ctx.estado.fichas_por_clave = por_clave
+        self.ctx.estado.taxones_kpi = kpi
+        self.consultar.aplicar_especies()
+        self.indicadores.aplicar_catalogo()
+        self.galeria.aplicar_especies()
+        self.ctx.estado.bd_ok = True
+        url = get_engine().url.render_as_string(hide_password=True)
+        self.lbl_estado_bd.config(
+            text=etiqueta_conectada(url, conteos["ocurrencias"], conteos["datasets"])
+        )
+        self.descarga.cargar_gadm_async()
+        if luego_consultar:
+            self.consultar.ejecutar_consulta()
 
 
 def lanzar_gui() -> None:
     app = BiodiversidadApp()
-    app.avisar_migraciones()
+    # Tras el bucle: si va antes, un aviso modal deja la ventana sin eventos.
+    app.after(0, app.avisar_migraciones)
     app.mainloop()

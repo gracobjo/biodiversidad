@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import threading
 from typing import Any
 
 import tkinter as tk
@@ -335,9 +336,22 @@ class PestanaDescarga:
             f"{periodo}, máximo {maximo:,} en total."
         )
         self._poner_progreso(0, 1, "Resolviendo el nombre en GBIF...")
-        self._cargar_gadm()
         self.tarea.iniciar(self._worker_descarga, especie, paises, filtro_fecha, maximo, self.var_gadm.get().strip())
         self.btn_cancelar.configure(state="normal")
+
+    def cargar_gadm_async(self) -> None:
+        """Rellena el combo GADM fuera del hilo de la ventana."""
+
+        def trabajo() -> None:
+            try:
+                with self.ctx.sesion() as session:
+                    pares = listar_gadm_nivel1(session)
+            except Exception:
+                pares = []
+            valores = [f"{nombre} ({gid})" for gid, nombre in pares]
+            self.ctx.en_principal(lambda: self.cb_gadm.configure(values=valores))
+
+        threading.Thread(target=trabajo, daemon=True).start()
 
     def _cargar_gadm(self) -> None:
         try:

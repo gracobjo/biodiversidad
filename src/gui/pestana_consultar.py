@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import threading
 import webbrowser
 from pathlib import Path
 from typing import Any
@@ -268,16 +269,21 @@ class PestanaConsultar:
     def poner_paises(self, opciones: list[str]) -> None:
         self.cb_pais["values"] = opciones
 
-    def actualizar_comunidades(self, repo_existente: BiodiversidadRepository | None = None) -> None:
+    def actualizar_comunidades(
+        self,
+        repo_existente: BiodiversidadRepository | None = None,
+        comunidades: list[str] | None = None,
+    ) -> None:
         try:
             paises = paises_seleccionados(self.var_pais.get())
         except ValueError:
             return
-        if repo_existente is not None:
-            comunidades = repo_existente.listar_comunidades(paises=paises)
-        else:
-            with self.ctx.sesion() as session:
-                comunidades = BiodiversidadRepository(session).listar_comunidades(paises=paises)
+        if comunidades is None:
+            if repo_existente is not None:
+                comunidades = repo_existente.listar_comunidades(paises=paises)
+            else:
+                with self.ctx.sesion() as session:
+                    comunidades = BiodiversidadRepository(session).listar_comunidades(paises=paises)
         opciones = ["Todas las comunidades", *comunidades]
         self.cb_comunidad["values"] = opciones
         if self.var_comunidad.get() not in opciones:
@@ -300,26 +306,16 @@ class PestanaConsultar:
             self.ctx.publicar("pedir_refresco")
             if not self.ctx.estado.bd_ok:
                 return
+        if getattr(self, "_consulta_en_curso", False):
+            return
+        self._consulta_en_curso = True
         self.ctx.ventana.configure(cursor="watch")
-        self.ctx.ventana.update_idletasks()
-        try:
-            with self.ctx.sesion() as session:
-                repo = BiodiversidadRepository(session)
-                self._total_filtro = repo.contar_ocurrencias(
-                    paises=parametros["paises"],
-                    solo_lobo_silvestre=parametros["solo_lobo_silvestre"],
-                    anio_min=parametros["anio_min"],
-                    anio_max=parametros["anio_max"],
-                    fecha_desde=parametros["fecha_desde"],
-                    fecha_hasta=parametros["fecha_hasta"],
-                    comunidad=parametros["comunidad"],
-                    taxon_key=parametros["taxon_key"],
-                    excluir_graves=parametros["excluir_graves"],
-                    excluir_duplicados=parametros["excluir_duplicados"],
-                    solo_amenazadas=parametros["solo_amenazadas"],
-                )
-                self._ocurrencias = list(
-                    repo.buscar_ocurrencias(
+
+        def trabajo() -> None:
+            try:
+                with self.ctx.sesion() as session:
+                    repo = BiodiversidadRepository(session)
+                    total = repo.contar_ocurrencias(
                         paises=parametros["paises"],
                         solo_lobo_silvestre=parametros["solo_lobo_silvestre"],
                         anio_min=parametros["anio_min"],
@@ -328,17 +324,47 @@ class PestanaConsultar:
                         fecha_hasta=parametros["fecha_hasta"],
                         comunidad=parametros["comunidad"],
                         taxon_key=parametros["taxon_key"],
-                        limite=parametros["limite"],
                         excluir_graves=parametros["excluir_graves"],
                         excluir_duplicados=parametros["excluir_duplicados"],
                         solo_amenazadas=parametros["solo_amenazadas"],
+                        excluir_domesticas=parametros["excluir_domesticas"],
+                        excluir_retirados=parametros["excluir_retirados"],
                     )
-                )
-            self._pintar_filas()
-        except Exception as exc:
-            messagebox.showerror("No se pudo consultar", str(exc))
-        finally:
-            self.ctx.ventana.configure(cursor="")
+                    filas = list(
+                        repo.buscar_ocurrencias(
+                            paises=parametros["paises"],
+                            solo_lobo_silvestre=parametros["solo_lobo_silvestre"],
+                            anio_min=parametros["anio_min"],
+                            anio_max=parametros["anio_max"],
+                            fecha_desde=parametros["fecha_desde"],
+                            fecha_hasta=parametros["fecha_hasta"],
+                            comunidad=parametros["comunidad"],
+                            taxon_key=parametros["taxon_key"],
+                            limite=parametros["limite"],
+                            excluir_graves=parametros["excluir_graves"],
+                            excluir_duplicados=parametros["excluir_duplicados"],
+                            solo_amenazadas=parametros["solo_amenazadas"],
+                            excluir_domesticas=parametros["excluir_domesticas"],
+                            excluir_retirados=parametros["excluir_retirados"],
+                        )
+                    )
+                self.ctx.en_principal(lambda: self._aplicar_consulta(total, filas))
+            except Exception as exc:
+                self.ctx.en_principal(lambda: self._fallo_consulta(exc))
+
+        threading.Thread(target=trabajo, daemon=True).start()
+
+    def _aplicar_consulta(self, total: int, filas: list[Ocurrencia]) -> None:
+        self._total_filtro = total
+        self._ocurrencias = filas
+        self._pintar_filas()
+        self._consulta_en_curso = False
+        self.ctx.ventana.configure(cursor="")
+
+    def _fallo_consulta(self, exc: Exception) -> None:
+        self._consulta_en_curso = False
+        self.ctx.ventana.configure(cursor="")
+        messagebox.showerror("No se pudo consultar", str(exc))
 
     def _filas(self) -> list[Ocurrencia]:
         return filas_visibles(self._ocurrencias, self.var_texto.get(), self._orden_col, self._orden_desc)

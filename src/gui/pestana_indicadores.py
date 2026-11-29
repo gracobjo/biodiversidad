@@ -217,14 +217,18 @@ class PestanaIndicadores:
         except ValueError:
             paises = None
         comunidades = repo.listar_comunidades(paises=paises)
-        opciones_comunidad = ["Todas las comunidades", *comunidades]
-        self.cb_comunidad_kpi["values"] = opciones_comunidad
-        if self.var_comunidad_kpi.get() not in opciones_comunidad:
-            self.var_comunidad_kpi.set("Todas las comunidades")
         comunidad = self.var_comunidad_kpi.get()
         if comunidad == "Todas las comunidades":
             comunidad = None
         provincias = repo.listar_provincias(paises=paises, comunidad=comunidad)
+        self.aplicar_territorio(comunidades, provincias)
+
+    def aplicar_territorio(self, comunidades: list[str], provincias: list[str]) -> None:
+        """Rellena los combos sin volver a consultar la base."""
+        opciones_comunidad = ["Todas las comunidades", *comunidades]
+        self.cb_comunidad_kpi["values"] = opciones_comunidad
+        if self.var_comunidad_kpi.get() not in opciones_comunidad:
+            self.var_comunidad_kpi.set("Todas las comunidades")
         opciones_provincia = ["Todas las provincias", *provincias]
         self.cb_provincia_kpi["values"] = opciones_provincia
         if self.var_provincia_kpi.get() not in opciones_provincia:

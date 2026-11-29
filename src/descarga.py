@@ -225,15 +225,30 @@ def resolver_gadm(
 
 
 def listar_gadm_nivel1(session) -> list[tuple[str, str]]:
-    """Códigos de GADM nivel 1 ya guardados en las ocurrencias."""
-    from sqlalchemy import select
+    """Códigos de GADM nivel 1 ya guardados en las ocurrencias.
+
+    Solo lee ``raw_json`` de una fila por comunidad (antes: una consulta
+    completa por nombre, o un EXTRACT sobre toda la tabla).
+    """
+    from sqlalchemy import func, select
 
     from models import Ocurrencia
 
-    nombres = [nombre for nombre in session.scalars(select(Ocurrencia.comunidad_gadm).distinct()) if nombre]
+    representates = (
+        select(func.min(Ocurrencia.occurrence_key).label("occurrence_key"))
+        .where(Ocurrencia.comunidad_gadm.is_not(None), Ocurrencia.comunidad_gadm != "")
+        .group_by(Ocurrencia.comunidad_gadm)
+        .subquery()
+    )
+    stmt = (
+        select(Ocurrencia.comunidad_gadm, Ocurrencia.raw_json)
+        .join(representates, Ocurrencia.occurrence_key == representates.c.occurrence_key)
+        .order_by(Ocurrencia.comunidad_gadm)
+    )
     pares: list[tuple[str, str]] = []
-    for nombre in sorted(nombres):
-        crudo = session.scalar(select(Ocurrencia.raw_json).where(Ocurrencia.comunidad_gadm == nombre).limit(1))
+    for nombre, crudo in session.execute(stmt).all():
+        if not nombre:
+            continue
         if isinstance(crudo, str):
             import json
 
