@@ -48,6 +48,9 @@ biodiversidad/
 ├── .env                               # Credenciales locales (DB_URL o DB_HOST, DB_PORT, DB_USER, DB_PASSWORD, DB_NAME)
 ├── pyproject.toml / uv.lock           # Gestión reproducible de dependencias con uv
 ├── app_tkinter.py                     # Ventana MySQL (ORM): Traer datos de GBIF, Consultar e Indicadores
+├── app_web.py                         # Cuadro de mando Streamlit (solo lectura): uv run streamlit run app_web.py
+├── pages/                             # Páginas Streamlit: Resumen, Consultar, Mapa, Indicadores, Galería, Informe
+├── src/web/                           # Filtros, caché y sesión del cuadro de mando
 ├── interfaz_gbif.py                   # Ventana de escritorio (API, SQLite, MySQL y exportación CSV/JSON/HTML)
 ├── prueba_orm.py                      # Validación de integración del mapeo ORM y relaciones
 ├── notebooks/                         # Cuadernos Jupyter (Guía en docs/CUADERNOS.md)
@@ -236,25 +239,50 @@ Las siguientes métricas proceden de `notebooks/exploracion_01_canis_lupus_espan
 
 ## 🌐 Evolución hacia un entorno web
 
-Esta fase **no está en el código**. No hay `src/api.py`, ni `app_web.py`, ni FastAPI, ni Celery, ni un frontend. Lo que sigue es un camino posible, no una pieza del repositorio.
+El acceso a datos y la lógica analítica viven en `src/` (`database.py`, `models.py`, `repository.py`, `src/kpis/`, `src/informes/`). La **Fase 10** añade un cuadro de mando Streamlit de **solo lectura** que reutiliza ese núcleo sin duplicarlo.
 
-El acceso a datos y la lógica analítica ya viven en `src/` (`database.py`, `models.py`, `repository.py` y `src/kpis/`). Una interfaz web podría reutilizar ese núcleo sin reescribir el modelo ni las consultas ORM.
+### Cuadro de mando Streamlit (Fase 10)
 
-### A. Backend API REST + frontend, si se construye
-* **API:** una dependencia de sesión envolvería `get_session()` en cada petición. Esquemas de salida podrían serializar las entidades ORM, incluidas propiedades como `url_primera_imagen`.
-* **Tareas largas:** la descarga de GBIF, que hoy corre en un hilo de `src/gui/hilos.py`, pasaría a una tarea en segundo plano del servidor.
-* **Frontend:** tablas paginadas y un mapa en el navegador sustituirían el `ttk.Treeview` y el HTML de Folium.
+```bash
+uv sync
+uv run streamlit run app_web.py
+```
 
-### B. Cuadro de mando en Python, si se construye
-Una aplicación Streamlit o Dash importaría `BiodiversidadRepository` y `src/kpis/` y trasladaría los filtros de `src/gui/comun.py` a controles de esa librería. Ese programa tampoco existe.
+* **Entrada:** `app_web.py` y páginas en `pages/` (Resumen, Consultar, Mapa, Indicadores, Galería, Informe).
+* **Filtros:** los mismos criterios que Indicadores (especie/familia, países, comunidad, provincia, fechas, graves, duplicados, amenazadas, domésticas, retirados). Se guardan en `st.query_params` para compartir un enlace a una vista.
+* **Núcleo:** `BiodiversidadRepository` (con `offset` en `buscar_ocurrencias`), `kpis/vista.py` y `kpis/grafico.py`, `exportacion_gbif.construir_mapa_folium` + `streamlit-folium`, `galeria_imagenes` e `informes.generar`.
+* **Rendimiento:** `st.cache_resource` para el engine y `st.cache_data` con TTL para catálogo y consultas.
+* **Ingesta:** no. Traer datos sigue en `app_tkinter.py` y en `herramientas.descargar` / `herramientas.ingestar`.
 
-| Capa del sistema | Lo que hay ahora | Lo que una web tendría que añadir |
+#### Local (MySQL o SQLite)
+
+Copia `.env.example` a `.env` y apunta `DB_URL` (o `DB_HOST`…`DB_NAME`) a la misma base que usa la GUI. No hay credenciales en el código.
+
+#### Publicar con SQLite de solo lectura (p. ej. Streamlit Community Cloud)
+
+Community Cloud no ofrece MySQL. Prepara un SQLite ya poblado (p. ej. `datos/gbif_biodiversidad.sqlite`), súbelo al repo o como artefacto del despliegue, y define en los secretos / variables del Cloud:
+
+```env
+DB_URL=sqlite:///datos/gbif_biodiversidad.sqlite?mode=ro
+```
+
+(`mode=ro` abre el archivo en solo lectura.) No subas `.env` con contraseñas de MySQL.
+
+### Camino posible: API REST + frontend
+
+Todavía **no** hay `src/api.py`, FastAPI ni Celery. Si se construye:
+
+* **API:** una dependencia de sesión envolvería `get_session()`; la paginación ya admite `offset`.
+* **Tareas largas:** la descarga de GBIF pasaría de `gui/hilos.py` a un worker del servidor.
+* **Frontend:** podría consumir JSON; el mapa Folium y el cuadro Streamlit ya cubren exploración en el navegador.
+
+| Capa | Ahora | Web |
 | :--- | :--- | :--- |
-| **Base de datos** | MySQL 8 local o SQLite | El mismo esquema. `docs/schema_gbif.sql` no cambiaría por el hecho de servir HTTP. |
-| **ORM y repositorio** | `src/models.py`, `src/repository.py`, `src/kpis/` | Reutilizables. La paginación web pediría `offset` en `buscar_ocurrencias`. |
-| **Tareas en segundo plano** | `threading.Thread` y una lista que vacía el hilo principal | Un mecanismo del servidor, todavía no escrito. |
-| **Visualización** | `ttk.Treeview`, un gráfico matplotlib por tema y Folium en HTML | Por decidir. No hay API JSON ni mapa Leaflet en el repositorio. |
-| **Credenciales** | `.env` local, fuera de git | Seguirían fuera del código. No hay autenticación de usuarios. |
+| **Base de datos** | MySQL 8 o SQLite | El mismo esquema; en Cloud, SQLite en solo lectura |
+| **ORM / KPI / informes** | `repository`, `kpis/`, `informes/` | Reutilizados por Streamlit |
+| **Ingesta** | GUI + CLI | Fuera del cuadro de mando |
+| **Visualización** | Tkinter + Folium HTML | Streamlit + `streamlit-folium` + matplotlib |
+| **Credenciales** | `.env` fuera de git | Secretos del Cloud / `.env` local; nunca en el código |
 
 ---
 

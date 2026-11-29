@@ -496,7 +496,10 @@ Dos ventanas de escritorio, desde la raíz del proyecto:
 ```powershell
 python app_tkinter.py
 python interfaz_gbif.py
+uv run streamlit run app_web.py
 ```
+
+**Cuadro de mando web (Streamlit).** Solo lectura: Resumen, Consultar (tabla con `offset` y CSV), Mapa (`streamlit-folium` con las capas de Folium), Indicadores, Galería e Informe. Los filtros de la barra lateral coinciden con Indicadores y se guardan en la URL. No lanza ingestas. En local usa el mismo `.env` que la GUI. Para publicarlo (p. ej. Streamlit Community Cloud) apunta `DB_URL` a un SQLite ya poblado en solo lectura (`sqlite:///datos/gbif_biodiversidad.sqlite?mode=ro`); no subas credenciales de MySQL.
 
 `app_tkinter.py` es la ventana de MySQL. El código de esa ventana está en `src/gui/` (una clase por pestaña); `src/gui_tk.py` solo la arranca. Al abrirla ya hay una consulta. En Consultar el país es un código ISO (`FR`), varios (`ES, PT`) o Todos, y el tiempo es un año, un intervalo de años o un intervalo de fechas (`2018-03-01`). Hasta vacío llega hasta hoy. La pestaña muestra la ficha del registro, el mapa y el CSV de lo que está en pantalla. La ficha traduce los problemas que GBIF trae en `issues` y dice si son graves, avisos o informativos. Las pestañas van en este orden: Traer datos de GBIF, Consultar, Indicadores y Galería.
 
