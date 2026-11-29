@@ -7,11 +7,18 @@ from typing import Any
 
 import requests
 import tkinter as tk
-from requests.adapters import HTTPAdapter
 from tkinter import messagebox, ttk
-from urllib3.util.retry import Retry
 
-from gui.comun import anadir_codigo_pais, destino_en_uso, filtro_gbif, maximo_por_pais, paises_ingesta
+from gbif_cliente import ClienteGbif
+from gui.comun import (
+    COLORES_UICN,
+    anadir_codigo_pais,
+    destino_en_uso,
+    etiqueta_especie,
+    filtro_gbif,
+    maximo_por_pais,
+    paises_ingesta,
+)
 from gui.hilos import TareaEnSegundoPlano
 from ingesta_gbif_sqlite import listar_especies_con_coordenadas
 from paises_gbif import buscar_paises
@@ -28,6 +35,7 @@ class PestanaDescarga:
         self.marco = padre
         self.tarea = TareaEnSegundoPlano(ctx)
         self.tarea_catalogo = TareaEnSegundoPlano(ctx)
+        self._cientifico_de_fila: dict[str, str] = {}
         self._construir()
         self.ctx.volcar_log = self._volcar_log
 
@@ -123,12 +131,18 @@ class PestanaDescarga:
         for col, texto, ancho in (
             ("clase", "Clase", 140),
             ("familia", "Familia", 160),
-            ("especie", "Especie", 220),
+            ("especie", "Especie", 280),
             ("registros", "Con coordenadas", 120),
         ):
             self.tree_especies.heading(col, text=texto)
             self.tree_especies.column(col, width=ancho, anchor="w")
         self.tree_especies.column("registros", anchor="e")
+        for codigo, (fondo, texto) in COLORES_UICN.items():
+            self.tree_especies.tag_configure(codigo, background=fondo, foreground=texto)
+        ttk.Label(
+            marco_especies,
+            text="Si la especie ya está guardada, el color es la categoría global de la UICN, no la del Catálogo Español.",
+        ).pack(side="bottom", anchor="w", pady=(4, 0))
         scroll_esp = ttk.Scrollbar(marco_especies, orient="vertical", command=self.tree_especies.yview)
         self.tree_especies.configure(yscrollcommand=scroll_esp.set)
         self.tree_especies.pack(side="left", fill="both", expand=True)
@@ -190,7 +204,7 @@ class PestanaDescarga:
         seleccion = self.tree_especies.selection()
         if not seleccion or seleccion[0] == "vacio":
             return
-        nombre = self.tree_especies.set(seleccion[0], "especie")
+        nombre = self._cientifico_de_fila.get(seleccion[0]) or self.tree_especies.set(seleccion[0], "especie")
         if nombre:
             self.var_especie_ing.set(nombre)
 
@@ -233,15 +247,24 @@ class PestanaDescarga:
             self.tree_especies.insert("", "end", iid="vacio", values=("", "", "GBIF no ha devuelto especies.", ""))
             self.lbl_progreso.configure(text="Sin especies para esos países y ese periodo.")
             return
+        self._cientifico_de_fila = {}
         for indice, especie in enumerate(especies):
+            cientifico = especie.get("nombre_cientifico") or ""
+            clave = especie.get("taxon_key")
+            ficha = self.ctx.estado.fichas_por_clave.get(int(clave)) if clave else None
+            visible = etiqueta_especie(cientifico, ficha[1]) if ficha else cientifico
+            categoria = ficha[2] if ficha else None
+            iid = f"esp-{indice}"
+            self._cientifico_de_fila[iid] = cientifico
             self.tree_especies.insert(
                 "",
                 "end",
-                iid=f"esp-{indice}",
+                iid=iid,
+                tags=(categoria,) if categoria in COLORES_UICN else (),
                 values=(
                     especie.get("clase") or "",
                     especie.get("familia") or "",
-                    especie.get("nombre_cientifico") or "",
+                    visible,
                     f"{int(especie.get('ocurrencias_con_coordenadas') or 0):,}",
                 ),
             )
@@ -268,6 +291,12 @@ class PestanaDescarga:
             return
         if not especie:
             messagebox.showwarning("Falta la especie", "Escribe un nombre científico o pulsa una fila del listado.")
+            return
+        if self.ctx.estado.migraciones_pendientes:
+            messagebox.showwarning(
+                "Migraciones pendientes",
+                "La ventana no guardará hasta ejecutar uv run python -m herramientas.migrar.",
+            )
             return
         self.btn_descargar.configure(state="disabled")
         self.btn_especies.configure(state="disabled")
@@ -299,15 +328,11 @@ class PestanaDescarga:
         max_por_pais: int | None,
     ) -> None:
         try:
-            sesion_http = requests.Session()
-            sesion_http.headers.update({"User-Agent": "BiodiversidadGBIF-Tk/1.0"})
-            retry = Retry(total=4, backoff_factor=0.6, status_forcelist=[429, 500, 502, 503, 504])
-            sesion_http.mount("https://", HTTPAdapter(max_retries=retry))
+            cliente = ClienteGbif()
+            sesion_http = cliente.sesion
 
             self.ctx.log(f"Resolviendo «{especie}» en GBIF...")
-            r_sp = sesion_http.get(f"{GBIF_API}/species/match", params={"name": especie}, timeout=20)
-            r_sp.raise_for_status()
-            taxon_data = r_sp.json()
+            taxon_data = cliente.match_especie(especie)
             usage_key = taxon_data.get("usageKey")
             if not usage_key:
                 raise ValueError(f"GBIF no reconoce el nombre «{especie}».")
@@ -386,6 +411,11 @@ class PestanaDescarga:
                 repo.upsert_organizaciones(orgs_crudas)
                 repo.upsert_datasets(ds_crudos)
                 total = repo.upsert_ocurrencias(registros)
+                try:
+                    if repo.enriquecer_taxon(int(usage_key), cliente):
+                        self.ctx.log("Categoría UICN global y nombres comunes actualizados.")
+                except requests.RequestException as exc:
+                    self.ctx.log(f"No se ha podido enriquecer el taxón: {exc}")
             self.ctx.log(
                 f"Listo: {total:,} ocurrencias guardadas o actualizadas. "
                 "Si alguna citaba un taxón que no está en el catálogo, esa clave quedó vacía y el registro se guardó."

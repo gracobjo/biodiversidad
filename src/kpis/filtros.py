@@ -32,6 +32,7 @@ class FiltroKpi:
     familia: str | None = None
     excluir_graves: bool = False
     excluir_duplicados: bool = False
+    solo_amenazadas: bool = False
 
 
 def condiciones(session: Session, filtro: FiltroKpi | None = None) -> list[Any]:
@@ -51,6 +52,7 @@ def condiciones(session: Session, filtro: FiltroKpi | None = None) -> list[Any]:
         familia=filtro.familia,
         excluir_graves=filtro.excluir_graves,
         excluir_duplicados=filtro.excluir_duplicados,
+        solo_amenazadas=filtro.solo_amenazadas,
     )
 
 

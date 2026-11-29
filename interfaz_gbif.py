@@ -78,6 +78,7 @@ class AplicacionGbif(tk.Tk):
         self.especie.trace_add("write", self._refrescar_avisos_especie)
         self._construir()
         self._refrescar_avisos_especie()
+        self._avisar_migraciones()
         self._prellenar_mysql()
         self._al_cambiar_motor()
         self.after(120, self._bombear)
@@ -189,7 +190,8 @@ class AplicacionGbif(tk.Tk):
         fila_base = ttk.Frame(base)
         fila_base.pack(anchor="w", pady=(8, 0))
         self._boton(fila_base, "Crear base de datos", self._crear_base).pack(side="left")
-        self._boton(fila_base, "Poblar base de datos", self._poblar_base).pack(side="left", padx=(8, 0))
+        self.btn_poblar = self._boton(fila_base, "Poblar base de datos", self._poblar_base)
+        self.btn_poblar.pack(side="left", padx=(8, 0))
 
         ttk.Label(consultas, textvariable=self.aviso_consultas).pack(anchor="w", pady=(0, 6))
         filtros = ttk.Frame(consultas)
@@ -607,7 +609,27 @@ class AplicacionGbif(tk.Tk):
 
         self._lanzar(trabajo)
 
+    def _avisar_migraciones(self) -> None:
+        from database import get_engine
+        from herramientas.migrar import aviso_arranque
+
+        try:
+            aviso = aviso_arranque(get_engine())
+        except Exception:
+            return
+        if not aviso:
+            return
+        self.btn_poblar.configure(state="disabled")
+        messagebox.showwarning("Migraciones pendientes", aviso)
+
     def _poblar_base(self) -> None:
+        if str(self.btn_poblar.cget("state")) == "disabled":
+            messagebox.showwarning(
+                "Migraciones pendientes",
+                "La ventana no guardará hasta ejecutar uv run python -m herramientas.migrar.",
+            )
+            return
+
         def trabajo(parametros: dict) -> str:
             config = parametros["mysql"] if parametros["motor"] == "mysql" else None
             return poblar_base(

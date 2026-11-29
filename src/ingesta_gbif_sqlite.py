@@ -39,11 +39,10 @@ MAX_REGISTROS_POR_PAIS = 1000
 
 
 def crear_sesion_gbif() -> requests.Session:
-    session = requests.Session()
-    session.headers.update({"User-Agent": "BiodiversidadGBIF-SQLite/1.0", "Accept": "application/json"})
-    retry = Retry(total=5, backoff_factor=0.8, status_forcelist=[429, 500, 502, 503, 504], allowed_methods=["GET"])
-    session.mount("https://", HTTPAdapter(max_retries=retry))
-    return session
+    """La misma sesión con reintentos que usa el resto del proyecto."""
+    from gbif_cliente import crear_sesion
+
+    return crear_sesion()
 
 
 def _sesion_catalogo() -> requests.Session:

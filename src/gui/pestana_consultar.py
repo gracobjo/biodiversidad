@@ -11,16 +11,19 @@ from tkinter import messagebox, ttk
 
 from exportacion_gbif import CARPETA_SALIDAS, exportar_csv, exportar_mapa_html
 from gui.comun import (
+    NOTA_UICN,
     EVIDENCIA,
     ControlesConsulta,
     aviso_ficha,
+    destino_en_uso,
     especie_exportacion,
     especie_permite_filtro_lobo,
     filas_visibles,
     filtro_de_consulta,
-    destino_en_uso,
     paises_seleccionados,
     parametros_consulta,
+    categoria_heredada,
+    pintar_etiqueta_uicn,
     siguiente_orden,
     tabla_exportacion,
     texto_ficha,
@@ -49,10 +52,14 @@ class PestanaConsultar:
 
         ttk.Label(filtros, text="Especie:").grid(row=0, column=0, padx=(0, 4), pady=(0, 6), sticky="w")
         self.var_especie_filtro = tk.StringVar(value="Todas las especies")
+        marco_especie = ttk.Frame(filtros)
+        marco_especie.grid(row=0, column=1, padx=(0, 12), pady=(0, 6), sticky="w")
         self.cb_especie_filtro = ttk.Combobox(
-            filtros, textvariable=self.var_especie_filtro, values=("Todas las especies",), state="readonly", width=32
+            marco_especie, textvariable=self.var_especie_filtro, values=("Todas las especies",), state="readonly", width=42
         )
-        self.cb_especie_filtro.grid(row=0, column=1, padx=(0, 12), pady=(0, 6), sticky="w")
+        self.cb_especie_filtro.pack(side="left")
+        self.lbl_uicn = tk.Label(marco_especie, text="", width=4, font=("Segoe UI", 9, "bold"), padx=4)
+        self.lbl_uicn.pack(side="left", padx=(6, 0))
         self.cb_especie_filtro.bind("<<ComboboxSelected>>", lambda _e: self._actualizar_filtro_lobo())
 
         ttk.Label(filtros, text="País:").grid(row=0, column=2, padx=(0, 4), pady=(0, 6), sticky="w")
@@ -133,6 +140,13 @@ class PestanaConsultar:
             text="Excluir duplicados probables",
             variable=self.var_excluir_duplicados,
         ).grid(row=3, column=4, columnspan=5, sticky="w", pady=(8, 0))
+        self.var_solo_amenazadas = tk.BooleanVar(value=False)
+        ttk.Checkbutton(
+            filtros,
+            text="Solo amenazadas (CR, EN, VU)",
+            variable=self.var_solo_amenazadas,
+        ).grid(row=4, column=0, columnspan=4, sticky="w", pady=(8, 0))
+        ttk.Label(filtros, text=NOTA_UICN).grid(row=4, column=4, columnspan=5, sticky="w", pady=(8, 0))
 
         panel = ttk.Panedwindow(self.marco, orient="horizontal")
         panel.pack(fill="both", expand=True)
@@ -216,9 +230,11 @@ class PestanaConsultar:
             mapa_taxones=self.ctx.estado.mapa_taxones,
             excluir_graves=self.var_excluir_graves.get(),
             excluir_duplicados=self.var_excluir_duplicados.get(),
+            solo_amenazadas=self.var_solo_amenazadas.get(),
         )
 
     def _actualizar_filtro_lobo(self) -> None:
+        pintar_etiqueta_uicn(self.lbl_uicn, self.ctx.estado.iucn_por_etiqueta.get(self.var_especie_filtro.get()))
         if especie_permite_filtro_lobo(self.var_especie_filtro.get(), self.ctx.estado.mapa_taxones):
             self.chk_lobo.grid()
         else:
@@ -285,6 +301,7 @@ class PestanaConsultar:
                     taxon_key=parametros["taxon_key"],
                     excluir_graves=parametros["excluir_graves"],
                     excluir_duplicados=parametros["excluir_duplicados"],
+                    solo_amenazadas=parametros["solo_amenazadas"],
                 )
                 self._ocurrencias = list(
                     repo.buscar_ocurrencias(
@@ -299,6 +316,7 @@ class PestanaConsultar:
                         limite=parametros["limite"],
                         excluir_graves=parametros["excluir_graves"],
                         excluir_duplicados=parametros["excluir_duplicados"],
+                        solo_amenazadas=parametros["solo_amenazadas"],
                     )
                 )
             self._pintar_filas()
@@ -373,7 +391,11 @@ class PestanaConsultar:
             return
         self.lbl_ficha_titulo.config(text=occ.scientific_name or "Sin nombre")
         self.lbl_ficha_aviso.config(text=aviso_ficha(occ))
-        self.lbl_ficha_cuerpo.config(text=texto_ficha(occ))
+        cuerpo = texto_ficha(occ)
+        categoria = categoria_heredada(occ.species_key, occ.taxon_key, self.ctx.estado.fichas_por_clave)
+        if categoria:
+            cuerpo = f"UICN global: {categoria}\n{cuerpo}"
+        self.lbl_ficha_cuerpo.config(text=cuerpo)
 
     def _avisar_sin_seleccion(self) -> Ocurrencia | None:
         occ = self._ocurrencia_seleccionada()
@@ -419,8 +441,12 @@ class PestanaConsultar:
                 from kpis.atipicos import claves_atipicas
 
                 claves = claves_atipicas(session, filtro_de_consulta(self._controles()))
+                categorias = BiodiversidadRepository(session).categorias_de_ocurrencias(
+                    tabla["occurrence_key"].tolist()
+                )
             tabla = tabla.copy()
             tabla["atipico"] = tabla["occurrence_key"].isin(claves)
+            tabla["categoria_iucn"] = tabla["occurrence_key"].map(categorias)
             ruta, puntos, recortado = exportar_mapa_html(
                 tabla, destino, especie=especie_exportacion(self.var_especie_filtro.get())
             )

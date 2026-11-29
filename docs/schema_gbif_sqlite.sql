@@ -18,9 +18,24 @@ CREATE TABLE IF NOT EXISTS taxones (
     family TEXT,
     genus TEXT,
     species TEXT,
+    iucn_categoria TEXT,
+    nombre_comun_es TEXT,
+    enriquecido_en TEXT,
     raw_json TEXT,
     updated_at TEXT DEFAULT (datetime('now'))
 );
+
+-- 1b. Nombres comunes (Endpoint: /v1/species/{key}/vernacularNames)
+CREATE TABLE IF NOT EXISTS nombres_vernaculos (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    taxon_key INTEGER NOT NULL,
+    nombre TEXT NOT NULL,
+    idioma TEXT NOT NULL,
+    fuente TEXT,
+    CONSTRAINT fk_vernaculo_taxon FOREIGN KEY (taxon_key)
+        REFERENCES taxones(taxon_key) ON DELETE CASCADE ON UPDATE CASCADE
+);
+CREATE INDEX IF NOT EXISTS idx_vernaculo_taxon ON nombres_vernaculos (taxon_key);
 
 -- 2. Tabla de Organizaciones (Endpoint: /v1/organization/{key})
 CREATE TABLE IF NOT EXISTS organizaciones (
@@ -117,3 +132,9 @@ CREATE INDEX IF NOT EXISTS idx_occ_comunidad ON ocurrencias (comunidad_gadm);
 CREATE INDEX IF NOT EXISTS idx_occ_basis ON ocurrencias (basis_of_record);
 CREATE INDEX IF NOT EXISTS idx_occ_coords ON ocurrencias (decimal_latitude, decimal_longitude);
 CREATE INDEX IF NOT EXISTS idx_occ_species ON ocurrencias (species_key);
+
+-- Scripts de migraciones/ ya anotados. herramientas/migrar.py la crea si falta.
+CREATE TABLE IF NOT EXISTS migraciones_aplicadas (
+    nombre TEXT PRIMARY KEY,
+    aplicada_en TEXT NOT NULL
+);

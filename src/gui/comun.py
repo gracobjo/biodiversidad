@@ -11,6 +11,7 @@ import pandas as pd
 from sqlalchemy.engine.url import make_url
 
 from kpis import FiltroKpi
+from gui.uicn import COLORES_UICN, NOTA_UICN, categoria_heredada, etiqueta_especie, pintar_etiqueta_uicn
 
 TAXON_LOBO = 5219173
 
@@ -203,6 +204,7 @@ class ControlesConsulta:
     mapa_taxones: dict[str, int]
     excluir_graves: bool = False
     excluir_duplicados: bool = False
+    solo_amenazadas: bool = False
 
 
 def parametros_consulta(controles: ControlesConsulta) -> dict[str, Any]:
@@ -224,6 +226,7 @@ def parametros_consulta(controles: ControlesConsulta) -> dict[str, Any]:
         "limite": limite,
         "excluir_graves": controles.excluir_graves,
         "excluir_duplicados": controles.excluir_duplicados,
+        "solo_amenazadas": controles.solo_amenazadas,
         **intervalo(controles.desde, controles.hasta),
     }
 
@@ -241,6 +244,7 @@ class ControlesIndicador:
     mapa_taxones: dict[str, int]
     excluir_graves: bool = False
     excluir_duplicados: bool = False
+    solo_amenazadas: bool = False
 
 
 def _vacio(texto: str, todos: str) -> str | None:
@@ -272,6 +276,7 @@ def filtro_kpi(controles: ControlesIndicador) -> FiltroKpi:
         solo_lobo_silvestre=solo_lobo,
         excluir_graves=controles.excluir_graves,
         excluir_duplicados=controles.excluir_duplicados,
+        solo_amenazadas=controles.solo_amenazadas,
     )
 
 
@@ -289,6 +294,7 @@ def filtro_de_consulta(controles: ControlesConsulta) -> FiltroKpi:
         solo_lobo_silvestre=parametros["solo_lobo_silvestre"],
         excluir_graves=parametros["excluir_graves"],
         excluir_duplicados=parametros["excluir_duplicados"],
+        solo_amenazadas=parametros["solo_amenazadas"],
     )
 
 

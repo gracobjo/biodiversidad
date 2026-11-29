@@ -2,7 +2,7 @@
 
 Desde la raíz del proyecto:
 
-    uv run python migraciones/001_issues_ocurrencia.py
+    uv run python -m herramientas.migrar
 """
 
 from __future__ import annotations

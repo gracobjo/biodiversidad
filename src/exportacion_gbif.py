@@ -122,6 +122,7 @@ def exportar_mapa_html(df: pd.DataFrame, ruta: Path, especie: str | None = None)
         popup_html = (
             "<div style='font-family: Segoe UI, Arial, sans-serif; font-size: 12px;'>"
             f"<b>{escape(str(_texto(fila, 'scientificName')))}</b><br>"
+            f"{_linea_uicn(fila)}"
             f"País: {escape(str(_texto(fila, 'countryCode')))} | Año: {escape(str(_texto(fila, 'year')))}<br>"
             f"Región: {escape(str(_texto(fila, 'comunidad_gadm')))}<br>"
             f"Evidencia: {escape(str(_texto(fila, 'basisOfRecord')))}<br>"
@@ -160,6 +161,19 @@ def exportar_mapa_html(df: pd.DataFrame, ruta: Path, especie: str | None = None)
     destino.parent.mkdir(parents=True, exist_ok=True)
     mapa.save(str(destino))
     return destino, len(trabajo), recortado
+
+
+def _linea_uicn(fila: pd.Series) -> str:
+    """La categoría global, si la tabla la trae. No es la del catálogo nacional."""
+    if "categoria_iucn" not in fila.index:
+        return ""
+    categoria = _texto(fila, "categoria_iucn", "")
+    if not isinstance(categoria, str) or not categoria.strip() or categoria == "N/D":
+        return ""
+    return (
+        f"UICN global: {escape(categoria.strip())}<br>"
+        "<span style='color:#555'>No es la categoría del Catálogo Español.</span><br>"
+    )
 
 
 def _es_atipico(fila: pd.Series) -> bool:

@@ -87,3 +87,18 @@ El archivo JSON bruto contiene **130 campos de nivel superior**, que al aplanars
 | **`references`** | 56,3 % | `string` (URL) | Enlace directo a la observación original (p. ej., ficha en iNaturalist con fotografías). |
 | **`license`** | 100 % | `string` | Licencia Creative Commons aplicable al uso y redistribución del registro. |
 | *Otros en JSON bruto* | Variable | Varios | `media` / `extensions` (74,5 %, enlaces directos a imágenes JPEG), `datasetKey`, `lastCrawled`, `lastParsed` y metadatos internos de ingesta (`http://unknown.org/*`, `crawlId`). |
+
+---
+
+## 7. Categoría UICN y nombres comunes, ya guardados en la base
+
+Estos campos no vienen en el JSON de la ocurrencia. Se piden a GBIF para cada taxón de rango `SPECIES` y estado `ACCEPTED`, o sin estado, y se guardan en el catálogo local. Una subespecie o un sinónimo no se pide: la interfaz usa la categoría de su especie, la de `species_key`. La categoría es la **global de la UICN**, no la del Catálogo Español de Especies Amenazadas. *Oryctolagus cuniculus* es EN en esa escala y abundante en la península.
+
+| Columna o tabla | Tipo | Significado |
+| :--- | :--- | :--- |
+| **`taxones.iucn_categoria`** | `VARCHAR(8)` | Código corto: `EX`, `EW`, `CR`, `EN`, `VU`, `NT`, `LC`, `DD` o `NE`. Vacío si esa especie aún no se ha enriquecido. |
+| **`taxones.nombre_comun_es`** | `VARCHAR(255)` | Nombre en español elegido. Los que coinciden al quitar tildes y mayúsculas se agrupan y se suman sus fuentes. Gana el grupo con `preferred` o, si no hay, el de más fuentes. Dentro del grupo se conserva la forma con tildes y, a igualdad, la que solo lleva mayúscula en la primera letra. `nombres_vernaculos` guarda cada forma tal como llegó. |
+| **`taxones.enriquecido_en`** | `DATETIME` | Momento del último enriquecimiento. Si tiene menos de 30 días, `enriquecer_taxones` no vuelve a llamar a GBIF, salvo con `--forzar`. |
+| **`nombres_vernaculos`** | tabla | Un nombre por fila: `taxon_key` (clave ajena a `taxones`, al borrar el taxón se borran sus nombres), `nombre`, `idioma` (ISO 639-3: `spa`, `cat`, `glg`, `eus`, `por`) y `fuente`. |
+
+Una base creada antes de estas columnas se actualiza con `uv run python -m herramientas.migrar`. La segunda ejecución no añade nada. Los taxones que ya estaban se enriquecen con `uv run python -m herramientas.enriquecer_taxones`. `--recalcular-nombres` vuelve a elegir `nombre_comun_es` sin llamar a GBIF.

@@ -1,15 +1,17 @@
 from __future__ import annotations
 
+from datetime import date, datetime, timedelta, timezone
 from typing import Any, Sequence
 
-from datetime import date
-
-from sqlalchemy import and_, func, or_, select
+from sqlalchemy import and_, delete, func, or_, select
 from sqlalchemy.dialects.mysql import insert as mysql_insert
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.orm import Session, defer, joinedload
 
-from models import Dataset, Ocurrencia, Organizacion, Taxon
+from models import Dataset, NombreVernaculo, Ocurrencia, Organizacion, Taxon
+
+CATEGORIAS_AMENAZADAS = ("CR", "EN", "VU")
+DIAS_ENTRE_ENRIQUECIMIENTOS = 30
 
 
 def _desde_fecha(cota: date):
@@ -23,6 +25,10 @@ def _desde_fecha(cota: date):
             Ocurrencia.day >= cota.day,
         ),
     )
+
+
+def _ahora_utc() -> datetime:
+    return datetime.now(timezone.utc).replace(tzinfo=None)
 
 
 def _entero(valor: Any) -> int | None:
@@ -116,6 +122,20 @@ def _especie_listable():
     )
 
 
+def _especie_enriquecible():
+    """Solo SPECIES con estado ACCEPTED o vacío. Un sinónimo o una subespecie no se pide a GBIF."""
+    rango = func.upper(func.coalesce(Taxon.taxon_rank, ""))
+    estado = func.upper(func.coalesce(Taxon.taxonomic_status, ""))
+    return and_(rango == "SPECIES", or_(estado == "ACCEPTED", estado == ""))
+
+
+def taxon_enriquecible(taxon: Taxon) -> bool:
+    """La misma regla que `_especie_enriquecible`, sobre la ficha ya cargada."""
+    rango = (taxon.taxon_rank or "").strip().upper()
+    estado = (taxon.taxonomic_status or "").strip().upper()
+    return rango == "SPECIES" and estado in {"ACCEPTED", ""}
+
+
 def _hasta_fecha(cota: date):
     """Incluye el día indicado. Un registro sin mes o día solo entra si su año es anterior."""
     return or_(
@@ -191,6 +211,72 @@ class BiodiversidadRepository:
             },
             ("scientific_name", "canonical_name", "taxonomic_status", "raw_json"),
         )
+
+    def enriquecer_taxon(self, taxon_key: int, cliente: Any, forzar: bool = False) -> bool:
+        """Pide la categoría global y los nombres comunes. False si no toca pedirlo.
+
+        Solo un taxón SPECIES con estado ACCEPTED, o sin estado, genera llamadas.
+        Una subespecie o un sinónimo se salta: en la interfaz hereda la categoría
+        de su especie por `species_key`. Las llamadas HTTP van antes de escribir.
+        Si fallan, `enriquecido_en` no cambia. Un enriquecimiento de menos de 30 días
+        se salta, salvo que `forzar` sea verdadero.
+        """
+        taxon = self.session.get(Taxon, int(taxon_key))
+        if taxon is None or not taxon_enriquecible(taxon):
+            return False
+        if not forzar and taxon.enriquecido_en is not None:
+            momento = taxon.enriquecido_en
+            if momento.tzinfo is not None:
+                momento = momento.astimezone(timezone.utc).replace(tzinfo=None)
+            if _ahora_utc() - momento < timedelta(days=DIAS_ENTRE_ENRIQUECIMIENTOS):
+                return False
+        categoria = cliente.iucn(taxon.taxon_key)
+        nombres = cliente.vernaculos(taxon.taxon_key)
+        from gbif_cliente import elegir_nombre_comun_es
+
+        taxon.iucn_categoria = categoria
+        taxon.nombre_comun_es = elegir_nombre_comun_es(nombres)
+        taxon.enriquecido_en = _ahora_utc()
+        self.session.execute(delete(NombreVernaculo).where(NombreVernaculo.taxon_key == taxon.taxon_key))
+        for fila in nombres:
+            fuente = str(fila.get("source") or "").strip() or None
+            self.session.add(
+                NombreVernaculo(
+                    taxon_key=taxon.taxon_key,
+                    nombre=str(fila["vernacularName"]).strip()[:255],
+                    idioma=str(fila.get("language") or "").lower()[:3],
+                    fuente=fuente[:255] if fuente else None,
+                )
+            )
+        return True
+
+    def recalcular_nombres_comunes(self) -> int:
+        """Vuelve a elegir nombre_comun_es con los vernáculos ya guardados. No llama a GBIF."""
+        from gbif_cliente import elegir_nombre_comun_es
+
+        cambiados = 0
+        taxones = list(self.session.scalars(select(Taxon.taxon_key)))
+        for clave in taxones:
+            filas = list(
+                self.session.scalars(select(NombreVernaculo).where(NombreVernaculo.taxon_key == int(clave)))
+            )
+            if not filas:
+                continue
+            payload = [
+                {"vernacularName": fila.nombre, "language": fila.idioma, "source": fila.fuente or ""}
+                for fila in filas
+            ]
+            elegido = elegir_nombre_comun_es(payload)
+            taxon = self.session.get(Taxon, int(clave))
+            if taxon is None or taxon.nombre_comun_es == elegido:
+                continue
+            taxon.nombre_comun_es = elegido
+            cambiados += 1
+        return cambiados
+
+    def listar_claves_a_enriquecer(self) -> list[int]:
+        """Especies aceptadas, o sin estado. No incluye sinónimos ni subespecies."""
+        return [int(clave) for clave in self.session.scalars(select(Taxon.taxon_key).where(_especie_enriquecible()))]
 
     def upsert_taxones_desde_ocurrencias(self, registros: list[dict[str, Any]]) -> int:
         """Crea una ficha mínima por cada taxonKey y speciesKey que aún no exista.
@@ -412,6 +498,7 @@ class BiodiversidadRepository:
         familia: str | None = None,
         excluir_graves: bool = False,
         excluir_duplicados: bool = False,
+        solo_amenazadas: bool = False,
     ) -> list[Any]:
         filtros: list[Any] = []
         if paises:
@@ -454,6 +541,10 @@ class BiodiversidadRepository:
             descartadas = claves_a_descartar(self.session, filtros)
             if descartadas:
                 filtros.append(Ocurrencia.occurrence_key.notin_(list(descartadas)))
+        if solo_amenazadas:
+            especie = func.coalesce(Ocurrencia.species_key, Ocurrencia.taxon_key)
+            amenazadas = select(Taxon.taxon_key).where(Taxon.iucn_categoria.in_(CATEGORIAS_AMENAZADAS))
+            filtros.append(especie.in_(amenazadas))
         return filtros
 
     def contar_ocurrencias(
@@ -469,6 +560,7 @@ class BiodiversidadRepository:
         provincia: str | None = None,
         excluir_graves: bool = False,
         excluir_duplicados: bool = False,
+        solo_amenazadas: bool = False,
     ) -> int:
         """Cuenta las filas del mismo filtro que buscar_ocurrencias, sin el límite de pantalla."""
         filtros = self._filtros_ocurrencias(
@@ -483,6 +575,7 @@ class BiodiversidadRepository:
             provincia=provincia,
             excluir_graves=excluir_graves,
             excluir_duplicados=excluir_duplicados,
+            solo_amenazadas=solo_amenazadas,
         )
         consulta = select(func.count()).select_from(Ocurrencia)
         if filtros:
@@ -503,6 +596,7 @@ class BiodiversidadRepository:
         provincia: str | None = None,
         excluir_graves: bool = False,
         excluir_duplicados: bool = False,
+        solo_amenazadas: bool = False,
     ) -> Sequence[Ocurrencia]:
         """
         Ordena solo las claves. MySQL falla con el error 1038 si el ORDER BY
@@ -520,6 +614,7 @@ class BiodiversidadRepository:
             provincia=provincia,
             excluir_graves=excluir_graves,
             excluir_duplicados=excluir_duplicados,
+            solo_amenazadas=solo_amenazadas,
         )
         if comunidad:
             orden = (
@@ -600,6 +695,35 @@ class BiodiversidadRepository:
             .order_by(Taxon.family.is_(None), Taxon.family, nombre)
         )
         return [(r.taxon_key, r.nombre, r.family) for r in self.session.execute(stmt).all()]
+
+    def listar_fichas_especie(self) -> list[tuple[int, str, str | None, str | None, str | None]]:
+        """Clave, nombre científico, nombre común, categoría UICN y familia. Mismo recorte que listar_taxones."""
+        nombre = func.coalesce(Taxon.canonical_name, Taxon.scientific_name).label("nombre")
+        stmt = (
+            select(Taxon.taxon_key, nombre, Taxon.nombre_comun_es, Taxon.iucn_categoria, Taxon.family)
+            .where(_especie_listable())
+            .order_by(nombre)
+        )
+        return [
+            (r.taxon_key, r.nombre, r.nombre_comun_es, r.iucn_categoria, r.family)
+            for r in self.session.execute(stmt).all()
+        ]
+
+    def categorias_de_ocurrencias(self, claves: Sequence[int]) -> dict[int, str | None]:
+        """Categoría global de la especie de cada ocurrencia. La columna vacía no entra."""
+        if not claves:
+            return {}
+        especie = func.coalesce(Ocurrencia.species_key, Ocurrencia.taxon_key)
+        stmt = (
+            select(Ocurrencia.occurrence_key, Taxon.iucn_categoria)
+            .outerjoin(Taxon, Taxon.taxon_key == especie)
+            .where(Ocurrencia.occurrence_key.in_(list(claves)))
+        )
+        return {
+            fila.occurrence_key: fila.iucn_categoria
+            for fila in self.session.execute(stmt)
+            if fila.iucn_categoria
+        }
 
     def listar_provincias(self, paises: Sequence[str] | None = None, comunidad: str | None = None) -> list[str]:
         condiciones: list[Any] = [

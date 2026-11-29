@@ -18,8 +18,23 @@ CREATE TABLE IF NOT EXISTS taxones (
     family VARCHAR(100),
     genus VARCHAR(100),
     species VARCHAR(150),
+    iucn_categoria VARCHAR(8),
+    nombre_comun_es VARCHAR(255),
+    enriquecido_en DATETIME,
     raw_json JSON,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+
+-- 1b. Nombres comunes (Endpoint: /v1/species/{key}/vernacularNames)
+CREATE TABLE IF NOT EXISTS nombres_vernaculos (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    taxon_key INT NOT NULL,
+    nombre VARCHAR(255) NOT NULL,
+    idioma VARCHAR(3) NOT NULL,
+    fuente VARCHAR(255),
+    CONSTRAINT fk_vernaculo_taxon FOREIGN KEY (taxon_key)
+        REFERENCES taxones(taxon_key) ON DELETE CASCADE ON UPDATE CASCADE,
+    INDEX idx_vernaculo_taxon (taxon_key)
 ) ENGINE=InnoDB;
 
 -- 2. Tabla de Organizaciones (Endpoint: /v1/organization/{key})
@@ -116,4 +131,10 @@ CREATE TABLE IF NOT EXISTS ocurrencias (
     INDEX idx_occ_basis (basis_of_record),
     INDEX idx_occ_coords (decimal_latitude, decimal_longitude),
     INDEX idx_occ_species (species_key)
+) ENGINE=InnoDB;
+
+-- Scripts de migraciones/ ya anotados. herramientas/migrar.py la crea si falta.
+CREATE TABLE IF NOT EXISTS migraciones_aplicadas (
+    nombre VARCHAR(255) PRIMARY KEY,
+    aplicada_en DATETIME NOT NULL
 ) ENGINE=InnoDB;

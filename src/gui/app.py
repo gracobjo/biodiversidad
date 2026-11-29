@@ -9,7 +9,7 @@ import tkinter as tk
 from tkinter import ttk
 
 from database import get_engine, get_session
-from gui.comun import etiqueta_conectada, etiqueta_conectando, etiqueta_sin_conexion
+from gui.comun import etiqueta_conectada, etiqueta_conectando, etiqueta_especie, etiqueta_sin_conexion
 from gui.pestana_consultar import PestanaConsultar
 from gui.pestana_descarga import PestanaDescarga
 from gui.pestana_indicadores import PestanaIndicadores
@@ -29,7 +29,10 @@ class EstadoCompartido:
     def __init__(self) -> None:
         self.bd_ok = False
         self.mapa_taxones: dict[str, int] = {}
+        self.iucn_por_etiqueta: dict[str, str | None] = {}
+        self.fichas_por_clave: dict[int, tuple[str, str | None, str | None]] = {}
         self.taxones_kpi: list[tuple[int, str, str | None]] = []
+        self.migraciones_pendientes = False
         self.paises_en_bd: set[str] = set()
 
 
@@ -117,6 +120,23 @@ class BiodiversidadApp(tk.Tk):
     def _al_cambiar_pestana(self, _evento=None) -> None:
         self.indicadores.al_mostrar(self.notebook.select() == str(self.indicadores.marco))
 
+    def avisar_migraciones(self) -> None:
+        """Si falta alguna migración, avisa y no deja guardar."""
+        from tkinter import messagebox
+
+        from database import get_engine
+        from herramientas.migrar import aviso_arranque
+
+        try:
+            aviso = aviso_arranque(get_engine())
+        except Exception:
+            return
+        if not aviso:
+            return
+        self.ctx.estado.migraciones_pendientes = True
+        self.descarga.btn_descargar.configure(state="disabled")
+        messagebox.showwarning("Migraciones pendientes", aviso, parent=self)
+
     def _arranque(self) -> None:
         self.refrescar_resumen_bd()
         if self.ctx.estado.bd_ok:
@@ -131,15 +151,27 @@ class BiodiversidadApp(tk.Tk):
             with self.ctx.sesion() as session:
                 repo = BiodiversidadRepository(session)
                 conteos = repo.resumen_conteo_tablas()
-                taxones = repo.listar_taxones()
-                self.ctx.estado.taxones_kpi = repo.listar_taxones_con_familia()
+                fichas = repo.listar_fichas_especie()
                 self.ctx.estado.paises_en_bd = set(repo.listar_paises())
                 opciones_pais = ["Todos", "ES + PT", *sorted(self.ctx.estado.paises_en_bd)]
                 self.consultar.poner_paises(opciones_pais)
                 self.indicadores.poner_paises(opciones_pais)
                 self.consultar.actualizar_comunidades(repo)
                 self.indicadores.actualizar_territorio(repo)
-            self.ctx.estado.mapa_taxones = {nombre: clave for clave, nombre in taxones}
+            mapa: dict[str, int] = {}
+            iucn: dict[str, str | None] = {}
+            por_clave: dict[int, tuple[str, str | None, str | None]] = {}
+            kpi: list[tuple[int, str, str | None]] = []
+            for clave, nombre, comun, categoria, familia in fichas:
+                etiqueta = etiqueta_especie(nombre, comun)
+                mapa[etiqueta] = clave
+                iucn[etiqueta] = categoria
+                por_clave[clave] = (nombre, comun, categoria)
+                kpi.append((clave, etiqueta, familia))
+            self.ctx.estado.mapa_taxones = mapa
+            self.ctx.estado.iucn_por_etiqueta = iucn
+            self.ctx.estado.fichas_por_clave = por_clave
+            self.ctx.estado.taxones_kpi = kpi
             self.consultar.aplicar_especies()
             self.indicadores.aplicar_catalogo()
             self.ctx.estado.bd_ok = True
@@ -155,4 +187,5 @@ class BiodiversidadApp(tk.Tk):
 
 def lanzar_gui() -> None:
     app = BiodiversidadApp()
+    app.avisar_migraciones()
     app.mainloop()

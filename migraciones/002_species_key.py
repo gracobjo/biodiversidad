@@ -2,7 +2,7 @@
 
 Desde la raíz del proyecto:
 
-    uv run python migraciones/002_species_key.py
+    uv run python -m herramientas.migrar
 
 Solo escribe un speciesKey que ya exista en taxones. Las claves que falten las crea
 herramientas/reparar_taxones.py, que también rellena taxon_key.
