@@ -605,11 +605,15 @@ def _tendencias(session: Session, filtro: FiltroKpi) -> tuple[list[NodoIndicador
                 detalle=f"esfuerzo desde {resultado.fuente_esfuerzo}",
             )
         )
-    if resultado.tendencia is not None:
-        t = resultado.tendencia
+    for titulo, t in (
+        ("Tendencia (registros brutos)", resultado.tendencia_bruta),
+        ("Tendencia (proporción normalizada)", resultado.tendencia_normalizada),
+    ):
+        if t is None:
+            continue
         nodos.append(
             NodoIndicador(
-                "Tendencia (proporción normalizada)",
+                titulo,
                 detalle=(
                     f"pendiente {t.pendiente:.4g} · p={t.p_valor:.3f} · "
                     f"{t.tendencia} · Theil-Sen y Mann-Kendall"
@@ -618,10 +622,15 @@ def _tendencias(session: Session, filtro: FiltroKpi) -> tuple[list[NodoIndicador
         )
     hijos_serie = []
     for punto in resultado.serie:
-        marca = " (en curso)" if punto.en_curso else ""
+        marcas = []
+        if punto.en_curso:
+            marcas.append("en curso")
+        if not punto.fiable:
+            marcas.append("no fiable")
+        sufijo = f" ({', '.join(marcas)})" if marcas else ""
         hijos_serie.append(
             NodoIndicador(
-                f"{punto.anio}{marca}",
+                f"{punto.anio}{sufijo}",
                 detalle=(
                     f"brutos {punto.registros} · esfuerzo {punto.esfuerzo} · "
                     f"proporción {_prop(punto.proporcion)} · "
@@ -633,6 +642,16 @@ def _tendencias(session: Session, filtro: FiltroKpi) -> tuple[list[NodoIndicador
     nodos.append(_seccion("Serie anual", tuple(hijos_serie)))
     if resultado.mes_pico is not None:
         nodos.append(NodoIndicador(f"Mes de máxima actividad: {_MESES[resultado.mes_pico]}"))
+    if resultado.direccion_media is not None and resultado.concentracion_r is not None:
+        nodos.append(
+            NodoIndicador(
+                "Estadística circular",
+                detalle=(
+                    f"dirección media {resultado.direccion_media:.2f} · "
+                    f"r={resultado.concentracion_r:.3f}"
+                ),
+            )
+        )
     hijos_mes = tuple(
         NodoIndicador(
             _MESES[fila.mes],
@@ -656,10 +675,10 @@ def _tendencias(session: Session, filtro: FiltroKpi) -> tuple[list[NodoIndicador
                 ),
             )
         )
-    if resultado.muertos:
+    if resultado.muertos or resultado.muertos_total:
         nodos.append(
             _seccion(
-                "Registros con vitality DEAD",
+                f"Registros con vitality DEAD (total {resultado.muertos_total})",
                 tuple(
                     NodoIndicador(_MESES[fila.mes], registros=_n(fila.registros))
                     for fila in resultado.muertos

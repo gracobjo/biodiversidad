@@ -298,10 +298,12 @@ class PestanaIndicadores:
             return
         if not self._exclusiones_manual:
             espacial = seleccion[0] == "espacial"
-            self.var_excluir_domesticas_kpi.set(espacial or seleccion[0] == "diversidad")
-            self.var_excluir_graves_kpi.set(espacial)
-            self.var_excluir_duplicados_kpi.set(espacial)
-            self.var_excluir_atipicas_kpi.set(espacial)
+            tendencias = seleccion[0] == "tendencias"
+            calidad = espacial or tendencias
+            self.var_excluir_domesticas_kpi.set(calidad or seleccion[0] == "diversidad")
+            self.var_excluir_graves_kpi.set(calidad)
+            self.var_excluir_duplicados_kpi.set(calidad)
+            self.var_excluir_atipicas_kpi.set(calidad)
             self.var_excluir_incertidumbre_kpi.set(espacial)
         try:
             filtro = filtro_kpi(self._controles())

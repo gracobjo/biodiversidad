@@ -364,6 +364,17 @@ def _linea_tendencia(resultado) -> Figure:
             marker="o",
             label="Proporción",
         )
+        no_fiables = [punto for punto in cerrados if not punto.fiable]
+        if no_fiables:
+            eje.scatter(
+                [punto.anio for punto in no_fiables],
+                [punto.proporcion for punto in no_fiables],
+                color=_COLORES[3],
+                marker="x",
+                s=60,
+                zorder=4,
+                label="No fiable",
+            )
     en_curso = [punto for punto in serie if punto.en_curso and punto.proporcion is not None]
     if en_curso:
         eje.scatter(
@@ -375,18 +386,13 @@ def _linea_tendencia(resultado) -> Figure:
             zorder=3,
             label="Año en curso",
         )
-    if resultado.tendencia is not None and len(cerrados) >= 2:
+    t = resultado.tendencia_normalizada
+    if t is not None and len(cerrados) >= 2:
         anios = [punto.anio for punto in cerrados]
         x0, x1 = min(anios), max(anios)
-        y0 = resultado.tendencia.intercepto + resultado.tendencia.pendiente * x0
-        y1 = resultado.tendencia.intercepto + resultado.tendencia.pendiente * x1
-        eje.plot(
-            [x0, x1],
-            [y0, y1],
-            color=_COLORES[2],
-            linestyle="--",
-            label=f"Theil-Sen (p={resultado.tendencia.p_valor:.3f})",
-        )
+        y0 = t.intercepto + t.pendiente * x0
+        y1 = t.intercepto + t.pendiente * x1
+        eje.plot([x0, x1], [y0, y1], color=_COLORES[2], linestyle="--", label=f"Theil-Sen (p={t.p_valor:.3f})")
     eje.set_xlabel("Año")
     eje.set_ylabel("Proporción")
     eje.grid(axis="y", linestyle=":", alpha=0.6)
@@ -397,17 +403,25 @@ def _linea_tendencia(resultado) -> Figure:
 def _barras_fenologia(resultado) -> Figure:
     figura = _figura(4.4)
     eje = figura.add_subplot(1, 1, 1)
-    eje.set_title("Fenología normalizada por mes")
+    titulo = "Fenología normalizada por mes"
+    if resultado.muertos_total:
+        titulo += f" · DEAD {resultado.muertos_total}"
+    eje.set_title(titulo)
     meses = list(range(1, 13))
     valores = []
     for mes in meses:
         fila = next((item for item in resultado.fenologia if item.mes == mes), None)
-        valores.append(0.0 if fila is None or fila.proporcion is None else float(fila.proporcion))
+        if fila is None:
+            valores.append(0.0)
+        elif fila.proporcion is not None:
+            valores.append(float(fila.proporcion))
+        else:
+            valores.append(float(fila.registros))
     if sum(valores) <= 0:
-        return _vacia(figura, "Fenología normalizada por mes")
+        return _vacia(figura, titulo)
     eje.bar(meses, valores, color=_COLOR)
     eje.set_xticks(meses, _MESES[1:])
-    eje.set_ylabel("Proporción")
+    eje.set_ylabel("Proporción" if resultado.fuente_esfuerzo != "ninguna" else "Registros")
     eje.grid(axis="y", linestyle=":", alpha=0.6)
     return figura
 
