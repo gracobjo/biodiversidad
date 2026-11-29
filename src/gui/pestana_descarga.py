@@ -19,7 +19,7 @@ from gui.comun import (
 from gui.hilos import TareaEnSegundoPlano
 from ingesta_gbif_sqlite import listar_especies_con_coordenadas
 from paises_gbif import buscar_paises
-from servicio_ingesta import Estimacion, ejecutar_ingesta, listar_ingestas
+from servicio_ingesta import Estimacion, ejecutar_ingesta, hay_credenciales_gbif, listar_ingestas
 
 
 class PestanaDescarga:
@@ -90,13 +90,13 @@ class PestanaDescarga:
         ttk.Combobox(
             avanzadas,
             textvariable=self.var_forzar_particion,
-            values=("", "año", "mes"),
-            width=8,
+            values=("", "año", "latitud"),
+            width=10,
             state="readonly",
         ).pack(side="left", padx=(0, 12))
         ttk.Label(
             avanzadas,
-            text="Vacío = automático (>100.000). «mes» parte siempre por meses para pruebas.",
+            text="Vacío = automático (>100.000). «latitud» parte por franjas aunque el total sea menor.",
         ).pack(side="left")
 
         ttk.Label(params, text="Buscar país:").grid(row=2, column=0, padx=(0, 4), pady=(8, 0), sticky="w")
@@ -356,15 +356,11 @@ class PestanaDescarga:
         gadm: str,
     ) -> None:
         try:
-            def confirmar(est: Estimacion) -> bool:
-                mensaje = (
-                    f"GBIF anuncia {est.total_gbif:,} registros (~{est.mb_estimados:.1f} MB, "
-                    f"{len(est.trozos)} trozos). El máximo es {est.maximo:,}. ¿Continuar?"
-                )
+            def _preguntar_si_no(titulo: str, mensaje: str) -> bool:
                 caja: list[bool] = []
 
                 def _preguntar() -> None:
-                    caja.append(messagebox.askyesno("Confirmar descarga", mensaje))
+                    caja.append(messagebox.askyesno(titulo, mensaje))
 
                 self.ctx.en_principal(_preguntar)
                 while not caja and not self.tarea.cancelada():
@@ -372,6 +368,21 @@ class PestanaDescarga:
 
                     time.sleep(0.1)
                 return bool(caja and caja[0])
+
+            def confirmar(est: Estimacion) -> bool:
+                return _preguntar_si_no(
+                    "Confirmar descarga",
+                    f"GBIF anuncia {est.total_gbif:,} registros (~{est.mb_estimados:.1f} MB, "
+                    f"{len(est.trozos)} trozos). El máximo es {est.maximo:,}. ¿Continuar?",
+                )
+
+            def proponer_download(est: Estimacion) -> bool:
+                return _preguntar_si_no(
+                    "Download API recomendada",
+                    f"Hay {est.total_gbif:,} registros (>100.000) y credenciales GBIF. "
+                    "La Download API no tiene tope de búsqueda y aporta DOI. "
+                    "¿Usarla ahora? (No = partición por latitud.)",
+                )
 
             forzar = (self.var_forzar_particion.get() or "").strip() or None
             resumen = ejecutar_ingesta(
@@ -385,6 +396,7 @@ class PestanaDescarga:
                 on_progreso=self._poner_progreso,
                 cancelado=self.tarea.cancelada,
                 confirmar=confirmar,
+                proponer_download_api=proponer_download if hay_credenciales_gbif() else None,
                 incremental=self.var_incremental.get(),
                 forzar_particion=forzar,
             )

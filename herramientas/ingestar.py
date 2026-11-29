@@ -21,7 +21,7 @@ truststore.inject_into_ssl()
 from database import get_session
 from descarga import descarga_max
 from gui.comun import filtro_gbif, paises_ingesta
-from servicio_ingesta import Estimacion, ejecutar_ingesta
+from servicio_ingesta import Estimacion, ejecutar_ingesta, hay_credenciales_gbif
 
 
 def main() -> None:
@@ -44,9 +44,14 @@ def main() -> None:
     parser.add_argument("--reanudar", type=int, default=None, help="ID de ingesta cancelada a reanudar.")
     parser.add_argument(
         "--forzar-particion",
-        choices=["año", "ano", "mes"],
+        choices=["año", "ano", "latitud"],
         default=None,
-        help="Parte por año o mes aunque no se pasen los 100.000.",
+        help="Parte por año o latitud aunque no se pasen los 100.000.",
+    )
+    parser.add_argument(
+        "--solo-estimar",
+        action="store_true",
+        help="Solo muestra la estimación y no descarga.",
     )
     args = parser.parse_args()
 
@@ -56,6 +61,18 @@ def main() -> None:
         print(
             f"Total {est.total_gbif:,} > máximo {est.maximo:,} "
             f"(~{est.mb_estimados:.1f} MB). Usa --si para continuar."
+        )
+        return False
+
+    def proponer_download(est: Estimacion) -> bool:
+        if args.download_api:
+            return True
+        if args.solo_estimar or args.forzar_particion:
+            return False
+        print(
+            f"Total {est.total_gbif:,} > 100.000 y hay credenciales GBIF. "
+            "Recomendado: --download-api (DOI, sin tope). "
+            "Para particionar por latitud sin cuenta: --forzar-particion latitud --si."
         )
         return False
 
@@ -74,12 +91,14 @@ def main() -> None:
         on_progreso=lambda _v, _m, texto: print(texto),
         cancelado=lambda: False,
         confirmar=confirmar,
+        proponer_download_api=proponer_download if hay_credenciales_gbif() else None,
         incremental=args.incremental or bool(args.interpretado_desde),
         download_api=args.download_api,
         formato=args.formato,
         reanudar_id=args.reanudar,
         forzar_particion=forzar,
         interpretado_desde=args.interpretado_desde,
+        solo_estimar=args.solo_estimar,
     )
     print(
         f"Ingesta {resumen.ingesta_id}: {resumen.estado} método={resumen.metodo} "
@@ -92,9 +111,12 @@ def main() -> None:
         print(resumen.aviso)
     if resumen.trozos:
         for i, t in enumerate(resumen.trozos, 1):
+            lat = ""
+            if t.get("lat_min") is not None:
+                lat = f" lat={t.get('lat_min')},{t.get('lat_max')}"
             print(
                 f"  Trozo {i}: {t.get('pais')} {t.get('year') or ''}"
-                f"{('/' + str(t['month'])) if t.get('month') else ''} "
+                f"{('/' + str(t['month'])) if t.get('month') else ''}{lat} "
                 f"total={t.get('total')} estado={t.get('estado')}"
             )
 
