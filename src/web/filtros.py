@@ -2,14 +2,14 @@
 
 from __future__ import annotations
 
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from typing import Any
 
 import streamlit as st
 
 from gui.comun import ControlesIndicador, filtro_kpi, nombres_de_familia, opciones_familias
 from kpis.filtros import FiltroKpi
-from web.datos import catalogo_web
+from web.datos import catalogo_web, provincias_web
 
 
 def _qp_get(clave: str, defecto: str = "") -> str:
@@ -32,6 +32,62 @@ def _escribir_query(valores: dict[str, str]) -> None:
     st.query_params.update(valores)
 
 
+def _nombre_cientifico(etiqueta: str) -> str:
+    """«Lynx pardinus — Lince ibérico» o «… (lince)» → «Lynx pardinus»."""
+    texto = etiqueta.strip()
+    for sep in (" — ", " – ", " - ", " ("):
+        if sep in texto:
+            return texto.split(sep, 1)[0].strip()
+    return texto
+
+
+def _coincide_especie(pedido: str, etiqueta: str) -> bool:
+    pedido = pedido.strip()
+    if not pedido:
+        return False
+    if etiqueta == pedido:
+        return True
+    cientifico = _nombre_cientifico(etiqueta)
+    if cientifico.lower() == pedido.lower():
+        return True
+    bajo = etiqueta.lower()
+    prefijo = pedido.lower()
+    return bajo.startswith(prefijo + " —") or bajo.startswith(prefijo + " –") or bajo.startswith(
+        prefijo + " -"
+    ) or bajo.startswith(prefijo + " (")
+
+
+def _etiquetas_desde_qp(
+    taxones_kpi: list[tuple[int, str, str | None]],
+    pedido_especie: str,
+    pedido_especies: str,
+) -> list[str]:
+    """Resuelve especie= / especies= a etiquetas del catálogo."""
+    pedidos: list[str] = []
+    if pedido_especie.strip():
+        pedidos.append(pedido_especie.strip())
+    pedidos.extend(p for p in pedido_especies.split("|") if p.strip())
+    if not pedidos:
+        return []
+    etiquetas = [et for _k, et, _f in taxones_kpi]
+    elegidas: list[str] = []
+    for pedido in pedidos:
+        for et in etiquetas:
+            if _coincide_especie(pedido, et) and et not in elegidas:
+                elegidas.append(et)
+                break
+    return elegidas
+
+
+def _familia_de_etiquetas(
+    taxones_kpi: list[tuple[int, str, str | None]], etiquetas: list[str]
+) -> str | None:
+    familias = {fam for _k, et, fam in taxones_kpi if et in etiquetas and fam}
+    if len(familias) == 1:
+        return next(iter(familias))
+    return None
+
+
 def barra_lateral() -> FiltroKpi:
     """Dibuja los filtros y devuelve un FiltroKpi. Persiste la vista en la URL."""
     cat = catalogo_web()
@@ -42,6 +98,18 @@ def barra_lateral() -> FiltroKpi:
 
     opciones_pais = ["Todos", "ES + PT", *sorted(paises_bd)]
     familias = opciones_familias(taxones_kpi)
+
+    qp_especie = _qp_get("especie")
+    qp_grupo = _qp_get("grupo")
+    qp_especies = _qp_get("especies")
+    pre_etiquetas = _etiquetas_desde_qp(taxones_kpi, qp_especie, qp_especies)
+    familia_qp = _qp_get("familia", "Todas las familias")
+    if pre_etiquetas and familia_qp in ("", "Todas las familias"):
+        fam_auto = _familia_de_etiquetas(taxones_kpi, pre_etiquetas)
+        if fam_auto and fam_auto in familias:
+            familia_qp = fam_auto
+    if qp_grupo and qp_grupo in familias and familia_qp in ("", "Todas las familias"):
+        familia_qp = qp_grupo
 
     with st.sidebar:
         st.header("Filtros")
@@ -61,25 +129,29 @@ def barra_lateral() -> FiltroKpi:
             if _qp_get("comunidad") not in comunidades
             else comunidades.index(_qp_get("comunidad")) + 1,
         )
-        provincias = cat["provincias"].get(comunidad if comunidad != "Todas las comunidades" else "", [])
+        # Sin comunidad elegida no listamos las 500+ provincias (DISTINCT ~5 s en MySQL).
         if comunidad == "Todas las comunidades":
-            provincias = cat["provincias_todas"]
+            provincias: list[str] = []
+        else:
+            provincias = provincias_web(comunidad)
+        qp_prov = _qp_get("provincia")
         provincia = st.selectbox(
             "Provincia",
             ["Todas las provincias", *provincias],
-            index=0
-            if _qp_get("provincia") not in provincias
-            else provincias.index(_qp_get("provincia")) + 1,
+            index=0 if qp_prov not in provincias else provincias.index(qp_prov) + 1,
+            disabled=comunidad == "Todas las comunidades",
         )
         familia = st.selectbox(
             "Familia",
             familias,
-            index=familias.index(_qp_get("familia", "Todas las familias"))
-            if _qp_get("familia", "Todas las familias") in familias
-            else 0,
+            index=familias.index(familia_qp) if familia_qp in familias else 0,
         )
         nombres_esp = nombres_de_familia(taxones_kpi, familia)
-        pre = [n for n in _qp_get("especies", "").split("|") if n and n in nombres_esp]
+        # Si la especie de la URL está en otra familia, ampliar opciones para mostrarla.
+        for et in pre_etiquetas:
+            if et not in nombres_esp:
+                nombres_esp = [*nombres_esp, et]
+        pre = [n for n in pre_etiquetas if n in nombres_esp]
         especies = st.multiselect("Especies", nombres_esp, default=pre)
         excluir_graves = st.checkbox("Excluir problemas graves", value=_qp_bool("graves"))
         excluir_duplicados = st.checkbox("Excluir duplicados probables", value=_qp_bool("duplicados"))
@@ -110,6 +182,27 @@ def barra_lateral() -> FiltroKpi:
         st.sidebar.error(str(exc))
         filtro = FiltroKpi()
 
+    # grupo= en URL (clase o familia) si no hay especies seleccionadas.
+    if qp_grupo and not especies and filtro.taxon_keys is None and filtro.taxon_key is None:
+        if qp_grupo in familias:
+            filtro = replace(filtro, familia=qp_grupo, clase=None)
+        else:
+            filtro = replace(filtro, familia=None, clase=qp_grupo)
+
+    especie_url = ""
+    if len(especies) == 1:
+        especie_url = _nombre_cientifico(especies[0])
+    elif qp_especie and not especies:
+        especie_url = qp_especie
+    grupo_url = ""
+    if not especies:
+        if filtro.clase:
+            grupo_url = filtro.clase
+        elif filtro.familia:
+            grupo_url = filtro.familia
+        elif qp_grupo:
+            grupo_url = qp_grupo
+
     _escribir_query(
         {
             "pais": pais,
@@ -118,7 +211,9 @@ def barra_lateral() -> FiltroKpi:
             "comunidad": "" if comunidad == "Todas las comunidades" else comunidad,
             "provincia": "" if provincia == "Todas las provincias" else provincia,
             "familia": familia,
-            "especies": "|".join(especies),
+            "especie": especie_url,
+            "grupo": grupo_url,
+            "especies": "|".join(_nombre_cientifico(e) for e in especies),
             "graves": "1" if excluir_graves else "0",
             "duplicados": "1" if excluir_duplicados else "0",
             "amenazadas": "1" if solo_amenazadas else "0",
