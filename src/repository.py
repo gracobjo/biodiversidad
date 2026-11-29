@@ -941,6 +941,7 @@ class BiodiversidadRepository:
         taxon_keys: Sequence[int] | None = None,
         familia: str | None = None,
         clase: str | None = None,
+        offset: int = 0,
     ) -> Sequence[Ocurrencia]:
         """
         Ordena solo las claves. MySQL falla con el error 1038 si el ORDER BY
@@ -979,6 +980,8 @@ class BiodiversidadRepository:
         if filtros:
             claves_stmt = claves_stmt.where(*filtros)
         claves_stmt = claves_stmt.order_by(*orden)
+        if offset and offset > 0:
+            claves_stmt = claves_stmt.offset(int(offset))
         if limite:
             claves_stmt = claves_stmt.limit(limite)
 
