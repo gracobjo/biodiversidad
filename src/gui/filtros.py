@@ -160,20 +160,31 @@ def montar_filtros_indicador(pestana: Any) -> None:
         variable=pestana.var_excluir_incertidumbre_kpi,
         command=pestana._marcar_exclusiones,
     ).grid(row=8, column=4, columnspan=4, sticky="w", pady=(4, 0))
+    pestana.var_solo_peninsula_kpi = tk.BooleanVar(value=True)
+    ttk.Checkbutton(
+        filtros,
+        text="Solo península (sin islas)",
+        variable=pestana.var_solo_peninsula_kpi,
+        command=pestana._marcar_exclusiones,
+    ).grid(row=9, column=0, columnspan=4, sticky="w", pady=(4, 0))
 
-    ttk.Label(filtros, text="Periodo A:").grid(row=9, column=0, pady=(8, 0), sticky="w")
+    ttk.Label(filtros, text="Periodo A:").grid(row=10, column=0, pady=(8, 0), sticky="w")
     pestana.var_periodo_a_desde = tk.StringVar(value="")
     pestana.var_periodo_a_hasta = tk.StringVar(value="")
-    ttk.Entry(filtros, textvariable=pestana.var_periodo_a_desde, width=8).grid(row=9, column=1, sticky="w", pady=(8, 0))
-    ttk.Entry(filtros, textvariable=pestana.var_periodo_a_hasta, width=8).grid(
-        row=9, column=2, sticky="w", pady=(8, 0)
+    ttk.Entry(filtros, textvariable=pestana.var_periodo_a_desde, width=8).grid(
+        row=10, column=1, sticky="w", pady=(8, 0)
     )
-    ttk.Label(filtros, text="Periodo B:").grid(row=9, column=3, pady=(8, 0), sticky="w")
+    ttk.Entry(filtros, textvariable=pestana.var_periodo_a_hasta, width=8).grid(
+        row=10, column=2, sticky="w", pady=(8, 0)
+    )
+    ttk.Label(filtros, text="Periodo B:").grid(row=10, column=3, pady=(8, 0), sticky="w")
     pestana.var_periodo_b_desde = tk.StringVar(value="")
     pestana.var_periodo_b_hasta = tk.StringVar(value="")
-    ttk.Entry(filtros, textvariable=pestana.var_periodo_b_desde, width=8).grid(row=9, column=4, sticky="w", pady=(8, 0))
+    ttk.Entry(filtros, textvariable=pestana.var_periodo_b_desde, width=8).grid(
+        row=10, column=4, sticky="w", pady=(8, 0)
+    )
     ttk.Entry(filtros, textvariable=pestana.var_periodo_b_hasta, width=8).grid(
-        row=9, column=5, sticky="w", pady=(8, 0)
+        row=10, column=5, sticky="w", pady=(8, 0)
     )
 
     pestana.cb_pais_kpi.bind("<<ComboboxSelected>>", pestana._al_cambiar_pais_kpi)

@@ -1,6 +1,6 @@
 """Tendencias normalizadas y fenología. Desde la raíz:
 
-    uv run python src/kpi_tendencias.py --pais ES --clase Mammalia --desde 2015 --hasta 2024
+    uv run python src/kpi_tendencias.py --pais ES,PT --especie 2435261 --desde 2015 --hasta 2025 --solo-peninsula
 """
 
 from __future__ import annotations
@@ -33,9 +33,23 @@ def main() -> None:
     parser.add_argument("--comunidad", default="")
     parser.add_argument("--clase", default="")
     parser.add_argument("--especie", default="", help="Claves de taxón separadas por comas.")
+    parser.add_argument(
+        "--solo-peninsula",
+        action=argparse.BooleanOptionalAction,
+        default=True,
+        help="Excluye Canarias, Baleares, Ceuta, Melilla, Azores y Madeira (activo por defecto).",
+    )
+    parser.add_argument(
+        "--excluir-dataset",
+        default="",
+        help="UUIDs de dataset separados por comas; se quitan de la especie y del esfuerzo.",
+    )
     args = parser.parse_args()
     paises = tuple(parte.strip().upper() for parte in args.pais.split(",") if parte.strip()) or None
     claves = tuple(int(parte) for parte in args.especie.split(",") if parte.strip()) or None
+    excluidos = tuple(
+        parte.strip().lower() for parte in args.excluir_dataset.split(",") if parte.strip()
+    )
     filtro = FiltroKpi(
         paises=paises,
         anio_min=_entero(args.desde),
@@ -47,6 +61,9 @@ def main() -> None:
         excluir_graves=True,
         excluir_duplicados=True,
         excluir_atipicas=True,
+        solo_peninsula=bool(args.solo_peninsula),
+        excluir_datasets=excluidos,
+        separar_lobo_perro=True,
     )
     with get_session() as session:
         resultado = por_tendencia(session, filtro)
@@ -76,6 +93,10 @@ def main() -> None:
             f"{punto.anio:6d}{marca} {punto.registros:8d} {punto.esfuerzo:10d} "
             f"{prop:>12} {punto.celdas_10km:7d}"
         )
+    if resultado.exclusiones:
+        print("Exclusiones por año (especie / esfuerzo):")
+        for fila in resultado.exclusiones:
+            print(f"  {fila.anio}: especie -{fila.especie}, esfuerzo -{fila.esfuerzo}")
     if resultado.mes_pico:
         print(f"Mes de máxima actividad: {resultado.mes_pico}")
     if resultado.concentracion_r is not None:
