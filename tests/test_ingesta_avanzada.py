@@ -69,7 +69,14 @@ def test_leer_simple_csv_y_dwca_rellenan_species_key_issues_y_gadm(sesion: Sessi
     assert dwca[0]["speciesKey"] == 2435261
     assert dwca[0]["gadm"]["level1"]["gid"] == "ESP.8_1"
     assert "COORDINATE_ROUNDED" in dwca[0]["issues"]
-    assert dwca[0]["media"][0]["identifier"] == "https://example.org/lynx.jpg"
+    media = dwca[0]["media"][0]
+    assert media["identifier"] == "https://example.org/lynx.jpg"
+    assert media["license"] == "http://creativecommons.org/licenses/by-nc/4.0/"
+    assert media["creator"] == "Ana"
+    assert media["rightsHolder"] == "Ana"
+    assert media["publisher"] == "iNaturalist"
+    assert media["created"] == "2021-07-01T10:00:00Z"
+    assert media["title"] == "Lince"
 
     sesion.add(
         Taxon(
@@ -87,6 +94,82 @@ def test_leer_simple_csv_y_dwca_rellenan_species_key_issues_y_gadm(sesion: Sessi
     assert occ is not None
     assert occ.raw_json is not None
     assert occ.raw_json["media"][0]["identifier"] == "https://example.org/lynx.jpg"
+    assert occ.raw_json["media"][0]["license"].endswith("/by-nc/4.0/")
+
+
+def test_upsert_dwca_no_borra_campos_con_valor(sesion: Session):
+    """Al reimportar, un campo relleno no cae ante uno vacío del DWCA."""
+    from repository import BiodiversidadRepository
+
+    sesion.add(
+        Taxon(
+            taxon_key=2435261,
+            scientific_name="Lynx pardinus",
+            canonical_name="Lynx pardinus",
+            taxon_rank="SPECIES",
+            taxonomic_status="ACCEPTED",
+        )
+    )
+    sesion.flush()
+    repo = BiodiversidadRepository(sesion)
+    repo.upsert_ocurrencias(
+        [
+            {
+                "key": 900010,
+                "taxonKey": 2435261,
+                "speciesKey": 2435261,
+                "scientificName": "Lynx pardinus",
+                "countryCode": "ES",
+                "publishingOrgKey": "28eb1a3f-1c15-4a95-931a-4af90ecb574d",
+                "locality": "Doñana",
+                "decimalLatitude": 37.1,
+                "decimalLongitude": -6.4,
+                "year": 2020,
+                "media": [
+                    {
+                        "type": "StillImage",
+                        "identifier": "https://example.org/a.jpg",
+                        "license": "http://creativecommons.org/licenses/by/4.0/",
+                        "creator": "Eva",
+                    }
+                ],
+            }
+        ]
+    )
+    sesion.flush()
+    # Reimportación DWCA incompleta: sin publishingOrgKey, locality ni license
+    repo.upsert_ocurrencias(
+        [
+            {
+                "key": 900010,
+                "taxonKey": 2435261,
+                "speciesKey": 2435261,
+                "scientificName": "Lynx pardinus",
+                "countryCode": "ES",
+                "publishingOrgKey": None,
+                "locality": None,
+                "decimalLatitude": 37.1,
+                "decimalLongitude": -6.4,
+                "year": 2020,
+                "media": [
+                    {
+                        "type": "StillImage",
+                        "identifier": "https://example.org/a.jpg",
+                        "format": "image/jpeg",
+                    }
+                ],
+            }
+        ]
+    )
+    sesion.expire_all()
+    occ = sesion.get(Ocurrencia, 900010)
+    assert occ is not None
+    assert occ.locality == "Doñana"
+    assert occ.raw_json["publishingOrgKey"] == "28eb1a3f-1c15-4a95-931a-4af90ecb574d"
+    assert occ.raw_json["locality"] == "Doñana"
+    assert occ.raw_json["media"][0]["license"].endswith("/by/4.0/")
+    assert occ.raw_json["media"][0]["creator"] == "Eva"
+    assert occ.raw_json["media"][0]["format"] == "image/jpeg"
 
 
 @responses.activate

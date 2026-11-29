@@ -597,13 +597,150 @@ def filas_simple_csv_a_registros(df: pd.DataFrame) -> list[dict[str, Any]]:
     return salida
 
 
+# Campos de media que trae occurrence/search y multimedia.txt del DWCA.
+CAMPOS_MEDIA = (
+    "type",
+    "format",
+    "identifier",
+    "references",
+    "title",
+    "created",
+    "creator",
+    "contributor",
+    "publisher",
+    "license",
+    "rightsHolder",
+)
+
+# Enteros / floats habituales al volcar occurrence.txt al dict de la búsqueda.
+_CAMPOS_ENTEROS_DWCA = {
+    "taxonKey",
+    "speciesKey",
+    "acceptedTaxonKey",
+    "kingdomKey",
+    "phylumKey",
+    "classKey",
+    "orderKey",
+    "familyKey",
+    "genusKey",
+    "year",
+    "month",
+    "day",
+    "individualCount",
+}
+_CAMPOS_FLOAT_DWCA = {
+    "decimalLatitude",
+    "decimalLongitude",
+    "coordinateUncertaintyInMeters",
+    "elevation",
+    "depth",
+}
+
+
+def _oid(valor: Any) -> str | None:
+    if valor is None or (isinstance(valor, float) and pd.isna(valor)):
+        return None
+    texto = str(valor).strip()
+    if texto in ("", "nan", "None"):
+        return None
+    if texto.replace(".", "", 1).isdigit():
+        return str(int(float(texto)))
+    return texto
+
+
+def _celda_dwca(valor: Any) -> Any:
+    if valor is None or (isinstance(valor, float) and pd.isna(valor)):
+        return None
+    if isinstance(valor, str) and valor.strip() in ("", "nan", "None"):
+        return None
+    return valor
+
+
+def _media_desde_fila(fila: pd.Series | dict[str, Any]) -> dict[str, Any]:
+    item: dict[str, Any] = {}
+    for campo in CAMPOS_MEDIA:
+        texto = _texto(fila.get(campo) if hasattr(fila, "get") else fila[campo] if campo in fila else None)
+        if campo == "type":
+            item[campo] = texto or "StillImage"
+        elif texto:
+            item[campo] = texto
+    return item
+
+
+def _gadm_desde_fila(fila: pd.Series) -> dict[str, Any]:
+    gadm: dict[str, Any] = {}
+    for nivel, gcol, ncol in (
+        ("level0", "level0Gid", "level0Name"),
+        ("level1", "level1Gid", "level1Name"),
+        ("level2", "level2Gid", "level2Name"),
+        ("level3", "level3Gid", "level3Name"),
+    ):
+        gid = _texto(fila.get(gcol)) or _texto(fila.get(f"gadm{gcol[0].upper()}{gcol[1:]}"))
+        name = _texto(fila.get(ncol)) or _texto(fila.get(f"gadm{ncol[0].upper()}{ncol[1:]}"))
+        if nivel == "level0":
+            gid = gid or _texto(fila.get("gadmLevel0Gid"))
+            name = name or _texto(fila.get("gadmLevel0Name"))
+        if nivel == "level1":
+            gid = gid or _texto(fila.get("gadmLevel1Gid"))
+            name = name or _texto(fila.get("gadmLevel1Name"))
+        if nivel == "level2":
+            gid = gid or _texto(fila.get("gadmLevel2Gid"))
+            name = name or _texto(fila.get("gadmLevel2Name"))
+        if nivel == "level3":
+            gid = gid or _texto(fila.get("gadmLevel3Gid"))
+            name = name or _texto(fila.get("gadmLevel3Name"))
+        if gid or name:
+            gadm[nivel] = {"gid": gid, "name": name}
+    return gadm
+
+
+def _fila_a_dict(fila: pd.Series) -> dict[str, Any]:
+    """Copia las columnas no vacías de occurrence/verbatim al estilo de la búsqueda."""
+    registro: dict[str, Any] = {}
+    for col, bruto in fila.items():
+        valor = _celda_dwca(bruto)
+        if valor is None:
+            continue
+        nombre = str(col)
+        if nombre in {"id", "issue", "issues"}:
+            continue
+        if nombre in _CAMPOS_ENTEROS_DWCA:
+            convertido = _entero(valor)
+            if convertido is not None:
+                registro[nombre] = convertido
+            continue
+        if nombre in _CAMPOS_FLOAT_DWCA:
+            convertido = _float(valor)
+            if convertido is not None:
+                registro[nombre] = convertido
+            continue
+        texto = _texto(valor)
+        if texto:
+            registro[nombre] = texto
+    return registro
+
+
+def _indice_por_gbif(df: pd.DataFrame | None) -> dict[str, pd.Series]:
+    if df is None or df.empty:
+        return {}
+    id_col = next((c for c in ("gbifID", "id", "coreid", "CoreId") if c in df.columns), None)
+    if id_col is None:
+        return {}
+    salida: dict[str, pd.Series] = {}
+    for _, fila in df.iterrows():
+        oid = _oid(fila.get(id_col))
+        if oid:
+            salida[oid] = fila
+    return salida
+
+
 def filas_dwca_a_registros(
     ocurrencias: pd.DataFrame,
     *,
     multimedia: pd.DataFrame | None = None,
     verbatim: pd.DataFrame | None = None,
 ) -> list[dict[str, Any]]:
-    """DWCA: occurrence.txt (+ multimedia opcional). Rellena species_key, issues y GADM."""
+    """DWCA: occurrence.txt (+ multimedia y verbatim). Media con los mismos campos que la búsqueda."""
     salida: list[dict[str, Any]] = []
     media_por_id: dict[str, list[dict[str, Any]]] = {}
     if multimedia is not None and not multimedia.empty:
@@ -613,81 +750,47 @@ def filas_dwca_a_registros(
         )
         if id_col is not None:
             for _, fila in multimedia.iterrows():
-                bruto = fila.get(id_col)
-                if pd.isna(bruto) or bruto is None or str(bruto).strip() == "":
+                oid = _oid(fila.get(id_col))
+                if not oid:
                     continue
-                texto = str(bruto).strip()
-                oid = str(int(float(texto))) if texto.replace(".", "", 1).isdigit() else texto
-                media_por_id.setdefault(oid, []).append(
-                    {
-                        "type": _texto(fila.get("type")) or "StillImage",
-                        "format": _texto(fila.get("format")),
-                        "identifier": _texto(fila.get("identifier")),
-                        "references": _texto(fila.get("references")),
-                    }
-                )
+                item = _media_desde_fila(fila)
+                if item.get("identifier"):
+                    media_por_id.setdefault(oid, []).append(item)
+    verbatim_por_id = _indice_por_gbif(verbatim)
     for _, fila in ocurrencias.iterrows():
         clave = fila.get("gbifID") or fila.get("id")
-        if clave is None or (isinstance(clave, float) and pd.isna(clave)) or str(clave).strip() in ("", "nan"):
+        oid = _oid(clave)
+        if not oid:
             continue
-        oid = str(int(float(clave))) if str(clave).replace(".", "", 1).isdigit() else str(clave)
-        gadm = {}
-        for nivel, col in (
-            ("level0", "level0Gid"),
-            ("level1", "level1Gid"),
-            ("level2", "level2Gid"),
-            ("level3", "level3Gid"),
-        ):
-            gid = _texto(fila.get(col) or fila.get(f"gadm{nivel[-1]}Gid"))
-            name = _texto(
-                fila.get(col.replace("Gid", "Name") if col.endswith("Gid") else None)
-                or fila.get(f"{nivel}Name")
-            )
-            # Columnas frecuentes en DWCA de GBIF
-            if nivel == "level1":
-                gid = gid or _texto(fila.get("gadmLevel1Gid") or fila.get("stateProvince"))
-                name = name or _texto(fila.get("gadmLevel1Name") or fila.get("stateProvince"))
-            if nivel == "level0":
-                gid = gid or _texto(fila.get("gadmLevel0Gid"))
-                name = name or _texto(fila.get("gadmLevel0Name"))
-            if gid or name:
-                gadm[nivel] = {"gid": gid, "name": name}
-        # Nombres GADM explícitos si vienen
-        for nivel, gcol, ncol in (
-            ("level0", "gadmLevel0Gid", "gadmLevel0Name"),
-            ("level1", "gadmLevel1Gid", "gadmLevel1Name"),
-            ("level2", "gadmLevel2Gid", "gadmLevel2Name"),
-            ("level3", "gadmLevel3Gid", "gadmLevel3Name"),
-        ):
-            gid = _texto(fila.get(gcol))
-            name = _texto(fila.get(ncol))
-            if gid or name:
-                gadm[nivel] = {"gid": gid, "name": name}
-        registro: dict[str, Any] = {
-            "key": int(float(clave)),
-            "taxonKey": _entero(fila.get("taxonKey")),
-            "speciesKey": _entero(fila.get("speciesKey")),
-            "scientificName": _texto(fila.get("scientificName")),
-            "acceptedScientificName": _texto(fila.get("acceptedScientificName")),
-            "taxonRank": _texto(fila.get("taxonRank")),
-            "countryCode": _texto(fila.get("countryCode")),
-            "decimalLatitude": _float(fila.get("decimalLatitude")),
-            "decimalLongitude": _float(fila.get("decimalLongitude")),
-            "coordinateUncertaintyInMeters": _float(fila.get("coordinateUncertaintyInMeters")),
-            "year": _entero(fila.get("year")),
-            "month": _entero(fila.get("month")),
-            "day": _entero(fila.get("day")),
-            "eventDate": _texto(fila.get("eventDate")),
-            "basisOfRecord": _texto(fila.get("basisOfRecord")),
-            "datasetKey": _texto(fila.get("datasetKey")),
-            "publishingOrgKey": _texto(fila.get("publishingOrgKey")),
-            "issues": _issues(fila.get("issue") or fila.get("issues")),
-            "lifeStage": _texto(fila.get("lifeStage")),
-            "vitality": _texto(fila.get("vitality")),
-            "media": media_por_id.get(oid) or media_por_id.get(str(clave)) or [],
-        }
+        registro = _fila_a_dict(fila)
+        # verbatim rellena huecos (p. ej. country, geodeticDatum, associatedMedia)
+        verbo = verbatim_por_id.get(oid)
+        if verbo is not None:
+            for campo, valor in _fila_a_dict(verbo).items():
+                if campo not in registro or registro.get(campo) in (None, "", [], {}):
+                    registro[campo] = valor
+        registro["key"] = int(oid)
+        registro["gbifID"] = oid
+        registro["issues"] = _issues(fila.get("issue") or fila.get("issues") or registro.get("issues"))
+        gadm = _gadm_desde_fila(fila)
         if gadm:
             registro["gadm"] = gadm
+        registro["media"] = media_por_id.get(oid) or []
+        # Tipos numéricos críticos para el upsert aunque vengan como texto suelto
+        for campo, caster in (
+            ("taxonKey", _entero),
+            ("speciesKey", _entero),
+            ("year", _entero),
+            ("month", _entero),
+            ("day", _entero),
+            ("decimalLatitude", _float),
+            ("decimalLongitude", _float),
+            ("coordinateUncertaintyInMeters", _float),
+        ):
+            if campo in registro:
+                convertido = caster(registro[campo])
+                if convertido is not None:
+                    registro[campo] = convertido
         salida.append(registro)
     return salida
 
@@ -718,7 +821,12 @@ def leer_download_zip(ruta_o_bytes: Path | bytes, formato: str = "DWCA") -> list
             if multi_name:
                 with zf.open(multi_name) as fh:
                     multi = pd.read_csv(fh, sep="\t", dtype=str, low_memory=False)
-            return filas_dwca_a_registros(occ, multimedia=multi)
+            verbo = None
+            verbo_name = next((n for n in nombres if n.endswith("verbatim.txt") or n == "verbatim.txt"), None)
+            if verbo_name:
+                with zf.open(verbo_name) as fh:
+                    verbo = pd.read_csv(fh, sep="\t", dtype=str, low_memory=False)
+            return filas_dwca_a_registros(occ, multimedia=multi, verbatim=verbo)
     finally:
         if not isinstance(ruta_o_bytes, bytes):
             buffer.close()
