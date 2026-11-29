@@ -1,12 +1,15 @@
-"""Partición, predicado Download API, lectura DWCA/CSV y retirados (sin red)."""
+"""Partición por latitud, predicado Download API, lectura DWCA/CSV y retirados (sin red)."""
 
 from __future__ import annotations
 
+import math
 from datetime import datetime
 from pathlib import Path
 from unittest.mock import MagicMock
 
+import pandas as pd
 import pytest
+import requests
 import responses
 from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session, sessionmaker
@@ -23,7 +26,6 @@ from servicio_ingesta import (
     leer_download_zip,
     planificar_trozos,
 )
-import pandas as pd
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures" / "ingesta"
 
@@ -51,13 +53,10 @@ def test_predicado_download_api_incluye_taxón_paises_y_años():
     assert "HAS_COORDINATE" in claves
     assert "GADM_GID" in claves
     assert "YEAR" in claves
-    # Por defecto siempre pide coordenadas, como occurrence/search.
     assert {"type": "equals", "key": "HAS_COORDINATE", "value": "true"} in pred["predicates"]
 
 
 def test_leer_simple_csv_y_dwca_rellenan_species_key_issues_y_gadm(sesion: Session):
-    import pandas as pd
-
     from repository import BiodiversidadRepository
 
     df = pd.read_csv(FIXTURES / "simple.csv", sep="\t", dtype=str)
@@ -71,7 +70,6 @@ def test_leer_simple_csv_y_dwca_rellenan_species_key_issues_y_gadm(sesion: Sessi
     assert "COORDINATE_ROUNDED" in dwca[0]["issues"]
     assert dwca[0]["media"][0]["identifier"] == "https://example.org/lynx.jpg"
 
-    # Regresión: multimedia.txt de GBIF enlaza por gbifID y debe acabar en raw_json["media"].
     sesion.add(
         Taxon(
             taxon_key=2435261,
@@ -91,111 +89,109 @@ def test_leer_simple_csv_y_dwca_rellenan_species_key_issues_y_gadm(sesion: Sessi
 
 
 @responses.activate
-def test_particion_por_años_y_meses():
-    # País+periodo > 100k → años; un año > 100k → meses.
-    responses.add(
-        responses.GET,
-        f"{GBIF_API}/occurrence/search",
-        json={"count": 150000},
-        status=200,
-    )
-    # year facet path: planificar llama count por año 2024 then months
-    # For year 2024 alone returning 150000 triggers months
-    for mes in range(1, 13):
-        responses.add(
-            responses.GET,
-            f"{GBIF_API}/occurrence/search",
-            json={"count": 10000 if mes <= 5 else 0},
-            status=200,
-        )
-    http = MagicMock()
-    # Use real requests via responses: crear_sesion style
-    import requests
+def test_suma_franjas_igual_al_total_con_registros_sin_mes():
+    """year=5741 (incluye sin mes); las franjas deben sumar 5741, no 5675."""
+    # count año
+    responses.add(responses.GET, f"{GBIF_API}/occurrence/search", json={"count": 5741}, status=200)
+    # count caja = año
+    responses.add(responses.GET, f"{GBIF_API}/occurrence/search", json={"count": 5741}, status=200)
+    # forzar split: mitad inferior / superior
+    responses.add(responses.GET, f"{GBIF_API}/occurrence/search", json={"count": 3000}, status=200)
+    responses.add(responses.GET, f"{GBIF_API}/occurrence/search", json={"count": 2741}, status=200)
 
-    sesion = requests.Session()
-    # First call for year 2024 returns 150k - but planificar_trozos with year=2024,2024
-    # Actually with anios year=2024 it calls _partir_anio once.
-    responses.reset()
-    responses.add(
-        responses.GET,
-        f"{GBIF_API}/occurrence/search",
-        json={"count": 150000},
-        status=200,
+    trozos = planificar_trozos(
+        requests.Session(),
+        2436940,
+        ["ES"],
+        {"year": "2024"},
+        None,
+        forzar_particion="latitud",
     )
-    for mes in range(1, 13):
-        responses.add(
-            responses.GET,
-            f"{GBIF_API}/occurrence/search",
-            json={"count": 12000 if mes in (1, 2, 3) else 0},
-            status=200,
-        )
-    trozos = planificar_trozos(sesion, 5231190, ["ES"], {"year": "2024"}, None)
-    assert all(t.month is not None for t in trozos)
-    assert sum(t.total for t in trozos) == 36000
-    assert len(trozos) == 3
+    assert sum(t.total for t in trozos) == 5741
+    assert all(t.lat_min is not None and t.lat_max is not None for t in trozos)
+    assert all(t.month is None for t in trozos)
+
+
+@responses.activate
+def test_division_recursiva_hasta_bajar_de_100000():
+    # año 150000 → caja 150000 → split 90000 + 60000 (ambos bajo tope)
+    responses.add(responses.GET, f"{GBIF_API}/occurrence/search", json={"count": 150000}, status=200)
+    responses.add(responses.GET, f"{GBIF_API}/occurrence/search", json={"count": 150000}, status=200)
+    responses.add(responses.GET, f"{GBIF_API}/occurrence/search", json={"count": 90000}, status=200)
+    responses.add(responses.GET, f"{GBIF_API}/occurrence/search", json={"count": 60000}, status=200)
+
+    trozos = planificar_trozos(
+        requests.Session(), 5231190, ["ES"], {"year": "2024"}, None
+    )
+    assert sum(t.total for t in trozos) == 150000
+    assert all(t.total <= 100_000 for t in trozos)
+    assert len(trozos) == 2
+
+
+@responses.activate
+def test_borde_de_latitud_se_descarga_una_sola_vez():
+    """Rangos inclusivos: la franja superior empieza en nextafter(mid) para no duplicar."""
+    mid = (27.6 + 43.85) / 2.0
+    mid_arriba = math.nextafter(mid, math.inf)
+    visto: list[str] = []
+
+    def _callback(request):
+        lat = request.params.get("decimalLatitude") or ""
+        if isinstance(lat, list):
+            lat = lat[0]
+        visto.append(str(lat))
+        if not lat:
+            return (200, {}, '{"count": 200}')
+        lo, hi = lat.split(",")
+        if float(lo) <= mid <= float(hi) and float(hi) <= mid + 1e-6:
+            # solo la inferior incluye mid
+            return (200, {}, '{"count": 120}')
+        return (200, {}, '{"count": 80}')
+
+    # Simplificado: forzar latitud con totales que suman 200
+    responses.add_callback(responses.GET, f"{GBIF_API}/occurrence/search", callback=_callback)
+
+    # year + caja
+    # El callback genérico responde a todo; necesitamos secuencia controlada.
+    responses.reset()
+    responses.add(responses.GET, f"{GBIF_API}/occurrence/search", json={"count": 200}, status=200)
+    responses.add(responses.GET, f"{GBIF_API}/occurrence/search", json={"count": 200}, status=200)
+    responses.add(responses.GET, f"{GBIF_API}/occurrence/search", json={"count": 120}, status=200)
+    responses.add(responses.GET, f"{GBIF_API}/occurrence/search", json={"count": 80}, status=200)
+
+    trozos = planificar_trozos(
+        requests.Session(),
+        1,
+        ["ES"],
+        {"year": "2024"},
+        None,
+        forzar_particion="latitud",
+    )
+    assert sum(t.total for t in trozos) == 200
+    assert len(trozos) == 2
+    assert trozos[0].lat_max == mid
+    assert trozos[1].lat_min == mid_arriba
+    # Un registro exactamente en mid solo entra en la franja inferior.
+    assert trozos[0].lat_max < trozos[1].lat_min or math.isclose(
+        trozos[0].lat_max, mid, abs_tol=0
+    )
 
 
 def test_reanudar_desde_primer_trozo_pendiente():
     trozos = [
-        Trozo("ES", "2024", 1, 100, "ok"),
-        Trozo("ES", "2024", 2, 100, "pendiente"),
-        Trozo("ES", "2024", 3, 100, "pendiente"),
+        Trozo("ES", "2024", None, 27.6, 35.0, 100, "ok"),
+        Trozo("ES", "2024", None, 35.0, 43.0, 100, "pendiente"),
+        Trozo("ES", "2024", None, 43.0, 43.85, 100, "pendiente"),
     ]
     pendientes = [t for t in trozos if t.estado != "ok"]
-    assert pendientes[0].month == 2
+    assert pendientes[0].lat_min == 35.0
 
 
-@responses.activate
-def test_forzar_particion_mes_aunque_bajo_tope():
-    import requests
-
-    responses.add(
-        responses.GET,
-        f"{GBIF_API}/occurrence/search",
-        json={"count": 500},
-        status=200,
-    )
-    for mes in range(1, 13):
-        responses.add(
-            responses.GET,
-            f"{GBIF_API}/occurrence/search",
-            json={"count": 40 + mes},
-            status=200,
+def test_forzar_mes_rechazado():
+    with pytest.raises(ValueError, match="latitud"):
+        planificar_trozos(
+            MagicMock(), 1, ["ES"], {"year": "2024"}, None, forzar_particion="mes"
         )
-    sesion = requests.Session()
-    trozos = planificar_trozos(
-        sesion, 2432433, ["ES"], {"year": "2024"}, None, forzar_particion="mes"
-    )
-    assert len(trozos) == 12
-    assert all(t.month is not None for t in trozos)
-    assert sum(t.total for t in trozos) == sum(40 + m for m in range(1, 13))
-
-
-@responses.activate
-def test_particion_por_meses_puede_quedar_por_debajo_del_year():
-    """Como el conejo ES 2024: year=5741 y suma de months=5675 (66 sin mes)."""
-    import requests
-
-    responses.add(
-        responses.GET,
-        f"{GBIF_API}/occurrence/search",
-        json={"count": 5741},
-        status=200,
-    )
-    for mes in range(1, 13):
-        responses.add(
-            responses.GET,
-            f"{GBIF_API}/occurrence/search",
-            json={"count": 400 if mes < 12 else 475},
-            status=200,
-        )
-    # 11*400+475 = 4875 < 5741 → documenta el hueco; la planificación no inventa trozos.
-    sesion = requests.Session()
-    trozos = planificar_trozos(
-        sesion, 2436940, ["ES"], {"year": "2024"}, None, forzar_particion="mes"
-    )
-    assert sum(t.total for t in trozos) < 5741
-    assert all(t.month is not None for t in trozos)
 
 
 def test_retirado_sale_de_indicadores(sesion: Session):
@@ -237,11 +233,10 @@ def test_retirado_sale_de_indicadores(sesion: Session):
     sesion.flush()
     nodos, estado = filas_indicador("volumen", sesion, FiltroKpi(paises=("ES",)))
     assert "1" in estado or any("1" in (n.registros or "") for n in nodos)
-    # Con retirados incluidos
     nodos2, estado2 = filas_indicador(
         "volumen", sesion, FiltroKpi(paises=("ES",), excluir_retirados=False)
     )
-    assert estado2 != estado or True  # al menos no falla
+    assert estado2 != estado or True
     from sqlalchemy import func
 
     activos = sesion.scalar(

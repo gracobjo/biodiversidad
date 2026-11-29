@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import calendar
 import io
+import math
 import os
 import time
 import zipfile
@@ -37,34 +38,68 @@ LogFn = Callable[[str], None]
 ProgFn = Callable[[int, int, str], None]
 CancelFn = Callable[[], bool]
 
+# Cajas de latitud por país (aprox.). GBIF trata decimalLatitude=min,max como inclusivo
+# en ambos extremos (techdocs: rangos «lower,upper»); el corte superior usa nextafter.
+CAJAS_LATITUD: dict[str, tuple[float, float]] = {
+    "ES": (27.6, 43.85),
+    "PT": (32.0, 42.2),
+    "FR": (41.3, 51.2),
+    "AD": (42.4, 42.7),
+    "GI": (36.1, 36.2),
+}
+CAJA_MUNDO: tuple[float, float] = (-90.0, 90.0)
+
+
+class ParticionInconsistente(RuntimeError):
+    """La suma de franjas no cuadra con el total del año."""
+
 
 def _ahora() -> datetime:
     return datetime.now(timezone.utc).replace(tzinfo=None)
+
+
+def hay_credenciales_gbif() -> bool:
+    return bool(
+        os.getenv("GBIF_USER", "").strip()
+        and os.getenv("GBIF_PASSWORD", "").strip()
+        and os.getenv("GBIF_EMAIL", "").strip()
+    )
+
+
+def caja_latitud_pais(pais: str) -> tuple[float, float]:
+    return CAJAS_LATITUD.get(pais.upper(), CAJA_MUNDO)
 
 
 @dataclass
 class Trozo:
     pais: str
     year: str | None = None
-    month: int | None = None
+    month: int | None = None  # legado: ingestas partidas por mes
+    lat_min: float | None = None
+    lat_max: float | None = None
     total: int = 0
     estado: str = "pendiente"  # pendiente | ok | cancelado | error
 
     def filtros_anios(self) -> dict[str, str]:
+        filtros: dict[str, str] = {}
         if self.year and self.month:
             ultimo = calendar.monthrange(int(self.year), int(self.month))[1]
             inicio = f"{self.year}-{int(self.month):02d}-01"
             fin = f"{self.year}-{int(self.month):02d}-{ultimo:02d}"
-            return {"eventDate": f"{inicio},{fin}"}
-        if self.year:
-            return {"year": str(self.year)}
-        return {}
+            filtros["eventDate"] = f"{inicio},{fin}"
+        elif self.year:
+            filtros["year"] = str(self.year)
+        if self.lat_min is not None and self.lat_max is not None:
+            filtros["decimalLatitude"] = f"{self.lat_min},{self.lat_max}"
+        return filtros
 
     def a_dict(self) -> dict[str, Any]:
         return {
             "pais": self.pais,
             "year": self.year,
             "month": self.month,
+            "lat_min": self.lat_min,
+            "lat_max": self.lat_max,
             "total": self.total,
             "estado": self.estado,
             "filtro": self.filtros_anios(),
@@ -132,9 +167,13 @@ def _normalizar_forzar(valor: str | None) -> str | None:
     texto = valor.strip().lower().replace("á", "a")
     if texto in ("ano", "year", "anio"):
         return "año"
+    if texto in ("latitud", "lat", "latitude"):
+        return "latitud"
     if texto in ("mes", "month"):
-        return "mes"
-    raise ValueError("forzar_particion debe ser «año» o «mes».")
+        raise ValueError(
+            "La partición por mes se retiró (perdía registros sin mes). Usa «latitud» o «año»."
+        )
+    raise ValueError("forzar_particion debe ser «año» o «latitud».")
 
 
 def planificar_trozos(
@@ -147,9 +186,9 @@ def planificar_trozos(
     last_interpreted: str | None = None,
     forzar_particion: str | None = None,
 ) -> list[Trozo]:
-    """Si el total pasa de 100.000 (o con --forzar-particion), parte por años y, si hace falta, por meses."""
+    """Si el total pasa de 100.000 (o con --forzar-particion), parte por años y por latitud."""
     forzar = _normalizar_forzar(forzar_particion)
-    extra = {}
+    extra: dict[str, str] = {}
     if last_interpreted:
         extra["lastInterpreted"] = last_interpreted
 
@@ -184,7 +223,21 @@ def planificar_trozos(
                 trozos.append(Trozo(pais=pais, total=total, estado="pendiente"))
                 continue
             if not anios_evt:
-                trozos.append(Trozo(pais=pais, total=total, estado="pendiente"))
+                if forzar == "latitud" or total > TOPE_DURO:
+                    trozos.extend(
+                        _partir_latitud_anio(
+                            sesion_http,
+                            taxon_key,
+                            pais,
+                            None,
+                            gadm_gid,
+                            extra,
+                            total_conocido=total,
+                            forzar_latitud=True,
+                        )
+                    )
+                else:
+                    trozos.append(Trozo(pais=pais, total=total, estado="pendiente"))
                 continue
             for anio in anios_evt:
                 trozos.extend(
@@ -205,7 +258,21 @@ def planificar_trozos(
     if not anios_lista:
         for pais in paises:
             total = _count(pais, anios)
-            trozos.append(Trozo(pais=pais, total=total, estado="pendiente"))
+            if forzar == "latitud" or total > TOPE_DURO:
+                trozos.extend(
+                    _partir_latitud_anio(
+                        sesion_http,
+                        taxon_key,
+                        pais,
+                        None,
+                        gadm_gid,
+                        extra,
+                        total_conocido=total,
+                        forzar_latitud=forzar == "latitud" or total > TOPE_DURO,
+                    )
+                )
+            else:
+                trozos.append(Trozo(pais=pais, total=total, estado="pendiente"))
         return trozos
 
     for pais in paises:
@@ -231,15 +298,20 @@ def planificar_trozos(
                         str(anios_lista[0]),
                         gadm_gid,
                         extra,
-                        forzar="mes",
+                        forzar="latitud",
                         total_conocido=total,
                     )
                 )
                 continue
+        if forzar == "año":
+            for anio in anios_lista:
+                total = _count(pais, {"year": str(anio)})
+                trozos.append(Trozo(pais=pais, year=str(anio), total=total, estado="pendiente"))
+            continue
         for anio in anios_lista:
             trozos.extend(
                 _partir_anio(
-                    sesion_http, taxon_key, pais, str(anio), gadm_gid, extra, forzar=forzar
+                    sesion_http, taxon_key, pais, str(anio), gadm_gid, extra, forzar=forzar or "latitud"
                 )
             )
     return trozos
@@ -272,23 +344,101 @@ def _partir_anio(
         total = int(respuesta.json().get("count") or 0)
     else:
         total = total_conocido
-    partir_meses = forzar == "mes" or total > TOPE_DURO
-    if not partir_meses:
+    if forzar == "año" or (forzar is None and total <= TOPE_DURO):
         return [Trozo(pais=pais, year=anio, total=total, estado="pendiente")]
-    salida: list[Trozo] = []
-    for mes in range(1, 13):
-        params_m = {**params, "month": str(mes)}
-        r = sesion_http.get(f"{GBIF_API}/occurrence/search", params=params_m, timeout=60)
+    return _partir_latitud_anio(
+        sesion_http,
+        taxon_key,
+        pais,
+        anio,
+        gadm_gid,
+        extra,
+        total_conocido=total,
+        forzar_latitud=forzar == "latitud" or total > TOPE_DURO,
+    )
+
+
+def _partir_latitud_anio(
+    sesion_http: requests.Session,
+    taxon_key: int,
+    pais: str,
+    anio: str | None,
+    gadm_gid: str | None,
+    extra: dict[str, str],
+    *,
+    total_conocido: int,
+    forzar_latitud: bool,
+) -> list[Trozo]:
+    """Parte el año (o el país) en franjas de latitud hasta bajar de TOPE_DURO."""
+    if total_conocido <= 0:
+        return []
+    lat_min, lat_max = caja_latitud_pais(pais)
+    base = {
+        "taxonKey": taxon_key,
+        "country": pais,
+        "hasCoordinate": "true",
+        "limit": 0,
+        **extra,
+    }
+    if anio:
+        base["year"] = anio
+    if gadm_gid:
+        base["gadmGid"] = gadm_gid
+
+    def _contar(lo: float, hi: float) -> int:
+        params = {**base, "decimalLatitude": f"{lo},{hi}"}
+        r = sesion_http.get(f"{GBIF_API}/occurrence/search", params=params, timeout=60)
         r.raise_for_status()
-        n = int(r.json().get("count") or 0)
-        if n > 0:
-            salida.append(Trozo(pais=pais, year=anio, month=mes, total=n, estado="pendiente"))
-    if not salida and total > 0:
-        return [Trozo(pais=pais, year=anio, total=total, estado="pendiente")]
-    # year=N puede ser mayor que la suma de month=1..12: GBIF deja month vacío
-    # si eventDate es solo el año o un rango que cruza meses. occurrence/search
-    # no filtra «sin mes»; esos registros sí salen con year=N (y no son ABSENT).
-    return salida
+        return int(r.json().get("count") or 0)
+
+    def _recursivo(lo: float, hi: float, n: int | None, forzar_una: bool) -> list[Trozo]:
+        if n is None:
+            n = _contar(lo, hi)
+        if n <= 0:
+            return []
+        if n <= TOPE_DURO and not forzar_una:
+            return [
+                Trozo(
+                    pais=pais,
+                    year=anio,
+                    lat_min=lo,
+                    lat_max=hi,
+                    total=n,
+                    estado="pendiente",
+                )
+            ]
+        if hi <= lo or math.isclose(hi, lo, abs_tol=1e-12):
+            if n > TOPE_DURO:
+                raise ParticionInconsistente(
+                    f"Franja {lo},{hi} sigue con {n:,} registros y no se puede partir más."
+                )
+            return [
+                Trozo(pais=pais, year=anio, lat_min=lo, lat_max=hi, total=n, estado="pendiente")
+            ]
+        mid = (lo + hi) / 2.0
+        mid_arriba = math.nextafter(mid, math.inf)
+        izq = _recursivo(lo, mid, None, False)
+        der = _recursivo(mid_arriba, hi, None, False)
+        return izq + der
+
+    n_caja = _contar(lat_min, lat_max)
+    if n_caja != total_conocido:
+        lat_min, lat_max = CAJA_MUNDO
+        n_caja = _contar(lat_min, lat_max)
+    if n_caja != total_conocido:
+        raise ParticionInconsistente(
+            f"La caja de latitud cuenta {n_caja:,} y el año {total_conocido:,} "
+            f"en {pais} {anio or ''}."
+        )
+    forzar_raiz = bool(forzar_latitud and total_conocido <= TOPE_DURO)
+    trozos = _recursivo(lat_min, lat_max, n_caja, forzar_raiz)
+    suma = sum(t.total for t in trozos)
+    if suma != total_conocido:
+        raise ParticionInconsistente(
+            f"La suma de franjas ({suma:,}) no coincide con el total del año ({total_conocido:,}) "
+            f"en {pais} {anio or ''}."
+        )
+    return trozos
 
 
 def estimar_ingesta(
@@ -315,7 +465,6 @@ def estimar_ingesta(
     total = sum(t.total for t in trozos)
     media = media_raw_json_bytes(sesion_bd)
     a_traer = min(total, maximo)
-    # Páginas de 300 + 1 count por trozo (ya hechos) + catálogos approx.
     peticiones = sum(max(1, (min(t.total, maximo) + 299) // 300) for t in trozos) + len(trozos)
     return Estimacion(
         total_gbif=total,
@@ -325,8 +474,8 @@ def estimar_ingesta(
         media_raw_json=media,
         supera_maximo=total > maximo,
         maximo=maximo,
-        necesita_particion=any(t.month is not None or (t.year and t.total > 0) for t in trozos)
-        and (total > TOPE_DURO or len(trozos) > len(paises)),
+        necesita_particion=any(t.lat_min is not None or t.month is not None for t in trozos)
+        or (len(trozos) > len(paises) and total > 0),
     )
 
 
@@ -557,12 +706,14 @@ def ejecutar_ingesta(
     on_progreso: ProgFn,
     cancelado: CancelFn,
     confirmar: Callable[[Estimacion], bool] | None = None,
+    proponer_download_api: Callable[[Estimacion], bool] | None = None,
     incremental: bool = False,
     download_api: bool = False,
     formato: str = "DWCA",
     reanudar_id: int | None = None,
     forzar_particion: str | None = None,
     interpretado_desde: str | None = None,
+    solo_estimar: bool = False,
 ) -> ResumenIngesta:
     """Punto de entrada único: partición automática, incremental o Download API."""
     from sqlalchemy import func, select
@@ -643,11 +794,18 @@ def ejecutar_ingesta(
                     pais=t["pais"],
                     year=t.get("year"),
                     month=t.get("month"),
+                    lat_min=t.get("lat_min"),
+                    lat_max=t.get("lat_max"),
                     total=int(t.get("total") or 0),
                     estado=str(t.get("estado") or "pendiente"),
                 )
                 for t in (fila.trozos or [])
             ]
+            if any(t.month is not None for t in trozos_previos):
+                on_log(
+                    "Aviso: esta ingesta se partió por meses; al reanudar pueden faltar "
+                    "registros sin mes (eventDate solo con el año o rangos)."
+                )
             primer_pendiente = next(
                 (i for i, t in enumerate(trozos_previos) if t.estado != "ok"),
                 None,
@@ -660,17 +818,37 @@ def ejecutar_ingesta(
                     f"(primer pendiente)."
                 )
 
-    estimacion = estimar_ingesta(
-        sesion_bd,
-        cliente.sesion,
-        int(usage_key),
-        paises,
-        anios,
-        gadm_gid,
-        maximo,
-        last_interpreted=last_interpreted,
-        forzar_particion=forzar_particion,
-    )
+    try:
+        estimacion = estimar_ingesta(
+            sesion_bd,
+            cliente.sesion,
+            int(usage_key),
+            paises,
+            anios,
+            gadm_gid,
+            maximo,
+            last_interpreted=last_interpreted,
+            forzar_particion=forzar_particion,
+        )
+    except ParticionInconsistente as exc:
+        on_log(str(exc))
+        return ResumenIngesta(
+            None,
+            int(usage_key),
+            cientifico,
+            rango,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            round(time.perf_counter() - inicio_reloj, 1),
+            "error",
+            "particion",
+            aviso=str(exc),
+        )
     if trozos_previos is not None:
         estimacion.trozos = trozos_previos
         estimacion.total_gbif = sum(t.total for t in trozos_previos)
@@ -683,6 +861,57 @@ def ejecutar_ingesta(
     )
     if forzar_particion:
         on_log(f"Partición forzada por {forzar_particion}.")
+    if solo_estimar:
+        return ResumenIngesta(
+            None,
+            int(usage_key),
+            cientifico,
+            rango,
+            estimacion.total_gbif,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            round(time.perf_counter() - inicio_reloj, 1),
+            "estimada",
+            "particion" if estimacion.necesita_particion else "busqueda",
+            aviso="Solo estimación; no se ha descargado.",
+            trozos=[t.a_dict() for t in estimacion.trozos],
+            mb_estimados=estimacion.mb_estimados,
+        )
+
+    if (
+        not download_api
+        and reanudar_id is None
+        and estimacion.total_gbif > TOPE_DURO
+        and hay_credenciales_gbif()
+    ):
+        on_log(
+            "El total supera 100.000 y hay credenciales GBIF: se recomienda la Download API "
+            "(sin tope de búsqueda y con DOI). La partición por latitud queda como alternativa."
+        )
+        if proponer_download_api is not None and proponer_download_api(estimacion):
+            return _ingesta_download_api(
+                cliente,
+                int(usage_key),
+                taxon,
+                cientifico,
+                rango,
+                paises,
+                anios,
+                gadm_gid,
+                gadm_nombre,
+                formato,
+                sesion_bd,
+                on_log,
+                on_progreso,
+                cancelado,
+                inicio,
+                inicio_reloj,
+            )
+
     if estimacion.supera_maximo:
         on_log(
             f"El total ({estimacion.total_gbif:,}) supera DESCARGA_MAX/máximo ({maximo:,}). "
@@ -712,7 +941,7 @@ def ejecutar_ingesta(
         "particion"
         if forzar_particion
         or len(estimacion.trozos) > 1
-        or any(t.month for t in estimacion.trozos)
+        or any(t.lat_min is not None or t.month for t in estimacion.trozos)
         else "busqueda"
     )
     if last_interpreted and not forzar_particion:
@@ -760,7 +989,10 @@ def ejecutar_ingesta(
         a_traer = min(trozo.total, restantes)
         on_log(
             f"Trozo {indice + 1}/{len(estimacion.trozos)}: {trozo.pais} "
-            f"{trozo.year or ''}{('/' + str(trozo.month)) if trozo.month else ''} → {a_traer:,}"
+            f"{trozo.year or ''}"
+            f"{('/' + str(trozo.month)) if trozo.month else ''}"
+            f"{(f' lat={trozo.lat_min},{trozo.lat_max}') if trozo.lat_min is not None else ''} "
+            f"→ {a_traer:,}"
         )
         on_progreso(indice, len(estimacion.trozos), f"Trozo {indice + 1}/{len(estimacion.trozos)}")
         filtros_t = trozo.filtros_anios()
