@@ -65,6 +65,7 @@ def test_leer_simple_csv_y_dwca_rellenan_species_key_issues_y_gadm():
     assert dwca[0]["speciesKey"] == 2435261
     assert dwca[0]["gadm"]["level1"]["gid"] == "ESP.8_1"
     assert "COORDINATE_ROUNDED" in dwca[0]["issues"]
+    assert dwca[0]["media"][0]["identifier"] == "https://example.org/lynx.jpg"
 
 
 @responses.activate

@@ -425,22 +425,28 @@ def filas_dwca_a_registros(
     salida: list[dict[str, Any]] = []
     media_por_id: dict[str, list[dict[str, Any]]] = {}
     if multimedia is not None and not multimedia.empty:
-        id_col = "id" if "id" in multimedia.columns else "coreid"
-        for _, fila in multimedia.iterrows():
-            oid = str(fila.get(id_col) or "")
-            if not oid:
-                continue
-            media_por_id.setdefault(oid, []).append(
-                {
-                    "type": _texto(fila.get("type")) or "StillImage",
-                    "format": _texto(fila.get("format")),
-                    "identifier": _texto(fila.get("identifier")),
-                    "references": _texto(fila.get("references")),
-                }
-            )
+        id_col = next(
+            (c for c in ("gbifID", "id", "coreid", "CoreId") if c in multimedia.columns),
+            None,
+        )
+        if id_col is not None:
+            for _, fila in multimedia.iterrows():
+                bruto = fila.get(id_col)
+                if pd.isna(bruto) or bruto is None or str(bruto).strip() == "":
+                    continue
+                texto = str(bruto).strip()
+                oid = str(int(float(texto))) if texto.replace(".", "", 1).isdigit() else texto
+                media_por_id.setdefault(oid, []).append(
+                    {
+                        "type": _texto(fila.get("type")) or "StillImage",
+                        "format": _texto(fila.get("format")),
+                        "identifier": _texto(fila.get("identifier")),
+                        "references": _texto(fila.get("references")),
+                    }
+                )
     for _, fila in ocurrencias.iterrows():
-        clave = fila.get("id") or fila.get("gbifID")
-        if pd.isna(clave):
+        clave = fila.get("gbifID") or fila.get("id")
+        if clave is None or (isinstance(clave, float) and pd.isna(clave)) or str(clave).strip() in ("", "nan"):
             continue
         oid = str(int(float(clave))) if str(clave).replace(".", "", 1).isdigit() else str(clave)
         gadm = {}
