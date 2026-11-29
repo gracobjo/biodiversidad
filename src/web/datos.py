@@ -13,6 +13,11 @@ from web.sesion import sesion_bd
 
 @st.cache_data(ttl=300)
 def catalogo_web() -> dict[str, Any]:
+    """Catálogo independiente del filtro (fichas, comunidades, conteos).
+
+    Las provincias se cargan en `provincias_web` al elegir comunidad: el
+    DISTINCT de todas las provincias en MySQL costaba ~5 s en frío.
+    """
     with sesion_bd() as session:
         from repository import BiodiversidadRepository
 
@@ -20,10 +25,6 @@ def catalogo_web() -> dict[str, Any]:
         fichas = repo.listar_fichas_especie()
         paises = sorted(repo.listar_paises())
         comunidades = repo.listar_comunidades(paises=None)
-        provincias_todas = repo.listar_provincias(paises=None, comunidad=None)
-        provincias: dict[str, list[str]] = {
-            nombre: repo.listar_provincias(paises=None, comunidad=nombre) for nombre in comunidades
-        }
         mapa: dict[str, int] = {}
         taxones_kpi: list[tuple[int, str, str | None]] = []
         for clave, nombre, comun, _uicn, familia in fichas:
@@ -36,10 +37,17 @@ def catalogo_web() -> dict[str, Any]:
         "taxones_kpi": taxones_kpi,
         "paises": paises,
         "comunidades": comunidades,
-        "provincias": provincias,
-        "provincias_todas": provincias_todas,
         "conteos": conteos,
     }
+
+
+@st.cache_data(ttl=300)
+def provincias_web(comunidad: str) -> list[str]:
+    """Provincias de una comunidad concreta (caché aparte)."""
+    with sesion_bd() as session:
+        from repository import BiodiversidadRepository
+
+        return BiodiversidadRepository(session).listar_provincias(paises=None, comunidad=comunidad)
 
 
 @st.cache_data(ttl=120)
@@ -70,6 +78,7 @@ def tabla_mapa(_clave: tuple, kwargs: dict[str, Any], limite: int = 2500) -> pd.
 
 @st.cache_data(ttl=180)
 def metricas_resumen(_clave: tuple, kwargs: dict[str, Any]) -> dict[str, Any]:
+    """Métricas del filtro. Los conteos globales van en catalogo_web (caché aparte)."""
     with sesion_bd() as session:
         from repository import BiodiversidadRepository
 
@@ -87,7 +96,6 @@ def metricas_resumen(_clave: tuple, kwargs: dict[str, Any]) -> dict[str, Any]:
             "con_foto_muestra": con_foto,
             "con_coords_muestra": con_coords,
             "muestra": len(muestra),
-            "conteos": repo.resumen_conteo_tablas(),
         }
 
 

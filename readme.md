@@ -253,7 +253,8 @@ uv run streamlit run app_web.py
 * **Entrada:** `app_web.py` y páginas en `pages/` (Resumen, Consultar, Mapa, Indicadores, Galería, Informe, Ingestas).
 * **Filtros:** los mismos criterios que Indicadores (especie/familia, países, comunidad, provincia, fechas, graves, duplicados, amenazadas, domésticas, retirados). Se guardan en `st.query_params` para compartir un enlace a una vista.
 * **Núcleo:** `BiodiversidadRepository` (con `offset` en `buscar_ocurrencias`), `kpis/vista.py` y `kpis/grafico.py`, `exportacion_gbif.construir_mapa_folium` + `streamlit-folium`, `galeria_imagenes` e `informes.generar`.
-* **Rendimiento:** `st.cache_resource` para el engine y `st.cache_data` con TTL para catálogo y consultas.
+* **Rendimiento:** `st.cache_resource` / `st.cache_data`. El frío de Resumen (~12 s) venía del catálogo territorial: N× `listar_provincias` (una por comunidad). `catalogo_web` (fichas, comunidades, conteos) se cachea aparte; las provincias de una comunidad van en `provincias_web` solo al elegirla (el DISTINCT de todas las provincias ~5 s ya no corre al arrancar). `metricas_resumen` (conteo + muestra ≤ 5.000) sigue ligada al filtro.
+* **URL compartible:** `especie` (nombre científico), `grupo` (clase o familia), `familia`, `pais`, `comunidad`, `provincia`, `desde`/`hasta` y las casillas (`graves`, `duplicados`, `amenazadas`, `domesticas`, `retirados`) van en `st.query_params`.
 * **Ingesta:** no. Traer datos sigue en `app_tkinter.py` y en `herramientas.descargar` / `herramientas.ingestar`. El historial aparece en la página **Ingestas** (solo lectura).
 * **Migraciones:** al arrancar, si faltan scripts en `migraciones_aplicadas`, la app muestra `uv run python -m herramientas.migrar` y se detiene (`st.stop()`).
 
