@@ -642,16 +642,26 @@ def _tendencias(session: Session, filtro: FiltroKpi) -> tuple[list[NodoIndicador
     nodos.append(_seccion("Serie anual", tuple(hijos_serie)))
     if resultado.mes_pico is not None:
         nodos.append(NodoIndicador(f"Mes de máxima actividad: {_MESES[resultado.mes_pico]}"))
-    if resultado.direccion_media is not None and resultado.concentracion_r is not None:
-        nodos.append(
-            NodoIndicador(
-                "Estadística circular",
-                detalle=(
-                    f"dirección media {resultado.direccion_media:.2f} · "
-                    f"r={resultado.concentracion_r:.3f}"
-                ),
+    if resultado.concentracion_r is not None:
+        if resultado.direccion_media is not None:
+            detalle = (
+                f"dirección media {resultado.direccion_media:.2f} · "
+                f"r={resultado.concentracion_r:.3f}"
             )
-        )
+            if resultado.p_rayleigh is not None:
+                detalle += f" · Rayleigh p={resultado.p_rayleigh:.3g}"
+            nodos.append(NodoIndicador("Estadística circular", detalle=detalle))
+        else:
+            nodos.append(
+                NodoIndicador(
+                    f"Sin estacionalidad marcada (r = {resultado.concentracion_r:.3f})",
+                    detalle=(
+                        None
+                        if resultado.p_rayleigh is None
+                        else f"Rayleigh p={resultado.p_rayleigh:.3g}"
+                    ),
+                )
+            )
     hijos_mes = tuple(
         NodoIndicador(
             _MESES[fila.mes],

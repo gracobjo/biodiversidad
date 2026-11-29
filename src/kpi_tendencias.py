@@ -78,11 +78,19 @@ def main() -> None:
         )
     if resultado.mes_pico:
         print(f"Mes de máxima actividad: {resultado.mes_pico}")
-    if resultado.direccion_media is not None and resultado.concentracion_r is not None:
-        print(
-            f"Circular: dirección media {resultado.direccion_media:.2f}  "
-            f"r={resultado.concentracion_r:.3f}"
-        )
+    if resultado.concentracion_r is not None:
+        if resultado.direccion_media is not None:
+            extra = (
+                ""
+                if resultado.p_rayleigh is None
+                else f"  Rayleigh p={resultado.p_rayleigh:.3g}"
+            )
+            print(
+                f"Circular: dirección media {resultado.direccion_media:.2f}  "
+                f"r={resultado.concentracion_r:.3f}{extra}"
+            )
+        else:
+            print(f"Sin estacionalidad marcada (r = {resultado.concentracion_r:.3f})")
     print(f"{'Mes':>4} {'brutos':>8} {'esfuerzo':>10} {'proporción':>12}")
     for fila in resultado.fenologia:
         prop = "—" if fila.proporcion is None else f"{fila.proporcion:.6g}"

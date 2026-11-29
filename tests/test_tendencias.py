@@ -19,7 +19,9 @@ from kpis.tendencias import (
     estadistica_circular,
     guardar_esfuerzo,
     mann_kendall,
+    nota_sin_estacionalidad,
     por_tendencia,
+    prueba_rayleigh,
     theil_sen,
 )
 from kpis.vista import filas_indicador
@@ -70,8 +72,47 @@ def test_estadistica_circular_julio_concentra_y_el_reparto_aplana():
     media_julio, r_julio = estadistica_circular([7] * 40)
     assert r_julio == pytest.approx(1.0, abs=0.01)
     assert media_julio == pytest.approx(7.0, abs=0.05)
+    _z, p_julio = prueba_rayleigh(40, float(r_julio or 0.0))
+    assert p_julio < 0.05
     _media, r_plano = estadistica_circular(list(range(1, 13)) * 5)
     assert r_plano == pytest.approx(0.0, abs=0.05)
+
+
+def test_dos_picos_opuestos_no_muestran_direccion_media(sesion, monkeypatch):
+    monkeypatch.setenv("FENOLOGIA_MIN_R", "0.25")
+    sesion.add(
+        Taxon(
+            taxon_key=1,
+            scientific_name="A a",
+            canonical_name="A a",
+            taxon_rank="SPECIES",
+            taxonomic_status="ACCEPTED",
+            class_name="Mammalia",
+        )
+    )
+    # Enero y julio se anulan en el círculo: r bajo.
+    clave = 1
+    for mes in (1, 7):
+        for indice in range(20):
+            sesion.add(
+                Ocurrencia(
+                    occurrence_key=clave,
+                    taxon_key=1,
+                    species_key=1,
+                    country_code="ES",
+                    year=2020,
+                    month=mes,
+                    decimal_latitude=40.0,
+                    decimal_longitude=-3.0,
+                )
+            )
+            clave += 1
+    sesion.flush()
+    resultado = por_tendencia(sesion, FiltroKpi(paises=("ES",), taxon_keys=(1,)))
+    assert resultado.concentracion_r is not None
+    assert resultado.concentracion_r < 0.25
+    assert resultado.direccion_media is None
+    assert nota_sin_estacionalidad(resultado.concentracion_r) in resultado.avisos
 
 
 def test_la_migracion_005_y_006_crean_gadm_gid():

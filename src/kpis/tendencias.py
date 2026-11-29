@@ -9,9 +9,10 @@ queda en blanco.
 
 from __future__ import annotations
 
+import os
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta, timezone
-from math import atan2, cos, degrees, erfc, pi, sin, sqrt
+from math import atan2, cos, degrees, erfc, exp, pi, sin, sqrt
 
 import numpy as np
 from sqlalchemy import and_, func, select
@@ -36,6 +37,7 @@ NOTA_INSUFICIENTE = "Datos insuficientes: hacen falta al menos 30 registros."
 DIAS_CACHE = 30
 MIN_ANIOS_TENDENCIA = 6
 MIN_REGISTROS_FENOLOGIA = 30
+FENOLOGIA_MIN_R_DEFECTO = 0.25
 
 
 @dataclass(frozen=True)
@@ -85,6 +87,7 @@ class ResultadoTendencias:
     mes_pico: int | None
     direccion_media: float | None
     concentracion_r: float | None
+    p_rayleigh: float | None
     fases: tuple[FaseVitalMes, ...]
     muertos: tuple[MesFenologia, ...]
     muertos_total: int
@@ -161,6 +164,27 @@ def mann_kendall(valores: list[float] | np.ndarray) -> ResultadoTendencia:
     return ResultadoTendencia(pendiente, intercepto, s, float(z), p_valor, etiqueta)
 
 
+def fenologia_min_r() -> float:
+    """Umbral de r para mostrar la dirección media. FENOLOGIA_MIN_R, o 0,25."""
+    texto = os.getenv("FENOLOGIA_MIN_R", "").strip().replace(",", ".")
+    try:
+        valor = float(texto)
+    except ValueError:
+        return FENOLOGIA_MIN_R_DEFECTO
+    if 0.0 <= valor <= 1.0:
+        return valor
+    return FENOLOGIA_MIN_R_DEFECTO
+
+
+def prueba_rayleigh(n: int, r: float) -> tuple[float, float]:
+    """Prueba de Rayleigh: Z = n·r² y p ≈ exp(-Z) bajo uniformidad circular."""
+    if n <= 0:
+        return 0.0, 1.0
+    z = float(n) * float(r) * float(r)
+    p_valor = float(exp(-z))
+    return z, p_valor
+
+
 def estadistica_circular(meses: list[int]) -> tuple[float | None, float | None]:
     """Dirección media (mes 1-12) y concentración r (0 a 1) de una lista de meses."""
     if not meses:
@@ -178,6 +202,10 @@ def estadistica_circular(meses: list[int]) -> tuple[float | None, float | None]:
     if media > 12.0:
         media -= 12.0
     return media, float(r)
+
+
+def nota_sin_estacionalidad(r: float) -> str:
+    return f"Sin estacionalidad marcada (r = {r:.3f})"
 
 
 def por_tendencia(session: Session, filtro: FiltroKpi | None = None) -> ResultadoTendencias:
@@ -244,9 +272,23 @@ def por_tendencia(session: Session, filtro: FiltroKpi | None = None) -> Resultad
             ),
         ).mes
     meses_obs = [fila["month"] for fila in filas if fila["month"] is not None and 1 <= fila["month"] <= 12]
-    direccion, r = (None, None)
-    if registros >= MIN_REGISTROS_FENOLOGIA:
-        direccion, r = estadistica_circular(meses_obs)
+    direccion: float | None = None
+    r: float | None = None
+    p_rayleigh: float | None = None
+    if registros >= MIN_REGISTROS_FENOLOGIA and meses_obs:
+        media_calc, r = estadistica_circular(meses_obs)
+        _z, p_rayleigh = prueba_rayleigh(len(meses_obs), float(r or 0.0))
+        umbral_r = fenologia_min_r()
+        if r is not None and r < umbral_r:
+            avisos.append(nota_sin_estacionalidad(r))
+        elif (
+            media_calc is not None
+            and r is not None
+            and r >= umbral_r
+            and p_rayleigh is not None
+            and p_rayleigh < 0.05
+        ):
+            direccion = media_calc
     fases = _fases(filas) if registros >= MIN_REGISTROS_FENOLOGIA else ()
     muertos = _muertos(filas)
     muertos_total = sum(fila.registros for fila in muertos)
@@ -260,6 +302,7 @@ def por_tendencia(session: Session, filtro: FiltroKpi | None = None) -> Resultad
         mes_pico,
         direccion,
         r,
+        p_rayleigh,
         fases,
         muertos,
         muertos_total,
@@ -560,7 +603,9 @@ def _facet_counts(http, url: str, params: dict, nombre: str) -> dict[int, int]:
 
 
 def _vacio(clase, fuente, registros, avisos) -> ResultadoTendencias:
-    return ResultadoTendencias(clase, fuente, (), None, None, (), None, None, None, (), (), 0, registros, tuple(avisos))
+    return ResultadoTendencias(
+        clase, fuente, (), None, None, (), None, None, None, None, (), (), 0, registros, tuple(avisos)
+    )
 
 
 def _tendencia_de(
