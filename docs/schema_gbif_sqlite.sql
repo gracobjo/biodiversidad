@@ -151,11 +151,12 @@ CREATE TABLE IF NOT EXISTS esfuerzo_referencia (
     clase TEXT NOT NULL,
     pais TEXT NOT NULL,
     gadm_gid TEXT NOT NULL DEFAULT '',
+    ambito TEXT NOT NULL DEFAULT 'completo',
     anio INTEGER NOT NULL,
     mes INTEGER NOT NULL,
     total INTEGER NOT NULL,
     consultado_en TEXT NOT NULL,
-    PRIMARY KEY (clase, pais, gadm_gid, anio, mes)
+    PRIMARY KEY (clase, pais, gadm_gid, ambito, anio, mes)
 );
 CREATE INDEX IF NOT EXISTS idx_esfuerzo_clase_pais ON esfuerzo_referencia (clase, pais);
 

@@ -116,6 +116,7 @@ class EsfuerzoReferencia(Base):
     Sirve de denominador para normalizar las series de una especie. La fuente
     preferente es la faceta de GBIF; si no hay red, se calcula con lo descargado.
     gadm_gid vacío es todo el país; si tiene valor, es el nivel 1 (comunidad).
+    ambito distingue el país entero (completo) de solo península (sin islas).
     """
 
     __tablename__ = "esfuerzo_referencia"
@@ -127,6 +128,7 @@ class EsfuerzoReferencia(Base):
     clase: Mapped[str] = mapped_column(String(100), primary_key=True)
     pais: Mapped[str] = mapped_column(CHAR(2), primary_key=True)
     gadm_gid: Mapped[str] = mapped_column(String(32), primary_key=True, default="")
+    ambito: Mapped[str] = mapped_column(String(20), primary_key=True, default="completo")
     anio: Mapped[int] = mapped_column(Integer, primary_key=True)
     mes: Mapped[int] = mapped_column(Integer, primary_key=True)
     total: Mapped[int] = mapped_column(Integer, nullable=False)

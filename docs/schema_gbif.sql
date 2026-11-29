@@ -151,11 +151,12 @@ CREATE TABLE IF NOT EXISTS esfuerzo_referencia (
     clase VARCHAR(100) NOT NULL,
     pais CHAR(2) NOT NULL,
     gadm_gid VARCHAR(32) NOT NULL DEFAULT '',
+    ambito VARCHAR(20) NOT NULL DEFAULT 'completo',
     anio INT NOT NULL,
     mes INT NOT NULL,
     total INT NOT NULL,
     consultado_en DATETIME NOT NULL,
-    PRIMARY KEY (clase, pais, gadm_gid, anio, mes),
+    PRIMARY KEY (clase, pais, gadm_gid, ambito, anio, mes),
     INDEX idx_esfuerzo_clase_pais (clase, pais)
 ) ENGINE=InnoDB;
 
