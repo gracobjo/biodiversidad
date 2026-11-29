@@ -45,8 +45,11 @@ class Taxon(Base):
         DateTime, server_default=func.current_timestamp(), onupdate=func.current_timestamp()
     )
 
-    # Relación 1:N con ocurrencias
-    ocurrencias: Mapped[list[Ocurrencia]] = relationship(back_populates="taxon")
+    # Relación 1:N con ocurrencias. species_key apunta al mismo catálogo y no es esta relación.
+    ocurrencias: Mapped[list[Ocurrencia]] = relationship(
+        back_populates="taxon",
+        foreign_keys="Ocurrencia.taxon_key",
+    )
 
     def __repr__(self) -> str:
         return f"<Taxon(taxon_key={self.taxon_key}, scientific_name={self.scientific_name!r})>"
@@ -110,6 +113,7 @@ class Ocurrencia(Base):
         Index("idx_occ_comunidad", "comunidad_gadm"),
         Index("idx_occ_basis", "basis_of_record"),
         Index("idx_occ_coords", "decimal_latitude", "decimal_longitude"),
+        Index("idx_occ_species", "species_key"),
         {"mysql_engine": "InnoDB", "mysql_charset": "utf8mb4", "mysql_collate": "utf8mb4_unicode_ci"},
     )
 
@@ -117,6 +121,10 @@ class Ocurrencia(Base):
     taxon_key: Mapped[Optional[int]] = mapped_column(
         Integer,
         ForeignKey("taxones.taxon_key", name="fk_occ_taxon", ondelete="SET NULL", onupdate="CASCADE"),
+    )
+    species_key: Mapped[Optional[int]] = mapped_column(
+        Integer,
+        ForeignKey("taxones.taxon_key", name="fk_occ_species", ondelete="SET NULL", onupdate="CASCADE"),
     )
     dataset_key: Mapped[Optional[str]] = mapped_column(
         CHAR(36),
@@ -171,16 +179,27 @@ class Ocurrencia(Base):
     )
 
     # Relaciones N:1
-    taxon: Mapped[Optional[Taxon]] = relationship(back_populates="ocurrencias")
+    taxon: Mapped[Optional[Taxon]] = relationship(
+        back_populates="ocurrencias",
+        foreign_keys=[taxon_key],
+    )
     dataset: Mapped[Optional[Dataset]] = relationship(back_populates="ocurrencias")
     organizacion: Mapped[Optional[Organizacion]] = relationship(back_populates="ocurrencias")
 
     # Propiedades de conveniencia sobre raw_json
     @property
+    def es_perro_domestico(self) -> bool:
+        """Perro: el epíteto específico o el infraespecífico es familiaris."""
+        epiteto = (self.specific_epithet or "").strip().lower()
+        infra = (self.infraspecific_epithet or "").strip().lower()
+        return epiteto == "familiaris" or infra == "familiaris"
+
+    @property
     def es_lobo_silvestre(self) -> bool:
-        return (self.specific_epithet or "").lower() == "lupus" and (
-            self.infraspecific_epithet or ""
-        ).lower() != "familiaris"
+        """Lobo: epíteto lupus y el infraespecífico vacío o distinto de familiaris."""
+        epiteto = (self.specific_epithet or "").strip().lower()
+        infra = (self.infraspecific_epithet or "").strip().lower()
+        return epiteto == "lupus" and infra != "familiaris"
 
     @property
     def url_primera_imagen(self) -> Optional[str]:

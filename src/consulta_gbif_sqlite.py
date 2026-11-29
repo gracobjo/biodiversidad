@@ -106,8 +106,8 @@ def cargar_ocurrencias(
         params.update(extra)
 
     if solo_lobo_silvestre:
-        filtros.append("o.specific_epithet = 'lupus'")
-        filtros.append("(o.infraspecific_epithet IS NULL OR o.infraspecific_epithet <> 'familiaris')")
+        filtros.append("lower(coalesce(o.specific_epithet, '')) = 'lupus'")
+        filtros.append("lower(coalesce(o.infraspecific_epithet, '')) <> 'familiaris'")
 
     if anio_min is not None:
         filtros.append("o.year >= :anio_min")

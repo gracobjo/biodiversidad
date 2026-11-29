@@ -21,11 +21,11 @@ def test_taxon_no_duplica_y_solo_actualiza_lo_previsto(repo, sesion, muestra):
     cambiado = {**muestra["taxon"], "scientificName": "Canis lupus actualizado", "kingdom": "Otro", "status": "SYNONYM"}
     repo.upsert_taxon(cambiado)
     sesion.expire_all()
-    filas = sesion.scalars(select(Taxon)).all()
-    assert len(filas) == 1
-    assert filas[0].scientific_name == "Canis lupus actualizado"
-    assert filas[0].taxonomic_status == "SYNONYM"
-    assert filas[0].kingdom == original
+    fila = sesion.get(Taxon, muestra["taxon"]["usageKey"])
+    assert fila is not None
+    assert fila.scientific_name == "Canis lupus actualizado"
+    assert fila.taxonomic_status == "SYNONYM"
+    assert fila.kingdom == original
 
 
 def test_organizacion_no_duplica_y_no_pisa_la_latitud(repo, sesion, muestra):

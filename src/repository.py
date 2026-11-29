@@ -25,6 +25,97 @@ def _desde_fecha(cota: date):
     )
 
 
+def _entero(valor: Any) -> int | None:
+    if valor is None or valor == "":
+        return None
+    try:
+        return int(valor)
+    except (TypeError, ValueError):
+        return None
+
+
+def claves_taxon_y_especie(registro: dict[str, Any]) -> tuple[int | None, int | None]:
+    """taxonKey (o acceptedTaxonKey) y speciesKey de un registro de GBIF."""
+    taxon = _entero(registro.get("taxonKey"))
+    if taxon is None:
+        taxon = _entero(registro.get("acceptedTaxonKey"))
+    return taxon, _entero(registro.get("speciesKey"))
+
+
+def clausula_perro():
+    """Perro: el epíteto específico o el infraespecífico es familiaris."""
+    epiteto = func.lower(func.coalesce(Ocurrencia.specific_epithet, ""))
+    infra = func.lower(func.coalesce(Ocurrencia.infraspecific_epithet, ""))
+    return or_(epiteto == "familiaris", infra == "familiaris")
+
+
+def clausula_lobo():
+    """Lobo: epíteto lupus y el infraespecífico vacío o distinto de familiaris."""
+    epiteto = func.lower(func.coalesce(Ocurrencia.specific_epithet, ""))
+    infra = func.lower(func.coalesce(Ocurrencia.infraspecific_epithet, ""))
+    return and_(epiteto == "lupus", infra != "familiaris")
+
+
+def _nombre(*candidatos: Any) -> str:
+    for candidato in candidatos:
+        if isinstance(candidato, str) and candidato.strip():
+            return candidato.strip()
+    return ""
+
+
+def _fila_taxon_minima(registro: dict[str, Any], clave: int) -> dict[str, Any]:
+    nombre = _nombre(registro.get("scientificName"), registro.get("species")) or str(clave)
+    return {
+        "taxon_key": clave,
+        "scientific_name": nombre,
+        "canonical_name": None,
+        "taxon_rank": registro.get("taxonRank"),
+        "taxonomic_status": registro.get("taxonomicStatus"),
+        "kingdom": registro.get("kingdom"),
+        "phylum": registro.get("phylum"),
+        "class_name": registro.get("class"),
+        "order_name": registro.get("order"),
+        "family": registro.get("family"),
+        "genus": registro.get("genus"),
+        "species": registro.get("species"),
+    }
+
+
+def _fila_especie_minima(registro: dict[str, Any], clave: int) -> dict[str, Any]:
+    nombre = _nombre(registro.get("species"), registro.get("scientificName")) or str(clave)
+    return {
+        "taxon_key": clave,
+        "scientific_name": nombre,
+        "canonical_name": _nombre(registro.get("species")) or nombre,
+        "taxon_rank": "SPECIES",
+        "taxonomic_status": "ACCEPTED",
+        "kingdom": registro.get("kingdom"),
+        "phylum": registro.get("phylum"),
+        "class_name": registro.get("class"),
+        "order_name": registro.get("order"),
+        "family": registro.get("family"),
+        "genus": registro.get("genus"),
+        "species": registro.get("species"),
+    }
+
+
+def _claves_de_familia(familia: str):
+    consulta = select(Taxon.taxon_key)
+    if familia == "Sin familia":
+        return consulta.where(or_(Taxon.family.is_(None), Taxon.family == ""))
+    return consulta.where(Taxon.family == familia)
+
+
+def _especie_listable():
+    """SPECIES o sin rango, y ACCEPTED, DOUBTFUL o sin estado. Fuera: sinónimos y subespecies."""
+    rango = func.upper(func.coalesce(Taxon.taxon_rank, ""))
+    estado = func.upper(func.coalesce(Taxon.taxonomic_status, ""))
+    return and_(
+        or_(rango == "SPECIES", rango == ""),
+        or_(estado == "ACCEPTED", estado == "DOUBTFUL", estado == ""),
+    )
+
+
 def _hasta_fecha(cota: date):
     """Incluye el día indicado. Un registro sin mes o día solo entra si su año es anterior."""
     return or_(
@@ -61,6 +152,22 @@ class BiodiversidadRepository:
             raise RuntimeError(f"No hay upsert para el dialecto {dialecto}")
         self.session.execute(stmt)
 
+    def _insertar_si_no_existe(self, modelo, filas: list[dict[str, Any]]) -> None:
+        """Inserta y, si la clave ya existe, no cambia la fila."""
+        if not filas:
+            return
+        dialecto = self.session.get_bind().dialect.name
+        claves = [columna.name for columna in modelo.__table__.primary_key.columns]
+        if dialecto == "mysql":
+            stmt = mysql_insert(modelo).values(filas)
+            stmt = stmt.on_duplicate_key_update(**{nombre: getattr(stmt.inserted, nombre) for nombre in claves})
+        elif dialecto == "sqlite":
+            stmt = sqlite_insert(modelo).values(filas)
+            stmt = stmt.on_conflict_do_nothing(index_elements=claves)
+        else:
+            raise RuntimeError(f"No hay inserción para el dialecto {dialecto}")
+        self.session.execute(stmt)
+
     # ------------------------------------------------------------------
     # INGESTA IDEMPOTENTE (UPSERT POR CLAVE PRIMARIA)
     # ------------------------------------------------------------------
@@ -84,6 +191,34 @@ class BiodiversidadRepository:
             },
             ("scientific_name", "canonical_name", "taxonomic_status", "raw_json"),
         )
+
+    def upsert_taxones_desde_ocurrencias(self, registros: list[dict[str, Any]]) -> int:
+        """Crea una ficha mínima por cada taxonKey y speciesKey que aún no exista.
+
+        La fila del taxonKey guarda el taxonomicStatus del registro (SYNONYM en
+        Canis familiaris). La de speciesKey se crea como ACCEPTED y SPECIES, y
+        solo si esa clave no está ya en el lote ni en la base. Una ficha que
+        vino de species/match no se pisa.
+        """
+        propuestas: dict[int, dict[str, Any]] = {}
+        for registro in registros:
+            if not isinstance(registro, dict):
+                continue
+            taxon, _especie = claves_taxon_y_especie(registro)
+            if taxon is not None and taxon not in propuestas:
+                propuestas[taxon] = _fila_taxon_minima(registro, taxon)
+        for registro in registros:
+            if not isinstance(registro, dict):
+                continue
+            _taxon, especie = claves_taxon_y_especie(registro)
+            if especie is not None and especie not in propuestas:
+                propuestas[especie] = _fila_especie_minima(registro, especie)
+        if not propuestas:
+            return 0
+        ya = self._claves_presentes(Taxon.taxon_key, set(propuestas))
+        nuevas = [fila for clave, fila in propuestas.items() if clave not in ya]
+        self._insertar_si_no_existe(Taxon, nuevas)
+        return len(nuevas)
 
     def upsert_organizaciones(self, lista_orgs: list[dict[str, Any]]) -> None:
         if not lista_orgs:
@@ -126,16 +261,19 @@ class BiodiversidadRepository:
         if not registros_crudos:
             return 0
 
+        self.upsert_taxones_desde_ocurrencias(registros_crudos)
         filas = []
         for r in registros_crudos:
             key = r.get("key")
             if not key:
                 continue
             gadm = r.get("gadm") or {}
+            taxon, especie = claves_taxon_y_especie(r)
             filas.append(
                 {
                     "occurrence_key": key,
-                    "taxon_key": r.get("taxonKey") or r.get("acceptedTaxonKey"),
+                    "taxon_key": taxon,
+                    "species_key": especie,
                     "dataset_key": r.get("datasetKey"),
                     "organization_key": r.get("publishingOrgKey"),
                     "scientific_name": r.get("scientificName"),
@@ -180,6 +318,8 @@ class BiodiversidadRepository:
                 Ocurrencia,
                 lote,
                 (
+                    "taxon_key",
+                    "species_key",
                     "accepted_scientific_name",
                     "comunidad_gadm",
                     "provincia_gadm",
@@ -208,7 +348,9 @@ class BiodiversidadRepository:
         La base ya puede tener catálogo. Si una ocurrencia cita un taxón, dataset
         u organización que no está cargado, se guarda el registro con esa clave vacía.
         """
-        taxones = self._claves_presentes(Taxon.taxon_key, {f["taxon_key"] for f in filas if f["taxon_key"] is not None})
+        citadas = {f["taxon_key"] for f in filas if f["taxon_key"] is not None}
+        citadas.update(f["species_key"] for f in filas if f.get("species_key") is not None)
+        taxones = self._claves_presentes(Taxon.taxon_key, citadas)
         datasets = self._claves_presentes(
             Dataset.dataset_key, {f["dataset_key"] for f in filas if f["dataset_key"]}
         )
@@ -216,11 +358,14 @@ class BiodiversidadRepository:
             Organizacion.organization_key, {f["organization_key"] for f in filas if f["organization_key"]}
         )
 
-        sin_taxon = sin_dataset = sin_org = 0
+        sin_taxon = sin_especie = sin_dataset = sin_org = 0
         for fila in filas:
             if fila["taxon_key"] is not None and fila["taxon_key"] not in taxones:
                 fila["taxon_key"] = None
                 sin_taxon += 1
+            if fila.get("species_key") is not None and fila["species_key"] not in taxones:
+                fila["species_key"] = None
+                sin_especie += 1
             if fila["dataset_key"] and fila["dataset_key"] not in datasets:
                 fila["dataset_key"] = None
                 sin_dataset += 1
@@ -228,12 +373,14 @@ class BiodiversidadRepository:
                 fila["organization_key"] = None
                 sin_org += 1
 
-        if not (sin_taxon or sin_dataset or sin_org):
+        if not (sin_taxon or sin_especie or sin_dataset or sin_org):
             return
 
         partes = []
         if sin_taxon:
             partes.append(f"{sin_taxon} con un taxon_key que no está en taxones")
+        if sin_especie:
+            partes.append(f"{sin_especie} con un species_key que no está en taxones")
         if sin_dataset:
             partes.append(f"{sin_dataset} con un dataset que no está en datasets")
         if sin_org:
@@ -265,21 +412,19 @@ class BiodiversidadRepository:
         if paises:
             filtros.append(Ocurrencia.country_code.in_(list(paises)))
         if taxon_keys:
-            filtros.append(Ocurrencia.taxon_key.in_(tuple(taxon_keys)))
+            claves = tuple(taxon_keys)
+            filtros.append(or_(Ocurrencia.species_key.in_(claves), Ocurrencia.taxon_key.in_(claves)))
         elif taxon_key is not None:
-            filtros.append(Ocurrencia.taxon_key == taxon_key)
-        elif familia == "Sin familia":
-            filtros.append(Ocurrencia.taxon_key.in_(select(Taxon.taxon_key).where(Taxon.family.is_(None))))
+            filtros.append(or_(Ocurrencia.species_key == taxon_key, Ocurrencia.taxon_key == taxon_key))
         elif familia:
-            filtros.append(Ocurrencia.taxon_key.in_(select(Taxon.taxon_key).where(Taxon.family == familia)))
-        if solo_lobo_silvestre:
-            filtros.append(Ocurrencia.specific_epithet == "lupus")
             filtros.append(
                 or_(
-                    Ocurrencia.infraspecific_epithet.is_(None),
-                    Ocurrencia.infraspecific_epithet != "familiaris",
+                    Ocurrencia.species_key.in_(_claves_de_familia(familia)),
+                    Ocurrencia.taxon_key.in_(_claves_de_familia(familia)),
                 )
             )
+        if solo_lobo_silvestre:
+            filtros.append(clausula_lobo())
         if fecha_desde is not None or fecha_hasta is not None:
             if fecha_desde is not None:
                 filtros.append(_desde_fecha(fecha_desde))
@@ -418,14 +563,18 @@ class BiodiversidadRepository:
         return [(r.region, r.evidencia, r.total) for r in self.session.execute(stmt).all()]
 
     def listar_taxones(self) -> list[tuple[int, str]]:
+        """Especies aceptadas o dudosas, o sin estado. Los sinónimos y las subespecies no salen."""
         nombre = func.coalesce(Taxon.canonical_name, Taxon.scientific_name).label("nombre")
-        stmt = select(Taxon.taxon_key, nombre).order_by(nombre)
+        stmt = select(Taxon.taxon_key, nombre).where(_especie_listable()).order_by(nombre)
         return [(r.taxon_key, r.nombre) for r in self.session.execute(stmt).all()]
 
     def listar_taxones_con_familia(self) -> list[tuple[int, str, str | None]]:
+        """El mismo recorte que listar_taxones, con la familia para las casillas de Indicadores."""
         nombre = func.coalesce(Taxon.canonical_name, Taxon.scientific_name).label("nombre")
-        stmt = select(Taxon.taxon_key, nombre, Taxon.family).order_by(
-            Taxon.family.is_(None), Taxon.family, nombre
+        stmt = (
+            select(Taxon.taxon_key, nombre, Taxon.family)
+            .where(_especie_listable())
+            .order_by(Taxon.family.is_(None), Taxon.family, nombre)
         )
         return [(r.taxon_key, r.nombre, r.family) for r in self.session.execute(stmt).all()]
 

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from models import Ocurrencia
@@ -52,7 +52,7 @@ def cobertura_campos(session: Session, filtro: FiltroKpi | None = None) -> list[
         ("Número de individuos", Ocurrencia.individual_count.is_not(None)),
         ("Quién registró", Ocurrencia.recorded_by.is_not(None)),
         ("Licencia", Ocurrencia.license.is_not(None)),
-        ("Taxón enlazado", Ocurrencia.taxon_key.is_not(None)),
+        ("Taxón enlazado", or_(Ocurrencia.species_key.is_not(None), Ocurrencia.taxon_key.is_not(None))),
         ("Fotografía", tiene_foto),
         ("Hábitat", tiene_habitat),
     )
