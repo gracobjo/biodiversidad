@@ -115,13 +115,54 @@ def test_dos_picos_opuestos_no_muestran_direccion_media(sesion, monkeypatch):
     assert nota_sin_estacionalidad(resultado.concentracion_r) in resultado.avisos
 
 
-def test_la_migracion_005_y_006_crean_gadm_gid():
+def test_la_migracion_005_006_y_007_crean_ambito():
     motor = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
+    _migracion7 = importlib.import_module("migraciones.007_esfuerzo_ambito")
     assert _migracion5.aplicar(motor) == 1
     assert _migracion6.aplicar(motor) == 1
+    assert _migracion7.aplicar(motor) == 1
     columnas = {col["name"] for col in inspect(motor).get_columns("esfuerzo_referencia")}
     assert "gadm_gid" in columnas
-    assert _migracion6.aplicar(motor) == 0
+    assert "ambito" in columnas
+    assert _migracion7.aplicar(motor) == 0
+
+
+def test_solo_peninsula_quita_registros_insulares(sesion):
+    from kpis.tendencias import es_comunidad_insular
+
+    assert es_comunidad_insular("Islas Canarias")
+    assert es_comunidad_insular("Azores")
+    assert not es_comunidad_insular("Galicia")
+    sesion.add(
+        Taxon(
+            taxon_key=1,
+            scientific_name="A a",
+            canonical_name="A a",
+            taxon_rank="SPECIES",
+            taxonomic_status="ACCEPTED",
+            class_name="Mammalia",
+        )
+    )
+    for indice, comunidad in enumerate(("Galicia", "Islas Canarias", "Azores", None)):
+        sesion.add(
+            Ocurrencia(
+                occurrence_key=indice + 1,
+                taxon_key=1,
+                species_key=1,
+                country_code="ES" if comunidad != "Azores" else "PT",
+                year=2020,
+                month=5,
+                decimal_latitude=42.0,
+                decimal_longitude=-8.0,
+                comunidad_gadm=comunidad,
+            )
+        )
+    sesion.flush()
+    resultado = por_tendencia(
+        sesion,
+        FiltroKpi(paises=("ES", "PT"), taxon_keys=(1,), solo_peninsula=True),
+    )
+    assert resultado.registros == 2
 
 
 def test_sin_ingesta_de_grupo_no_hay_proporcion(sesion):
@@ -256,7 +297,7 @@ def test_consultar_esfuerzo_gbif_cruza_anio_y_mes():
         json={"facets": [{"field": "MONTH", "counts": [{"name": "6", "count": 80}]}]},
         status=200,
     )
-    filas, llamadas = consultar_esfuerzo_gbif(359, "ES", anio_min=2019, anio_max=2020)
+    filas, llamadas, _notas = consultar_esfuerzo_gbif(359, "ES", anio_min=2019, anio_max=2020)
     assert llamadas == 3
     assert filas[("ES", 2019, 6)] == 40
 
