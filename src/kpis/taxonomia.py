@@ -31,6 +31,45 @@ def clave_de_especie():
     return func.coalesce(Ocurrencia.species_key, Ocurrencia.taxon_key)
 
 
+ORDEN_UICN = ("EX", "EW", "CR", "EN", "VU", "NT", "LC", "DD", "NE", "Sin categoría")
+
+
+@dataclass(frozen=True)
+class CategoriaUicn:
+    categoria: str
+    registros: int
+    especies: int
+
+
+def por_categoria_uicn(session: Session, filtro: FiltroKpi | None = None) -> list[CategoriaUicn]:
+    """Registros y especies distintas por categoría global de la UICN.
+
+    Un taxón aún no enriquecido sale como «Sin categoría», no como NE.
+    """
+    especie = clave_de_especie()
+    consulta = (
+        select(
+            Taxon.iucn_categoria,
+            func.count(Ocurrencia.occurrence_key).label("registros"),
+            func.count(func.distinct(especie)).label("especies"),
+        )
+        .select_from(Ocurrencia)
+        .outerjoin(Taxon, Taxon.taxon_key == especie)
+        .group_by(Taxon.iucn_categoria)
+    )
+    filas = {
+        fila.iucn_categoria or "Sin categoría": (int(fila.registros), int(fila.especies))
+        for fila in session.execute(aplicar(consulta, session, filtro))
+    }
+    ordenadas = [
+        CategoriaUicn(codigo, filas[codigo][0], filas[codigo][1]) for codigo in ORDEN_UICN if codigo in filas
+    ]
+    for codigo, (registros, especies) in filas.items():
+        if codigo not in ORDEN_UICN:
+            ordenadas.append(CategoriaUicn(codigo, registros, especies))
+    return ordenadas
+
+
 def lobo_y_perro(session: Session, filtro: FiltroKpi | None = None) -> LoboYPerro:
     """Separa lobo silvestre de perro (epíteto familiaris, específico o infraespecífico)."""
     perro = session.scalar(aplicar(select(func.count()).select_from(Ocurrencia).where(clausula_perro()), session, filtro)) or 0

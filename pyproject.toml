@@ -19,6 +19,7 @@ dependencies = [
 [dependency-groups]
 dev = [
     "pytest>=9.2.0",
+    "responses>=0.26.3",
     "sqlacodegen>=4.0.4",
 ]
 

@@ -13,12 +13,14 @@ from matplotlib.pyplot import close as cerrar_figura
 from tkinter import messagebox, ttk
 
 from gui.comun import (
+    NOTA_UICN,
     ControlesIndicador,
     filtro_kpi,
     filtro_lobo_visible,
     nombres_de_familia,
     opciones_familias,
     paises_seleccionados,
+    pintar_etiqueta_uicn,
     texto_marcas,
 )
 from kpis.grafico import figuras_indicador
@@ -137,6 +139,13 @@ class PestanaIndicadores:
             text="Excluir duplicados probables",
             variable=self.var_excluir_duplicados_kpi,
         ).grid(row=4, column=3, columnspan=4, sticky="w", pady=(8, 0))
+        self.var_solo_amenazadas_kpi = tk.BooleanVar(value=False)
+        ttk.Checkbutton(
+            filtros,
+            text="Solo amenazadas (CR, EN, VU)",
+            variable=self.var_solo_amenazadas_kpi,
+        ).grid(row=5, column=0, columnspan=3, sticky="w", pady=(8, 0))
+        ttk.Label(filtros, text=NOTA_UICN).grid(row=5, column=3, columnspan=6, sticky="w", pady=(8, 0))
 
         self.cb_pais_kpi.bind("<<ComboboxSelected>>", self._al_cambiar_pais_kpi)
 
@@ -227,6 +236,7 @@ class PestanaIndicadores:
             mapa_taxones=self.ctx.estado.mapa_taxones,
             excluir_graves=self.var_excluir_graves_kpi.get(),
             excluir_duplicados=self.var_excluir_duplicados_kpi.get(),
+            solo_amenazadas=self.var_solo_amenazadas_kpi.get(),
         )
 
     def _limpiar_especies_kpi(self) -> None:
@@ -257,14 +267,20 @@ class PestanaIndicadores:
         for nombre in nombres_de_familia(self.ctx.estado.taxones_kpi, self.var_familia_kpi.get()):
             variable = tk.BooleanVar(value=nombre in marcadas)
             self._vars_especies_kpi[nombre] = variable
+            fila = ttk.Frame(self._marco_checks_especies)
+            fila.pack(anchor="w", fill="x")
             casilla = ttk.Checkbutton(
-                self._marco_checks_especies,
+                fila,
                 text=nombre,
                 variable=variable,
                 command=self._actualizar_filtro_lobo_kpi,
             )
-            casilla.pack(anchor="w")
+            casilla.pack(side="left")
             casilla.bind("<MouseWheel>", self._rueda_especies)
+            etiqueta = tk.Label(fila, text="", width=4, font=("Segoe UI", 9, "bold"), padx=4)
+            etiqueta.pack(side="left", padx=(6, 0))
+            pintar_etiqueta_uicn(etiqueta, self.ctx.estado.iucn_por_etiqueta.get(nombre))
+            etiqueta.bind("<MouseWheel>", self._rueda_especies)
         self._actualizar_filtro_lobo_kpi()
 
     def _al_cambiar_pais_kpi(self, _evento=None) -> None:

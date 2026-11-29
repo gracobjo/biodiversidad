@@ -23,7 +23,7 @@ Temas:
 - volumen: país, año, mes
 - territorio: comunidad, provincia, municipio
 - evidencia: tipo de registro, vitalidad, sexo, fase vital, individuos
-- taxonomia: lobo y perro, fichas y registros sin taxón
+- taxonomia: lobo y perro, fichas, registros sin taxón y categoría global UICN
 - calidad: fotografía, hábitat e incertidumbre de la coordenada
 - issues: códigos de GBIF, gravedad y datasets con más problemas
 - publicadores: datasets, organizaciones y quien registra

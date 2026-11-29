@@ -18,7 +18,14 @@ from kpis.publicadores import (
     por_organizacion,
     top_registradores,
 )
-from kpis.taxonomia import comparar_especies, lobo_y_perro, por_taxon, sin_taxon_en_catalogo, taxones_sin_ocurrencias
+from kpis.taxonomia import (
+    comparar_especies,
+    lobo_y_perro,
+    por_categoria_uicn,
+    por_taxon,
+    sin_taxon_en_catalogo,
+    taxones_sin_ocurrencias,
+)
 from kpis.territorio import por_comunidad, por_municipio, por_provincia
 from kpis.volumen import Conteo, por_anio, por_mes, por_pais, por_pais_y_anio
 
@@ -229,6 +236,7 @@ def _taxonomia(session: Session, filtro: FiltroKpi) -> tuple[list[NodoIndicador]
     reparto = lobo_y_perro(session, filtro)
     fichas = por_taxon(session, filtro)
     suma = sum(ficha.total for ficha in fichas)
+    categorias = por_categoria_uicn(session, filtro)
     vacias = taxones_sin_ocurrencias(session)
     hijos_fichas = tuple(
         NodoIndicador(
@@ -266,6 +274,18 @@ def _taxonomia(session: Session, filtro: FiltroKpi) -> tuple[list[NodoIndicador]
             ),
         ),
         _seccion("Registros por ficha", hijos_fichas),
+        _seccion(
+            "Categoría global UICN",
+            tuple(
+                NodoIndicador(
+                    fila.categoria,
+                    detalle=f"{fila.especies} especies",
+                    registros=_n(fila.registros),
+                )
+                for fila in categorias
+            )
+            or (NodoIndicador("Sin registros"),),
+        ),
         _seccion(
             "Sin taxón en el catálogo",
             (NodoIndicador("Ocurrencias sin ficha", registros=_n(sin_taxon_en_catalogo(session, filtro))),),

@@ -11,7 +11,7 @@ from kpis.evidencia import por_evidencia, por_fase_vital, por_sexo, por_vitalida
 from kpis.filtros import FiltroKpi
 from kpis.issues import por_codigo, por_dataset as problemas_por_dataset, por_gravedad
 from kpis.publicadores import por_dataset, por_organizacion, top_registradores
-from kpis.taxonomia import comparar_especies, lobo_y_perro, por_taxon
+from kpis.taxonomia import comparar_especies, lobo_y_perro, por_categoria_uicn, por_taxon
 from kpis.territorio import por_comunidad, por_municipio, por_provincia
 from kpis.volumen import por_anio, por_mes, por_pais, por_pais_y_anio
 
@@ -212,6 +212,7 @@ def _evidencia(session: Session, filtro: FiltroKpi) -> list[tuple[str, Figure]]:
 def _taxonomia(session: Session, filtro: FiltroKpi) -> list[tuple[str, Figure]]:
     reparto = lobo_y_perro(session, filtro)
     fichas = por_taxon(session, filtro)
+    categorias = por_categoria_uicn(session, filtro)
     return [
         (
             "Lobo, perro y resto",
@@ -230,6 +231,15 @@ def _taxonomia(session: Session, filtro: FiltroKpi) -> list[tuple[str, Figure]]:
                 [ficha.total for ficha in fichas],
                 "Registros",
                 horizontal=True,
+            ),
+        ),
+        (
+            "Por categoría UICN",
+            _barras(
+                "Registros por categoría global UICN",
+                [fila.categoria for fila in categorias],
+                [fila.registros for fila in categorias],
+                "Registros",
             ),
         ),
     ]
