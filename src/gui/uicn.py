@@ -5,6 +5,21 @@ from __future__ import annotations
 from typing import Any
 
 NOTA_UICN = "Categoría global de la UICN, no la del Catálogo Español de Especies Amenazadas."
+
+# Orden de amenaza habitual en la Lista Roja (tras la expansión de UICN).
+DESCRIPCIONES_UICN: dict[str, str] = {
+    "UICN": "Unión Internacional para la Conservación de la Naturaleza",
+    "EX": "Extinto",
+    "EW": "Extinto en estado silvestre",
+    "CR": "En peligro crítico",
+    "EN": "En peligro",
+    "VU": "Vulnerable",
+    "NT": "Casi amenazado",
+    "LC": "Preocupación menor",
+    "DD": "Datos insuficientes",
+    "NE": "No evaluado",
+}
+
 COLORES_UICN = {
     "CR": ("#d00000", "white"),
     "EN": ("#e85d04", "white"),
@@ -12,6 +27,17 @@ COLORES_UICN = {
     "NT": ("#95d5b2", "#1a1a1a"),
     "LC": ("#2d6a4f", "white"),
 }
+
+_ORDEN_LEYENDA = ("UICN", "CR", "EN", "VU", "NT", "LC", "DD", "NE", "EX", "EW")
+
+
+def leyenda_uicn(*, con_nota: bool = True) -> str:
+    """Texto para la GUI: UICN y el significado de cada código."""
+    partes = [f"{codigo}: {DESCRIPCIONES_UICN[codigo]}" for codigo in _ORDEN_LEYENDA]
+    texto = " · ".join(partes)
+    if con_nota:
+        return f"{texto}. {NOTA_UICN}"
+    return texto
 
 
 def categoria_heredada(

@@ -16,7 +16,7 @@ from galeria_imagenes import (
     medias_still,
 )
 from gui.comun import (
-    NOTA_UICN,
+    leyenda_uicn,
     ControlesConsulta,
     destino_en_uso,
     parametros_consulta,
@@ -100,7 +100,9 @@ class PestanaGaleria:
         ttk.Checkbutton(filtros, text="Excluir retirados", variable=self.var_excluir_retirados).grid(
             row=3, column=4, columnspan=2, sticky="w", pady=(8, 0)
         )
-        ttk.Label(filtros, text=NOTA_UICN).grid(row=4, column=0, columnspan=6, sticky="w", pady=(8, 0))
+        ttk.Label(filtros, text=leyenda_uicn(), wraplength=900, justify="left").grid(
+            row=4, column=0, columnspan=6, sticky="w", pady=(8, 0)
+        )
 
         barra = ttk.Frame(self.marco)
         barra.pack(fill="x", pady=(0, 8))

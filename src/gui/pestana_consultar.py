@@ -12,7 +12,7 @@ from tkinter import messagebox, ttk
 
 from exportacion_gbif import CARPETA_SALIDAS, exportar_csv, exportar_json, exportar_mapa_html
 from gui.comun import (
-    NOTA_UICN,
+    leyenda_uicn,
     EVIDENCIA,
     ControlesConsulta,
     aviso_ficha,
@@ -159,7 +159,9 @@ class PestanaConsultar:
             text="Excluir retirados",
             variable=self.var_excluir_retirados,
         ).grid(row=5, column=0, columnspan=4, sticky="w", pady=(8, 0))
-        ttk.Label(filtros, text=NOTA_UICN).grid(row=5, column=4, columnspan=5, sticky="w", pady=(8, 0))
+        ttk.Label(filtros, text=leyenda_uicn(), wraplength=720, justify="left").grid(
+            row=5, column=4, columnspan=5, sticky="w", pady=(8, 0)
+        )
 
         panel = ttk.Panedwindow(self.marco, orient="horizontal")
         panel.pack(fill="both", expand=True)

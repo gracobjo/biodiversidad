@@ -11,7 +11,7 @@ from typing import Any
 import tkinter as tk
 from tkinter import ttk
 
-from gui.comun import NOTA_UICN
+from gui.comun import leyenda_uicn
 
 
 def montar_filtros_indicador(pestana: Any) -> None:
@@ -163,7 +163,9 @@ def montar_filtros_indicador(pestana: Any) -> None:
         variable=pestana.var_excluir_domesticas_kpi,
         command=pestana._marcar_exclusiones,
     ).grid(row=1, column=1, sticky="w", padx=(0, 16), pady=(2, 0))
-    ttk.Label(avanzado, text=NOTA_UICN).grid(row=1, column=2, sticky="w", pady=(2, 0))
+    ttk.Label(avanzado, text=leyenda_uicn(), wraplength=420, justify="left").grid(
+        row=1, column=2, rowspan=3, sticky="nw", pady=(2, 0)
+    )
 
     pestana.var_excluir_atipicas_kpi = tk.BooleanVar(value=False)
     ttk.Checkbutton(

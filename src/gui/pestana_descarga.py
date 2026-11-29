@@ -15,6 +15,7 @@ from gui.comun import (
     destino_en_uso,
     etiqueta_especie,
     filtro_gbif,
+    leyenda_uicn,
     paises_ingesta,
 )
 from gui.hilos import TareaEnSegundoPlano
@@ -167,7 +168,9 @@ class PestanaDescarga:
             self.tree_especies.tag_configure(codigo, background=fondo, foreground=texto)
         ttk.Label(
             marco_especies,
-            text="Si la especie ya está guardada, el color es la categoría global de la UICN, no la del Catálogo Español.",
+            text=leyenda_uicn(),
+            wraplength=720,
+            justify="left",
         ).pack(side="bottom", anchor="w", pady=(4, 0))
         scroll_esp = ttk.Scrollbar(marco_especies, orient="vertical", command=self.tree_especies.yview)
         self.tree_especies.configure(yscrollcommand=scroll_esp.set)
