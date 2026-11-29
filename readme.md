@@ -250,7 +250,7 @@ Las siguientes métricas proceden de `notebooks/exploracion_01_canis_lupus_espan
 | :--- | :--- |
 | **Composición taxonómica** | **293** lobos silvestres frente a **307** (51,2 %) perros (regla del proyecto: `familiaris` en el epíteto específico o en el infraespecífico). |
 | **Cobertura territorial GADM** | `stateProvince` faltaba en el 21 % de los registros, mientras que `gadm.level1.name` y `level2.name` cubrían el **98,8 %**. |
-| **Distribución del lobo (`lupus`)** | Concentrada en el noroeste peninsular: **Galicia** (161), **Castilla y León** (72) y **Principado de Asturias** (40). |
+| **Distribución del lobo** | Concentrada en el noroeste peninsular: **Galicia** (161), **Castilla y León** (68) y **Principado de Asturias** (40). |
 | **Evidencias y metodologías** | Predominan indicios indirectos en ciencia ciudadana (`scat`: 104 excrementos, `track`: 13 huellas) y fototrampeo sistemático (`Fototrampeo General`: 64, `Multiespecie en un punto`: 23). |
 | **Incertidumbre espacial** | En observaciones sensibles de iNaturalist, las coordenadas se generalizan automáticamente (`coordinateUncertaintyInMeters ≈ 27,6 km`, documentado en `informationWithheld`). |
 | **Mortalidad documentada** | **7** registros con `vitality == 'dead'`, incluyendo un ejemplar de lobo silvestre hallado junto a una carretera en León con signos compatibles con sarna sarcóptica. |
