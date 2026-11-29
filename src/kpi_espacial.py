@@ -102,17 +102,22 @@ def main() -> None:
         print(f"{especie.nombre}{marca}")
         for medida in especie.medidas:
             print(
-                f"  {medida.etiqueta}: EOO {_n(medida.eoo_km2)} km²  "
-                f"AOO {_n(medida.aoo_km2)} km²  celdas {medida.celdas_10km}  "
-                f"usados {medida.usados}  excluidos {medida.exclusiones.total}  "
+                f"  {medida.etiqueta}: EOO {_n(medida.eoo_km2)} km²{_umbral(medida.umbral_10km_m)}  "
+                f"AOO {_n(medida.aoo_km2)} km²{_umbral(medida.umbral_aoo_m)}  "
+                f"celdas {medida.celdas_10km}{_umbral(medida.umbral_10km_m)}  "
+                f"usados EOO {medida.usados}  usados AOO {medida.usados_aoo}  "
+                f"excluidos {medida.exclusiones.total}  "
                 f"B {medida.referencia or '—'}"
             )
             exclusiones = medida.exclusiones
+            sensibles = exclusiones.generalizadas + exclusiones.generalizadas_aoo
             print(
                 "    "
                 f"domésticas {exclusiones.domesticas}  graves {exclusiones.graves}  "
                 f"duplicados {exclusiones.duplicados}  atípicas {exclusiones.atipicas}  "
-                f"incertidumbre {exclusiones.incertidumbre}"
+                f"{sensibles} con coordenadas generalizadas por ser especie sensible  "
+                f"incertidumbre alta {exclusiones.alta}"
+                + (f"  solo AOO {exclusiones.alta_aoo}" if exclusiones.alta_aoo else "")
             )
         if len(especie.medidas) > 1:
             print(
@@ -120,6 +125,12 @@ def main() -> None:
                 f"EOO {_p(especie.variacion_eoo)}  AOO {_p(especie.variacion_aoo)}  "
                 f"celdas {_p(especie.variacion_celdas)}"
             )
+
+
+def _umbral(metros: float | None) -> str:
+    if metros is None:
+        return ""
+    return f" (umbral {metros:.0f} m)"
 
 
 def _n(valor: float | None) -> str:

@@ -117,6 +117,10 @@ def test_el_cuadrado_y_las_exclusiones_se_cuentan_una_vez(sesion):
     assert antes.exclusiones.graves == 1
     assert antes.exclusiones.duplicados == 1
     assert antes.exclusiones.incertidumbre == 1
+    assert antes.exclusiones.alta == 1
+    assert antes.exclusiones.generalizadas == 0
+    assert antes.umbral_aoo_m == 2000
+    assert antes.umbral_10km_m == 5000
     assert antes.eoo_km2 == pytest.approx(96.04, rel=0.01)
     assert antes.aoo_km2 == 16
     assert antes.celdas_10km == 1
@@ -124,6 +128,51 @@ def test_el_cuadrado_y_las_exclusiones_se_cuentan_una_vez(sesion):
     assert despues.eoo_km2 is not None and despues.eoo_km2 > antes.eoo_km2
     assert especie.variacion_eoo is not None and especie.variacion_eoo > 0
     assert especie.variacion_aoo is not None
+
+
+def test_cada_medida_usa_su_umbral_y_separa_la_generalizacion(sesion):
+    _taxon(sesion, 10, "Lynx pardinus")
+    for indice, (lat, lon) in enumerate(_cuadrado()):
+        sesion.add(_occ(indice + 1, 10, lat, lon, event_date=None))
+    centro = _grados(_X0 + 5_000, _Y0 + 5_000)
+    sesion.add(_occ(10, 10, centro[0], centro[1], coordinate_uncertainty_m=3_000, event_date=None))
+    sesion.add(
+        _occ(
+            11,
+            10,
+            41.0,
+            -4.0,
+            coordinate_uncertainty_m=28_000,
+            raw_json={"informationWithheld": "Coordinate uncertainty increased to 28000m to protect threatened taxon"},
+            event_date=None,
+        )
+    )
+    sesion.add(_occ(12, 10, 42.0, -5.0, coordinate_uncertainty_m=7_070, event_date=None))
+    esquina = _cuadrado()[0]
+    sesion.add(
+        _occ(
+            13,
+            10,
+            esquina[0],
+            esquina[1],
+            coordinate_uncertainty_m=100,
+            issues="COORDINATE_UNCERTAINTY",
+            event_date=None,
+        )
+    )
+    sesion.flush()
+    medida = por_especie(
+        sesion,
+        FiltroKpi(paises=("ES",), anio_min=2017, anio_max=2017, excluir_incertidumbre=True),
+    ).especies[0].medidas[0]
+    assert medida.usados == 6
+    assert medida.usados_aoo == 5
+    assert medida.celdas_10km == 1
+    assert medida.aoo_km2 == 16
+    assert medida.exclusiones.generalizadas == 1
+    assert medida.exclusiones.alta == 1
+    assert medida.exclusiones.alta_aoo == 1
+    assert medida.eoo_km2 == pytest.approx(96.04, rel=0.01)
 
 
 def test_mezclar_peninsula_e_islas_avisa_del_mar(sesion):
@@ -210,6 +259,26 @@ def test_el_mapa_tiene_las_capas_conmutables(tmp_path):
         assert capa in html
     assert "lince" in html
     assert "UICN global: EN" in html
+
+
+def test_el_mapa_no_dibuja_celdas_con_incertidumbre_de_decenas_de_km(tmp_path, monkeypatch):
+    monkeypatch.setenv("ESPACIAL_MAX_INCERTIDUMBRE_10KM_M", "5000")
+    cuadrado = _cuadrado()
+    tabla = pd.DataFrame(
+        {
+            "decimalLatitude": [lat for lat, _lon in cuadrado],
+            "decimalLongitude": [lon for _lat, lon in cuadrado],
+            "scientificName": ["Lynx pardinus"] * 4,
+            "coordinateUncertaintyInMeters": [28_000] * 4,
+            "countryCode": ["ES"] * 4,
+            "year": [2024] * 4,
+        }
+    )
+    destino, _puntos, _recortado = exportar_mapa_html(tabla, tmp_path / "mapa.html")
+    html = destino.read_text(encoding="utf-8")
+    assert "Mapa de calor" in html
+    assert "Celdas de 10 km" not in html
+    assert "EOO" not in html
 
 
 def test_el_tema_espacial_entra_en_la_tabla(sesion):

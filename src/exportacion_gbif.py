@@ -165,6 +165,40 @@ def exportar_mapa_html(df: pd.DataFrame, ruta: Path, especie: str | None = None)
     return destino, len(trabajo), recortado
 
 
+def _entra_en_celda_10km(fila) -> bool:
+    """El EOO y las celdas de 10 km dejan fuera la incertidumbre por encima de 5.000 m."""
+    from espacial import max_incertidumbre_10km_m
+
+    valor = _numero_fila(fila, "coordinateUncertaintyInMeters")
+    if valor is None:
+        valor = _numero_fila(fila, "coordinate_uncertainty_m")
+    if valor is None:
+        return True
+    return valor <= max_incertidumbre_10km_m()
+
+
+def _numero_fila(fila, columna: str) -> float | None:
+    if isinstance(fila, pd.Series):
+        if columna not in fila.index:
+            return None
+        valor = fila[columna]
+    elif hasattr(fila, columna):
+        valor = getattr(fila, columna)
+    else:
+        return None
+    if valor is None:
+        return None
+    try:
+        if pd.isna(valor):
+            return None
+    except TypeError:
+        pass
+    try:
+        return float(valor)
+    except (TypeError, ValueError):
+        return None
+
+
 def _titulo_punto(fila) -> str:
     if isinstance(fila, pd.Series):
         cientifico = str(_texto(fila, "scientificName"))
@@ -194,8 +228,13 @@ def _capas_analisis(mapa, tabla: pd.DataFrame) -> None:
     HeatMap([[lat, lon] for lat, lon, _nombre in puntos], radius=16, blur=12).add_to(calor)
     calor.add_to(mapa)
 
+    precisos = [
+        (float(fila.decimalLatitude), float(fila.decimalLongitude), _titulo_punto(fila))
+        for fila in tabla.itertuples(index=False)
+        if _entra_en_celda_10km(fila)
+    ]
     por_especie: dict[str, list[tuple[float, float]]] = {}
-    for lat, lon, nombre in puntos:
+    for lat, lon, nombre in precisos:
         por_especie.setdefault(nombre, []).append((lat, lon))
     if len(por_especie) <= 12:
         capa_eoo = folium.FeatureGroup(name="EOO", show=True)
@@ -218,7 +257,7 @@ def _capas_analisis(mapa, tabla: pd.DataFrame) -> None:
         if hay_eoo:
             capa_eoo.add_to(mapa)
 
-    celdas = resumir_celdas(puntos)
+    celdas = resumir_celdas(precisos)
     if not celdas:
         return
     maximo = max(celda.registros for celda in celdas)
@@ -226,7 +265,7 @@ def _capas_analisis(mapa, tabla: pd.DataFrame) -> None:
     for celda in celdas:
         _poligono_celda(capa_celdas, celda, celda.registros, maximo, "registros")
     capa_celdas.add_to(mapa)
-    if len({nombre for _lat, _lon, nombre in puntos}) > 1:
+    if len({nombre for _lat, _lon, nombre in precisos}) > 1:
         maximo_especies = max(len(celda.especies) for celda in celdas)
         capa_riqueza = folium.FeatureGroup(name="Riqueza por celda", show=False)
         for celda in celdas:

@@ -346,6 +346,34 @@ def test_el_jabali_se_queda_y_el_gato_el_cerdo_y_el_perro_salen(sesion):
     assert sin_domesticas.unidades[0].registros == 3
 
 
+def test_la_celda_descarta_la_incertidumbre_por_encima_de_5_km(sesion, monkeypatch):
+    monkeypatch.setenv("ESPACIAL_MAX_INCERTIDUMBRE_10KM_M", "5000")
+    monkeypatch.setenv("DIVERSIDAD_MIN_REGISTROS_CELDA", "1")
+    monkeypatch.setenv("DIVERSIDAD_MIN_ESPECIES_CELDA", "1")
+    sesion.add(
+        Taxon(
+            taxon_key=1,
+            scientific_name="A a",
+            canonical_name="A a",
+            taxon_rank="SPECIES",
+            taxonomic_status="ACCEPTED",
+        )
+    )
+    sesion.add(_occ(1, 1, "A Coruña"))
+    lejos = _occ(2, 1, "Lugo")
+    lejos.decimal_latitude = 40.0
+    lejos.coordinate_uncertainty_m = 8_000
+    cerca = _occ(3, 1, "Ourense")
+    cerca.decimal_latitude = 41.0
+    cerca.coordinate_uncertainty_m = 4_000
+    sesion.add(lejos)
+    sesion.add(cerca)
+    sesion.flush()
+    resultado = por_unidad(sesion, FiltroKpi(paises=("ES",), anio_min=2024, anio_max=2024), "cuadricula")
+    assert len(resultado.unidades) == 2
+    assert all(fila.registros == 1 for fila in resultado.unidades)
+
+
 def test_la_cuadricula_agrupa_por_celdas_de_10_km(sesion, monkeypatch):
     monkeypatch.setenv("DIVERSIDAD_MIN_REGISTROS_CELDA", "20")
     monkeypatch.setenv("DIVERSIDAD_MIN_ESPECIES_CELDA", "3")

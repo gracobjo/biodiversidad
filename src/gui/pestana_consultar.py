@@ -440,14 +440,14 @@ class PestanaConsultar:
             with self.ctx.sesion() as session:
                 from kpis.atipicos import claves_atipicas
 
+                visibles = tabla["occurrence_key"].tolist()
                 claves = claves_atipicas(session, filtro_de_consulta(self._controles()))
-                categorias = BiodiversidadRepository(session).categorias_de_ocurrencias(
-                    tabla["occurrence_key"].tolist()
-                )
+                repo = BiodiversidadRepository(session)
+                categorias = repo.categorias_de_ocurrencias(visibles)
+                comunes = repo.nombres_comunes_de_ocurrencias(visibles)
             tabla = tabla.copy()
             tabla["atipico"] = tabla["occurrence_key"].isin(claves)
             tabla["categoria_iucn"] = tabla["occurrence_key"].map(categorias)
-            comunes = BiodiversidadRepository(session).nombres_comunes_de_ocurrencias(tabla["occurrence_key"].tolist())
             tabla["nombre_comun"] = tabla["occurrence_key"].map(comunes)
             ruta, puntos, recortado = exportar_mapa_html(
                 tabla, destino, especie=especie_exportacion(self.var_especie_filtro.get())

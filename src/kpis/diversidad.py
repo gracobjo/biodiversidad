@@ -269,6 +269,11 @@ def por_unidad(
     minimo_n = min_registros if min_registros is not None else _umbral_entero(env_n, defecto_n)
     minimo_s = min_especies if min_especies is not None else _umbral_entero(env_s, defecto_s)
     filas = _leer(session, filtro, unidad)
+    if unidad == "cuadricula":
+        from espacial import max_incertidumbre_10km_m
+
+        tope = max_incertidumbre_10km_m()
+        filas = [fila for fila in filas if fila["incertidumbre"] is None or fila["incertidumbre"] <= tope]
     from repository import BiodiversidadRepository
 
     repo = BiodiversidadRepository(session)
@@ -349,6 +354,7 @@ def _leer(session: Session, filtro: FiltroKpi, unidad: str) -> list[dict]:
             Taxon.order_name,
             Taxon.family,
             Ocurrencia.raw_json["gadm"]["level0"]["gid"].as_string(),
+            Ocurrencia.coordinate_uncertainty_m,
         )
         .select_from(Ocurrencia)
         .join(Taxon, Taxon.taxon_key == especie)
@@ -372,6 +378,7 @@ def _leer(session: Session, filtro: FiltroKpi, unidad: str) -> list[dict]:
                 "orden": fila[11],
                 "familia": fila[12],
                 "gadm0": (str(fila[13]).strip().strip('"').upper() if fila[13] else ""),
+                "incertidumbre": None if fila[14] is None else float(fila[14]),
             }
         )
     return salida

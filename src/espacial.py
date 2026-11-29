@@ -31,13 +31,22 @@ UMBRALES_B = (("CR", 100.0, 10.0), ("EN", 5_000.0, 500.0), ("VU", 20_000.0, 2_00
 
 
 def max_incertidumbre_m() -> float:
-    """ESPACIAL_MAX_INCERTIDUMBRE_M del entorno, o 2.000 m."""
-    texto = os.getenv("ESPACIAL_MAX_INCERTIDUMBRE_M", "").strip()
+    """Umbral del AOO, en metros. ESPACIAL_MAX_INCERTIDUMBRE_M, o 2.000."""
+    return _umbral_metros("ESPACIAL_MAX_INCERTIDUMBRE_M", 2000.0)
+
+
+def max_incertidumbre_10km_m() -> float:
+    """Umbral del EOO y de las celdas de 10 km. ESPACIAL_MAX_INCERTIDUMBRE_10KM_M, o 5.000."""
+    return _umbral_metros("ESPACIAL_MAX_INCERTIDUMBRE_10KM_M", 5000.0)
+
+
+def _umbral_metros(nombre: str, defecto: float) -> float:
+    texto = os.getenv(nombre, "").strip()
     if texto.replace(".", "", 1).isdigit():
         valor = float(texto)
         if valor > 0:
             return valor
-    return 2000.0
+    return defecto
 
 
 def en_ambito_europa(lat: float, lon: float) -> bool:

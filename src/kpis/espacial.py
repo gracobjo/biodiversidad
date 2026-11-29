@@ -21,6 +21,7 @@ from espacial import (
     celdas,
     eoo_km2,
     geojson_celdas,
+    max_incertidumbre_10km_m,
     max_incertidumbre_m,
     mezcla_peninsula_e_islas,
     resumir_celdas,
@@ -43,7 +44,15 @@ class Exclusiones:
     graves: int = 0
     duplicados: int = 0
     atipicas: int = 0
-    incertidumbre: int = 0
+    generalizadas: int = 0
+    alta: int = 0
+    generalizadas_aoo: int = 0
+    alta_aoo: int = 0
+
+    @property
+    def incertidumbre(self) -> int:
+        """Las dos causas, en el EOO y el añadido que solo pierde el AOO."""
+        return self.generalizadas + self.alta + self.generalizadas_aoo + self.alta_aoo
 
     @property
     def total(self) -> int:
@@ -61,6 +70,9 @@ class MedidaEspacial:
     referencia: str | None
     fiable: bool
     avisos: tuple[str, ...]
+    usados_aoo: int = 0
+    umbral_aoo_m: float | None = None
+    umbral_10km_m: float | None = None
 
 
 @dataclass(frozen=True)
@@ -250,29 +262,45 @@ def _medir(
     fiable: bool,
 ) -> MedidaEspacial:
     en_periodo = [fila for fila in grupo if _en_anios(fila["year"], desde, hasta)]
-    usados, exclusiones = _cribar(en_periodo, filtro)
-    puntos = [
-        (fila["latitud"], fila["longitud"])
-        for fila in usados
-        if fila["latitud"] is not None and fila["longitud"] is not None
-    ]
-    area = eoo_km2(puntos)
-    ocupacion = aoo_km2(puntos) if puntos else 0.0
+    base, exclusiones_base = _cribar(en_periodo, filtro)
+    activo = bool(getattr(filtro, "excluir_incertidumbre", False))
+    tope_10 = max_incertidumbre_10km_m()
+    tope_aoo = max_incertidumbre_m()
+    para_10, generalizadas, alta = _partir_umbral(base, tope_10, activo)
+    _sobran, generalizadas_aoo, alta_aoo = _partir_umbral(para_10, tope_aoo, activo)
+    para_aoo = _partir_umbral(base, tope_aoo, activo)[0]
+    puntos_10 = _coordenadas(para_10)
+    puntos_aoo = _coordenadas(para_aoo)
+    area = eoo_km2(puntos_10)
+    ocupacion = aoo_km2(puntos_aoo) if puntos_aoo else 0.0
     avisos: list[str] = []
     if not fiable:
         avisos.append("Descarga cortada en este periodo: el área no es fiable.")
-    if puntos and mezcla_peninsula_e_islas(puntos):
+    if puntos_10 and mezcla_peninsula_e_islas(puntos_10):
         avisos.append(NOTA_MAR)
+    exclusiones = Exclusiones(
+        exclusiones_base.domesticas,
+        exclusiones_base.graves,
+        exclusiones_base.duplicados,
+        exclusiones_base.atipicas,
+        generalizadas,
+        alta,
+        generalizadas_aoo,
+        alta_aoo,
+    )
     return MedidaEspacial(
         etiqueta,
         area,
-        ocupacion if puntos else None,
-        len(celdas(puntos, 10)) if puntos else 0,
-        len(usados),
+        ocupacion if puntos_aoo else None,
+        len(celdas(puntos_10, 10)) if puntos_10 else 0,
+        len(para_10),
         exclusiones,
-        categoria_criterio_b(area, ocupacion if puntos else None),
+        categoria_criterio_b(area, ocupacion if puntos_aoo else None),
         fiable,
         tuple(avisos),
+        len(para_aoo),
+        tope_aoo if activo else None,
+        tope_10 if activo else None,
     )
 
 
@@ -292,12 +320,14 @@ def _en_periodos(filas: list[dict], filtro: FiltroKpi) -> list[dict]:
 
 
 def _usados(filas: list[dict], filtro: FiltroKpi) -> list[dict]:
-    return _cribar(filas, filtro)[0]
+    """Registros de las celdas de 10 km y del GeoJSON: umbral de 5.000 m."""
+    base = _cribar(filas, filtro)[0]
+    return _partir_umbral(base, max_incertidumbre_10km_m(), bool(getattr(filtro, "excluir_incertidumbre", False)))[0]
 
 
 def _cribar(filas: list[dict], filtro: FiltroKpi) -> tuple[list[dict], Exclusiones]:
     quedan = list(filas)
-    domesticas = graves = duplicados = atipicas = incertidumbre = 0
+    domesticas = graves = duplicados = atipicas = 0
     if filtro.excluir_domesticas:
         quedan, domesticas = _quitar(quedan, _es_domestica)
     if filtro.excluir_graves:
@@ -312,15 +342,54 @@ def _cribar(filas: list[dict], filtro: FiltroKpi) -> tuple[list[dict], Exclusion
         antes = len(quedan)
         quedan = [fila for fila in quedan if fila["occurrence_key"] not in sobran]
         atipicas = antes - len(quedan)
-    if getattr(filtro, "excluir_incertidumbre", False):
-        tope = max_incertidumbre_m()
-        quedan, incertidumbre = _quitar(
-            quedan,
-            lambda fila, tope=tope: fila["incertidumbre"] is not None and fila["incertidumbre"] > tope,
-        )
     sin_coordenada = [fila for fila in quedan if fila["latitud"] is None or fila["longitud"] is None]
     quedan = [fila for fila in quedan if fila not in sin_coordenada]
-    return quedan, Exclusiones(domesticas, graves, duplicados, atipicas, incertidumbre)
+    return quedan, Exclusiones(domesticas, graves, duplicados, atipicas)
+
+
+def _partir_umbral(filas: list[dict], tope: float, activo: bool) -> tuple[list[dict], int, int]:
+    """Quita la incertidumbre por encima del tope y la parte en generalizada o alta."""
+    if not activo:
+        return list(filas), 0, 0
+    quedan: list[dict] = []
+    generalizadas = alta = 0
+    for fila in filas:
+        valor = fila["incertidumbre"]
+        if valor is not None and valor > tope:
+            if _es_generalizada(fila):
+                generalizadas += 1
+            else:
+                alta += 1
+        else:
+            quedan.append(fila)
+    return quedan, generalizadas, alta
+
+
+def _es_generalizada(fila: dict) -> bool:
+    """Coordenada movida a propósito para ocultar una especie sensible.
+
+    En el lince el aviso está en informationWithheld («to protect threatened
+    taxon» o «at the request of the observer»), con unos 28 km. No aparece el
+    issue COORDINATE_UNCERTAINTY. Si ese issue llega con un valor de ofuscación
+    de iNaturalist, también cuenta.
+    """
+    raw = fila.get("raw") or {}
+    withheld = raw.get("informationWithheld") if isinstance(raw, dict) else None
+    if isinstance(withheld, str) and withheld.strip():
+        return True
+    if withheld not in (None, "", [], {}):
+        return True
+    ofuscada = any(codigo.startswith("COORDINATE_UNCERTAINTY") for codigo in codigos_de(fila.get("issues")))
+    valor = fila.get("incertidumbre")
+    return bool(ofuscada and valor is not None and valor >= 20_000)
+
+
+def _coordenadas(filas: list[dict]) -> list[tuple[float, float]]:
+    return [
+        (fila["latitud"], fila["longitud"])
+        for fila in filas
+        if fila["latitud"] is not None and fila["longitud"] is not None
+    ]
 
 
 def _quitar(filas: list[dict], predicado) -> tuple[list[dict], int]:

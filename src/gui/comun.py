@@ -448,7 +448,6 @@ def texto_ficha(occ: Any) -> str:
         lineas.append("Problemas: " + "; ".join(problemas))
     return "\n".join(linea for linea in lineas if linea)
 
-
 def fila_exportacion(occ: Any) -> dict[str, Any]:
     return {
         "occurrence_key": occ.occurrence_key,
@@ -461,6 +460,7 @@ def fila_exportacion(occ: Any) -> dict[str, Any]:
         "vitality": occ.vitality,
         "decimalLatitude": occ.decimal_latitude,
         "decimalLongitude": occ.decimal_longitude,
+        "coordinateUncertaintyInMeters": getattr(occ, "coordinate_uncertainty_m", None),
         "url_imagen": occ.url_primera_imagen,
         "gbif_url": occ.gbif_url or f"https://www.gbif.org/occurrence/{occ.occurrence_key}",
         "dataset": occ.dataset.title if occ.dataset else None,

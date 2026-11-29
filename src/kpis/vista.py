@@ -518,10 +518,11 @@ def _espacial(session: Session, filtro: FiltroKpi) -> tuple[list[NodoIndicador],
                     detalle=" · ".join(
                         parte
                         for parte in (
-                            f"EOO {_km(medida.eoo_km2)}",
-                            f"AOO {_km(medida.aoo_km2)}",
-                            f"{medida.celdas_10km} celdas de 10 km",
-                            f"usados {medida.usados}",
+                            f"EOO {_km(medida.eoo_km2)}{_umbral(medida.umbral_10km_m)}",
+                            f"AOO {_km(medida.aoo_km2)}{_umbral(medida.umbral_aoo_m)}",
+                            f"{medida.celdas_10km} celdas de 10 km{_umbral(medida.umbral_10km_m)}",
+                            f"usados EOO {medida.usados}",
+                            f"usados AOO {medida.usados_aoo}",
                             f"excluidos {medida.exclusiones.total}",
                         )
                     ),
@@ -555,8 +556,28 @@ def _motivos(medida) -> tuple[NodoIndicador, ...]:
         NodoIndicador("Problemas graves", registros=_n(exclusiones.graves)),
         NodoIndicador("Duplicados", registros=_n(exclusiones.duplicados)),
         NodoIndicador("Coordenadas atípicas", registros=_n(exclusiones.atipicas)),
-        NodoIndicador("Incertidumbre alta", registros=_n(exclusiones.incertidumbre)),
+        NodoIndicador(
+            f"{exclusiones.generalizadas + exclusiones.generalizadas_aoo} con coordenadas generalizadas por ser especie sensible",
+            registros=_n(exclusiones.generalizadas + exclusiones.generalizadas_aoo),
+        ),
+        NodoIndicador("Incertidumbre alta", registros=_n(exclusiones.alta)),
+        *(
+            (
+                NodoIndicador(
+                    "Incertidumbre alta solo en el AOO",
+                    registros=_n(exclusiones.alta_aoo),
+                ),
+            )
+            if exclusiones.alta_aoo
+            else ()
+        ),
     )
+
+
+def _umbral(metros: float | None) -> str:
+    if metros is None:
+        return ""
+    return f" (umbral {metros:,.0f} m)"
 
 
 def _km(valor: float | None) -> str:
