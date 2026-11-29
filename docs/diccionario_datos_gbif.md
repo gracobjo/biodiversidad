@@ -11,10 +11,11 @@ El archivo JSON bruto contiene **130 campos de nivel superior**, que al aplanars
 | Campo en JSON / DataFrame | Cobertura (600 reg.) | Tipo | Significado y utilidad práctica |
 | :--- | :---: | :---: | :--- |
 | **`key`** / `gbifID` | 100 % | `string` / `int` | Identificador único del registro en GBIF (`https://www.gbif.org/occurrence/<key>`). |
-| **`specificEpithet`** | 100 % | `string` | Epíteto específico del nombre suministrado. **Clave para subconsultas:** permite separar lobo salvaje (`lupus`, 315 reg.) de perro doméstico/asilvestrado (`familiaris`, 285 reg.). |
+| **`specificEpithet`** | 100 % | `string` | Epíteto específico del nombre suministrado. Solo con esta columna la muestra 01 da `lupus` 316 / `familiaris` 284; la regla del proyecto también mira `infraspecificEpithet` y queda en **293** lobos / **307** perros (51,2 %). |
+| **`infraspecificEpithet`** | 3,8 % | `string` | Epíteto infraespecífico. En 23 registros de la muestra es `familiaris` con `specificEpithet == lupus` (*Canis lupus familiaris*); la regla del proyecto los cuenta como perro.
 | **`acceptedScientificName`** | 100 % | `string` | Nombre científico válido según el *GBIF Backbone Taxonomy* (`Canis lupus Linnaeus, 1758` frente a `Canis lupus familiaris Linnaeus, 1758`). |
 | **`scientificName`** | 100 % | `string` | Nombre tal como fue publicado originalmente por la fuente (incluye sinónimos como `Canis familiaris Linnaeus, 1758`). |
-| **`taxonomicStatus`** | 100 % | `string` | Estado taxonómico en GBIF: `ACCEPTED` (315) o `SYNONYM` (285, aplicado a *Canis familiaris*). |
+| **`taxonomicStatus`** | 100 % | `string` | Estado taxonómico en GBIF: en la muestra 01, `ACCEPTED` (316) o `SYNONYM` (284, *Canis familiaris*). No coincide con la separación lobo/perro de la regla del proyecto (293 / 307). |
 | **`taxonRank`** | 100 % | `string` | Rango taxonómico resuelto (`SPECIES`, `SUBSPECIES`). |
 | **`vernacularName`** | 21,3 % | `string` | Nombre común informado por el proveedor (p. ej., `Feral Dog` en Observation.org). |
 | *Otros en JSON bruto* | 100 % | Varios | `kingdom`, `phylum`, `class`, `order`, `family`, `genus`, `species`, sus respectivas claves (`*Key`), `iucnRedListCategory` (`LC` para lobo, `NE` para perro) y la jerarquía completa en `classifications`. |

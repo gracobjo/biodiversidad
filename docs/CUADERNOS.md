@@ -41,7 +41,7 @@ Empieza por este. Cuaderno principal de una sola especie en **España**. Antes s
 
 Para repetir el análisis sin red, carga `datos/registros_gbif_brutos.json` y sigue desde la normalización.
 
-La muestra de referencia del manual (600 registros, 315 lobos y 285 perros) sale de este cuaderno, no del 04. El 04 reparte el mismo tope entre España y Portugal, así que la muestra española no coincide.
+La muestra de referencia del manual (600 registros, **293** lobos y **307** perros con la regla del proyecto) sale de este cuaderno, no del 04. El 04 reparte el mismo tope entre España y Portugal, así que la muestra española no coincide.
 
 ### `exploracion_02_catalogo_especies_es_pt.ipynb`
 

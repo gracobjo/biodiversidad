@@ -36,7 +36,7 @@ Trabajar con datos abiertos de biodiversidad requiere ir más allá de descargar
    * **`uv run python app_tkinter.py`:** Traer datos, Consultar (CSV/JSON/mapa), Indicadores, Galería e Informe.
    * **`uv run streamlit run app_web.py`:** cuadro de mando de solo lectura (MySQL local o SQLite exportado).
 4. **Indicadores de calidad y esfuerzo (`src/kpis/`):** análisis de volumen, cobertura territorial GADM, completitud de campos, tipo de evidencia, desambiguación taxonómica, incertidumbre espacial y entidades publicadoras. Un conteo de registros mide esfuerzo de publicación, no abundancia.
-5. **Desambiguación lobo vs. perro (*Canis lupus*):** `taxonKey=5219173` agrupa lobo silvestre (`specificEpithet == 'lupus'`) y perro doméstico (`familiaris`), permitiendo aislar ambos grupos en consultas, mapas e indicadores. En la muestra de 600 registros del cuaderno 01, el 47,5 % (285 registros) corresponde a perro doméstico. Esa cifra es de esa descarga, no de toda la base.
+5. **Desambiguación lobo vs. perro (*Canis lupus*):** `taxonKey=5219173` agrupa lobo silvestre (`specificEpithet == 'lupus'`) y perro doméstico (`familiaris`), permitiendo aislar ambos grupos en consultas, mapas e indicadores. En la muestra de 600 registros del cuaderno 01, con la regla del proyecto (perro = `familiaris` en el epíteto específico o en el infraespecífico) salen **293** lobos y **307** perros (51,2 %). Esa cifra es de esa descarga, no de toda la base.
 
 ---
 
@@ -248,7 +248,7 @@ Las siguientes métricas proceden de `notebooks/exploracion_01_canis_lupus_espan
 
 | Dimensión analizada | Hallazgo en la muestra (`n = 600`) |
 | :--- | :--- |
-| **Composición taxonómica** | **315** registros de lobo silvestre (`lupus`) frente a **285** (47,5 %) de perro doméstico (`familiaris`). |
+| **Composición taxonómica** | **293** lobos silvestres frente a **307** (51,2 %) perros (regla del proyecto: `familiaris` en el epíteto específico o en el infraespecífico). |
 | **Cobertura territorial GADM** | `stateProvince` faltaba en el 21 % de los registros, mientras que `gadm.level1.name` y `level2.name` cubrían el **98,8 %**. |
 | **Distribución del lobo (`lupus`)** | Concentrada en el noroeste peninsular: **Galicia** (161), **Castilla y León** (72) y **Principado de Asturias** (40). |
 | **Evidencias y metodologías** | Predominan indicios indirectos en ciencia ciudadana (`scat`: 104 excrementos, `track`: 13 huellas) y fototrampeo sistemático (`Fototrampeo General`: 64, `Multiespecie en un punto`: 23). |

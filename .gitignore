@@ -8,6 +8,7 @@ __pycache__/
 *.sqlite
 *.db
 datos/cache_imagenes/
+datos/descargas/
 datos/publicacion*.sqlite
 .streamlit/secrets.toml
 multimedia/
