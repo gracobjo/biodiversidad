@@ -1,3 +1,5 @@
+> **Documento de la versión 0.1; puede no reflejar la aplicación actual.**
+
 # Casos de uso
 
 Cada caso indica el requisito que cubre y el artefacto con el que se ejecuta. El detalle de requisitos está en [ESPECIFICACION_REQUISITOS.md](./ESPECIFICACION_REQUISITOS.md). Los diagramas están en [UML.md](./UML.md).

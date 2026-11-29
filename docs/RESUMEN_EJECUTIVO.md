@@ -1,3 +1,5 @@
+> **Documento de la versión 0.1; puede no reflejar la aplicación actual.**
+
 # 📦 Resumen Ejecutivo - Documentación Creada
 
 Este resumen describe el primer paquete documental. La aplicación, desde entonces, consulta cualquier especie, país y periodo, guarda en SQLite o MySQL y calcula indicadores en `app_tkinter.py`. Las cifras de lobo y perro son la muestra del cuaderno 01.

@@ -1,0 +1,44 @@
+# Pipeline GBIF → base local → análisis
+
+Flujo actual de la aplicación (v0.2). Sustituye los documentos separados SQLite/MySQL de la v0.1.
+
+## Visión
+
+1. **Ingesta (online):** `servicio_ingesta.ejecutar_ingesta` resuelve el taxón, pagina o descarga DWCA, y escribe con `BiodiversidadRepository`.
+2. **Análisis (offline):** la misma base (MySQL 8 o SQLite vía `DB_URL`) alimenta KPIs, GUI Tkinter, cuadro Streamlit e informe HTML.
+
+```text
+GBIF API
+   │
+   ▼
+servicio_ingesta  ──►  BiodiversidadRepository  ──►  MySQL / SQLite
+                              │
+          ┌───────────────────┼───────────────────┐
+          ▼                   ▼                   ▼
+     src/kpis/           app_tkinter.py        app_web.py
+     kpi_*.py            (Traer / Consultar     (Resumen…Ingestas)
+                          Indicadores /          informes /
+                          Galería / Informe)     exportar_sqlite
+```
+
+## Conexión
+
+`DB_URL` en `.env` (o piezas `DB_HOST`…`DB_NAME`). En Streamlit Cloud, `DB_URL` en secrets. Crear tablas: `uv run python -m herramientas.crear_bd`. Migraciones: `uv run python -m herramientas.migrar`.
+
+## Ingesta
+
+- GUI: pestaña *Traer datos de GBIF*.
+- CLI: `uv run python -m herramientas.ingestar --especie "…" --paises ES,PT …`
+- Cuaderno: `notebooks/ingesta_gbif_mysql.ipynb` (llama a `ejecutar_ingesta`).
+- Catálogo por clases: `gbif_cliente.listar_especies_con_coordenadas`.
+
+## Lectura y KPIs
+
+- Repositorio: `buscar_ocurrencias` / `contar_ocurrencias` (filtra `species_key` o `taxon_key`, respeta `retirado_en`).
+- Fachada pandas para cuadernos: `consulta_gbif.cargar_ocurrencias`.
+- Indicadores: `src/kpis/` y lanzadores `src/kpi_*.py`.
+- Informe: `src/informes/generar.py` (GUI y web).
+
+## Publicación web
+
+`herramientas.exportar_sqlite` genera un SQLite de solo lectura; `uv run streamlit run app_web.py` con `DB_URL` apuntando a él (o a MySQL en local).

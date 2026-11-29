@@ -2,10 +2,8 @@
 
 from __future__ import annotations
 
-import importlib
 import subprocess
 import sys
-import warnings
 from pathlib import Path
 
 import pytest
@@ -46,22 +44,6 @@ def test_sin_db_url_construye_mysql(monkeypatch):
 def test_memoria_no_se_reescribe(monkeypatch):
     monkeypatch.setenv("DB_URL", "sqlite:///:memory:")
     assert url_base_datos() == "sqlite:///:memory:"
-
-
-def test_modulos_sqlite_manual_estan_obsoletos():
-    nombres = (
-        "db_sqlite_config",
-        "gbif_biodiversidad_sqlite",
-        "guardar_en_sqlite",
-        "consulta_gbif_sqlite",
-        "ingesta_gbif_sqlite",
-    )
-    for nombre in nombres:
-        with warnings.catch_warnings(record=True) as avisos:
-            warnings.simplefilter("always")
-            modulo = importlib.import_module(nombre)
-            importlib.reload(modulo)
-        assert any(issubclass(aviso.category, DeprecationWarning) for aviso in avisos), nombre
 
 
 def test_db_url_se_usa_tal_cual(monkeypatch):

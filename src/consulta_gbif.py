@@ -26,6 +26,7 @@ def _fila_ocurrencia(occ: Ocurrencia) -> dict[str, Any]:
     return {
         "key": occ.occurrence_key,
         "taxonKey": occ.taxon_key,
+        "speciesKey": occ.species_key,
         "scientificName": occ.scientific_name,
         "acceptedScientificName": occ.accepted_scientific_name,
         "taxonRank": occ.taxon_rank,
@@ -81,12 +82,15 @@ def cargar_ocurrencias(
     anio_max: int | None = None,
     fecha_desde=None,
     fecha_hasta=None,
+    excluir_retirados: bool = True,
 ) -> pd.DataFrame:
     """
     Carga ocurrencias con dataset y organización publicadora mediante la sesión ORM.
     Mantiene los nombres de columna Darwin Core de los cuadernos, más url_imagen y num_media.
     paises vacío o None no filtra por país. anio_max cierra el intervalo de años.
     fecha_desde y fecha_hasta son datetime.date y afinan por mes y día.
+    taxon_key filtra por species_key o taxon_key (misma regla que el repositorio).
+    Por defecto excluye registros con retirado_en.
     """
     with get_session() as session:
         ocurrencias = BiodiversidadRepository(session).buscar_ocurrencias(
@@ -97,6 +101,7 @@ def cargar_ocurrencias(
             anio_max=anio_max,
             fecha_desde=fecha_desde,
             fecha_hasta=fecha_hasta,
+            excluir_retirados=excluir_retirados,
         )
         filas = [_fila_ocurrencia(occ) for occ in ocurrencias]
 

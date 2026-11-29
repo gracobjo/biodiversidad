@@ -1,3 +1,5 @@
+> **Documento de la versión 0.1; puede no reflejar la aplicación actual.**
+
 # Especificación de requisitos
 
 Sistema de consulta, ingesta y análisis de ocurrencias de biodiversidad a partir de la API pública de GBIF. Cubre los cuadernos de `notebooks/`, el código de `src/` y dos ventanas en la raíz: `app_tkinter.py` (MySQL con SQLAlchemy ORM) e `interfaz_gbif.py` (API, SQLite, MySQL y exportación).

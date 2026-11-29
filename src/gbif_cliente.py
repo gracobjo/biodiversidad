@@ -7,12 +7,24 @@ de Especies Amenazadas.
 from __future__ import annotations
 
 import unicodedata
+from concurrent.futures import ThreadPoolExecutor
 
 import requests
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
 GBIF_API = "https://api.gbif.org/v1"
+ESPECIES_POR_CLASE = 5
+# Las aves copan el ranking global. Estas clases se piden aparte.
+CLASES_A_MOSTRAR = (
+    "Mammalia",
+    "Squamata",
+    "Amphibia",
+    "Insecta",
+    "Magnoliopsida",
+    "Liliopsida",
+    "Aves",
+)
 IDIOMAS_VERNACULOS = frozenset({"spa", "cat", "glg", "eus", "por"})
 CATEGORIAS_UICN = frozenset({"EX", "EW", "CR", "EN", "VU", "NT", "LC", "DD", "NE"})
 _CODIGO_DE_CATEGORIA = {
@@ -196,3 +208,140 @@ class ClienteGbif:
                 break
             offset += int(pagina.get("limit") or limite)
         return guardados
+
+
+def _sesion_catalogo() -> requests.Session:
+    """Sesión corta para el listado de especies: un reintento y sin esperar Retry-After."""
+    session = requests.Session()
+    session.headers.update({"User-Agent": "BiodiversidadGBIF/1.0", "Accept": "application/json"})
+    retry = Retry(
+        total=1,
+        backoff_factor=0.3,
+        status_forcelist=[429, 500, 502, 503, 504],
+        allowed_methods=["GET"],
+        respect_retry_after_header=False,
+    )
+    session.mount("https://", HTTPAdapter(max_retries=retry))
+    return session
+
+
+def _alternar_por_clase(especies: list[dict], orden_clases: tuple[str, ...]) -> list[dict]:
+    """Una especie de cada clase en cada vuelta, para que las aves no ocupen toda la tabla."""
+    grupos: dict[str, list[dict]] = {}
+    for especie in especies:
+        grupos.setdefault(especie.get("clase") or "", []).append(especie)
+    for grupo in grupos.values():
+        grupo.sort(key=lambda fila: fila["ocurrencias_con_coordenadas"], reverse=True)
+    orden = [clase for clase in orden_clases if grupos.get(clase)]
+    orden.extend(clase for clase in grupos if clase not in orden)
+    mezcla: list[dict] = []
+    while any(grupos[clase] for clase in orden):
+        for clase in orden:
+            if grupos[clase]:
+                mezcla.append(grupos[clase].pop(0))
+    return mezcla
+
+
+def listar_especies_con_coordenadas(
+    paises: list[str] | None = None,
+    year_range: str | None = None,
+    limite: int = ESPECIES_POR_CLASE,
+    on_progreso=None,
+    event_date: str | None = None,
+) -> list[dict]:
+    """Especies con coordenadas: cinco de cada clase, no solo las más numerosas.
+
+    La clave de cada clase sale de GET /v1/species/match?rank=CLASS.
+    Las especies, de GET /v1/occurrence/search con classKey, facet=speciesKey
+    y hasCoordinate=true. year_range y event_date se añaden a esa búsqueda si vienen rellenos.
+    El nombre y la familia salen de GET /v1/species/{speciesKey}.
+    """
+    paises_consulta = list(paises or ["ES", "PT"])
+    sesion = _sesion_catalogo()
+
+    def aviso(mensaje: str) -> None:
+        if on_progreso is not None:
+            on_progreso(mensaje)
+
+    def parametros_base() -> list[tuple[str, str]]:
+        base = [("limit", "0"), ("hasCoordinate", "true")]
+        base.extend(("country", pais) for pais in paises_consulta)
+        if year_range:
+            base.append(("year", year_range))
+        if event_date:
+            base.append(("eventDate", event_date))
+        return base
+
+    pendientes: list[tuple[str, int]] = []
+    vistos: set[str] = set()
+    for indice_clase, nombre_clase in enumerate(CLASES_A_MOSTRAR, start=1):
+        aviso(f"Clase {indice_clase}/{len(CLASES_A_MOSTRAR)}: {nombre_clase}")
+        try:
+            coincidencia = sesion.get(
+                f"{GBIF_API}/species/match",
+                params={"name": nombre_clase, "rank": "CLASS", "strict": "true"},
+                timeout=12,
+            )
+            coincidencia.raise_for_status()
+        except requests.RequestException as exc:
+            aviso(f"{nombre_clase}: no se pudo resolver la clase ({type(exc).__name__}). Se omite.")
+            continue
+        taxon_clase = coincidencia.json()
+        clave_clase = taxon_clase.get("usageKey")
+        if not clave_clase or str(taxon_clase.get("rank", "")).upper() != "CLASS":
+            aviso(f"{nombre_clase}: GBIF no devolvió una clase. Se omite.")
+            continue
+        try:
+            busqueda = sesion.get(
+                f"{GBIF_API}/occurrence/search",
+                params=[
+                    *parametros_base(),
+                    ("classKey", str(clave_clase)),
+                    ("facet", "speciesKey"),
+                    ("facetLimit", str(limite)),
+                ],
+                timeout=20,
+            )
+            busqueda.raise_for_status()
+        except requests.RequestException as exc:
+            aviso(f"{nombre_clase}: la faceta de ocurrencias no respondió ({type(exc).__name__}). Se omite.")
+            continue
+        faceta_especies = busqueda.json().get("facets") or []
+        conteos = faceta_especies[0].get("counts", []) if faceta_especies else []
+        for item in conteos:
+            clave = str(item.get("name") or "")
+            if not clave or clave in vistos:
+                continue
+            vistos.add(clave)
+            pendientes.append((clave, int(item.get("count") or 0)))
+
+    aviso(f"Nombres de {len(pendientes)} especies")
+
+    def ficha_especie(clave: str, total: int) -> dict | None:
+        try:
+            ficha = requests.get(
+                f"{GBIF_API}/species/{clave}",
+                timeout=12,
+                headers={"User-Agent": "BiodiversidadGBIF/1.0", "Accept": "application/json"},
+            )
+            ficha.raise_for_status()
+        except requests.RequestException:
+            return None
+        taxon = ficha.json()
+        nombre = taxon.get("canonicalName") or taxon.get("scientificName") or clave
+        return {
+            "nombre_cientifico": nombre,
+            "clase": taxon.get("class") or "",
+            "familia": taxon.get("family") or "",
+            "taxon_key": int(clave),
+            "ocurrencias_con_coordenadas": total,
+            "endpoint": f"{GBIF_API}/species/{clave}",
+        }
+
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        fichas = list(pool.map(lambda par: ficha_especie(*par), pendientes))
+    omitidas = sum(1 for ficha in fichas if ficha is None)
+    if omitidas:
+        aviso(f"{omitidas} especies no respondieron y se omiten.")
+    especies = [ficha for ficha in fichas if ficha is not None]
+    return _alternar_por_clase(especies, CLASES_A_MOSTRAR)
