@@ -122,6 +122,32 @@ def test_reanudar_desde_primer_trozo_pendiente():
     assert pendientes[0].month == 2
 
 
+@responses.activate
+def test_forzar_particion_mes_aunque_bajo_tope():
+    import requests
+
+    responses.add(
+        responses.GET,
+        f"{GBIF_API}/occurrence/search",
+        json={"count": 500},
+        status=200,
+    )
+    for mes in range(1, 13):
+        responses.add(
+            responses.GET,
+            f"{GBIF_API}/occurrence/search",
+            json={"count": 40 + mes},
+            status=200,
+        )
+    sesion = requests.Session()
+    trozos = planificar_trozos(
+        sesion, 2432433, ["ES"], {"year": "2024"}, None, forzar_particion="mes"
+    )
+    assert len(trozos) == 12
+    assert all(t.month is not None for t in trozos)
+    assert sum(t.total for t in trozos) == sum(40 + m for m in range(1, 13))
+
+
 def test_retirado_sale_de_indicadores(sesion: Session):
     sesion.add(
         Taxon(

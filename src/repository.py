@@ -571,7 +571,10 @@ class BiodiversidadRepository:
             return 0
         from kpis.catalogo_issues import unir_codigos
 
+        from datetime import datetime, timezone
+
         self.upsert_taxones_desde_ocurrencias(registros_crudos)
+        ahora = datetime.now(timezone.utc).replace(tzinfo=None)
         filas = []
         for r in registros_crudos:
             key = r.get("key")
@@ -618,6 +621,7 @@ class BiodiversidadRepository:
                     "gbif_url": f"https://www.gbif.org/occurrence/{key}",
                     "issues": unir_codigos(r),
                     "raw_json": r,
+                    "updated_at": ahora,
                 }
             )
 
@@ -640,6 +644,7 @@ class BiodiversidadRepository:
                     "vitality",
                     "issues",
                     "raw_json",
+                    "updated_at",
                 ),
             )
 

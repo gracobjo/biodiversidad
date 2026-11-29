@@ -102,7 +102,7 @@ biodiversidad/
 ├── herramientas/enriquecer_taxones.py # UICN global y nombres comunes de las especies aceptadas ya guardadas
 ├── herramientas/migrar.py             # Aplica las migraciones pendientes: uv run python -m herramientas.migrar
 ├── herramientas/descargar.py          # Especie o grupo: uv run python -m herramientas.descargar
-├── herramientas/ingestar.py           # Ingesta avanzada: partición, incremental, Download API
+├── herramientas/ingestar.py           # Ingesta: --forzar-particion, --interpretado-desde, --download-api
 ├── herramientas/comprobar_retirados.py # Marca ocurrencias que ya no están en GBIF
 ├── herramientas/esfuerzo.py           # Facetas de GBIF hacia esfuerzo_referencia
 ├── migraciones/001_issues_ocurrencia.py  # Añade ocurrencias.issues y la rellena desde raw_json

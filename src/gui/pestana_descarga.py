@@ -83,6 +83,22 @@ class PestanaDescarga:
             row=4, column=2, columnspan=3, pady=(8, 0), sticky="w"
         )
 
+        avanzadas = ttk.LabelFrame(self.marco, text="Opciones avanzadas", padding=8)
+        avanzadas.pack(fill="x", pady=(0, 8))
+        self.var_forzar_particion = tk.StringVar(value="")
+        ttk.Label(avanzadas, text="Forzar partición:").pack(side="left", padx=(0, 6))
+        ttk.Combobox(
+            avanzadas,
+            textvariable=self.var_forzar_particion,
+            values=("", "año", "mes"),
+            width=8,
+            state="readonly",
+        ).pack(side="left", padx=(0, 12))
+        ttk.Label(
+            avanzadas,
+            text="Vacío = automático (>100.000). «mes» parte siempre por meses para pruebas.",
+        ).pack(side="left")
+
         ttk.Label(params, text="Buscar país:").grid(row=2, column=0, padx=(0, 4), pady=(8, 0), sticky="w")
         self.var_buscar_pais = tk.StringVar()
         entrada_pais = ttk.Entry(params, textvariable=self.var_buscar_pais, width=28)
@@ -357,6 +373,7 @@ class PestanaDescarga:
                     time.sleep(0.1)
                 return bool(caja and caja[0])
 
+            forzar = (self.var_forzar_particion.get() or "").strip() or None
             resumen = ejecutar_ingesta(
                 especie,
                 paises,
@@ -369,6 +386,7 @@ class PestanaDescarga:
                 cancelado=self.tarea.cancelada,
                 confirmar=confirmar,
                 incremental=self.var_incremental.get(),
+                forzar_particion=forzar,
             )
             if resumen.doi:
                 self.ctx.log(f"DOI de la descarga: {resumen.doi}")

@@ -32,11 +32,22 @@ def main() -> None:
     parser.add_argument("--hasta", default="")
     parser.add_argument("--comunidad", default="")
     parser.add_argument("--incremental", action="store_true")
+    parser.add_argument(
+        "--interpretado-desde",
+        default=None,
+        help="Fecha ISO para lastInterpreted (p. ej. 2026-09-01). Implica incremental.",
+    )
     parser.add_argument("--download-api", action="store_true")
     parser.add_argument("--formato", default="dwca", choices=["dwca", "simple_csv"])
     parser.add_argument("--max", type=int, default=None)
     parser.add_argument("--si", action="store_true", help="Confirma aunque se supere el máximo.")
     parser.add_argument("--reanudar", type=int, default=None, help="ID de ingesta cancelada a reanudar.")
+    parser.add_argument(
+        "--forzar-particion",
+        choices=["año", "ano", "mes"],
+        default=None,
+        help="Parte por año o mes aunque no se pasen los 100.000.",
+    )
     args = parser.parse_args()
 
     def confirmar(est: Estimacion) -> bool:
@@ -47,6 +58,10 @@ def main() -> None:
             f"(~{est.mb_estimados:.1f} MB). Usa --si para continuar."
         )
         return False
+
+    forzar = args.forzar_particion
+    if forzar == "ano":
+        forzar = "año"
 
     resumen = ejecutar_ingesta(
         args.especie.strip(),
@@ -59,10 +74,12 @@ def main() -> None:
         on_progreso=lambda _v, _m, texto: print(texto),
         cancelado=lambda: False,
         confirmar=confirmar,
-        incremental=args.incremental,
+        incremental=args.incremental or bool(args.interpretado_desde),
         download_api=args.download_api,
         formato=args.formato,
         reanudar_id=args.reanudar,
+        forzar_particion=forzar,
+        interpretado_desde=args.interpretado_desde,
     )
     print(
         f"Ingesta {resumen.ingesta_id}: {resumen.estado} método={resumen.metodo} "
@@ -73,6 +90,13 @@ def main() -> None:
     )
     if resumen.aviso:
         print(resumen.aviso)
+    if resumen.trozos:
+        for i, t in enumerate(resumen.trozos, 1):
+            print(
+                f"  Trozo {i}: {t.get('pais')} {t.get('year') or ''}"
+                f"{('/' + str(t['month'])) if t.get('month') else ''} "
+                f"total={t.get('total')} estado={t.get('estado')}"
+            )
 
 
 if __name__ == "__main__":

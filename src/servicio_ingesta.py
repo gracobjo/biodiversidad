@@ -126,6 +126,17 @@ def media_raw_json_bytes(sesion_bd) -> float:
     return float(valor)
 
 
+def _normalizar_forzar(valor: str | None) -> str | None:
+    if not valor:
+        return None
+    texto = valor.strip().lower().replace("á", "a")
+    if texto in ("ano", "year", "anio"):
+        return "año"
+    if texto in ("mes", "month"):
+        return "mes"
+    raise ValueError("forzar_particion debe ser «año» o «mes».")
+
+
 def planificar_trozos(
     sesion_http: requests.Session,
     taxon_key: int,
@@ -134,8 +145,10 @@ def planificar_trozos(
     gadm_gid: str | None,
     *,
     last_interpreted: str | None = None,
+    forzar_particion: str | None = None,
 ) -> list[Trozo]:
-    """Si el total pasa de 100.000, parte por años y, si hace falta, por meses."""
+    """Si el total pasa de 100.000 (o con --forzar-particion), parte por años y, si hace falta, por meses."""
+    forzar = _normalizar_forzar(forzar_particion)
     extra = {}
     if last_interpreted:
         extra["lastInterpreted"] = last_interpreted
@@ -158,22 +171,27 @@ def planificar_trozos(
     trozos: list[Trozo] = []
     year_txt = anios.get("year") or ""
     if "eventDate" in anios and not year_txt:
-        # Intervalo de fechas: un solo trozo por país; si supera el tope, se parte por años del rango.
+        partes = str(anios["eventDate"]).split(",")
+        try:
+            y0 = int(partes[0][:4])
+            y1 = int(partes[-1][:4])
+            anios_evt = list(range(y0, y1 + 1))
+        except (ValueError, IndexError):
+            anios_evt = []
         for pais in paises:
             total = _count(pais, anios)
-            if total <= TOPE_DURO:
+            if forzar is None and total <= TOPE_DURO:
                 trozos.append(Trozo(pais=pais, total=total, estado="pendiente"))
                 continue
-            # Derivar años del eventDate si es posible.
-            partes = str(anios["eventDate"]).split(",")
-            try:
-                y0 = int(partes[0][:4])
-                y1 = int(partes[-1][:4])
-            except (ValueError, IndexError):
+            if not anios_evt:
                 trozos.append(Trozo(pais=pais, total=total, estado="pendiente"))
                 continue
-            for anio in range(y0, y1 + 1):
-                trozos.extend(_partir_anio(sesion_http, taxon_key, pais, str(anio), gadm_gid, extra))
+            for anio in anios_evt:
+                trozos.extend(
+                    _partir_anio(
+                        sesion_http, taxon_key, pais, str(anio), gadm_gid, extra, forzar=forzar
+                    )
+                )
         return trozos
 
     if year_txt and "," in year_txt:
@@ -187,16 +205,43 @@ def planificar_trozos(
     if not anios_lista:
         for pais in paises:
             total = _count(pais, anios)
-            if total <= TOPE_DURO:
-                trozos.append(Trozo(pais=pais, total=total, estado="pendiente"))
-            else:
-                # Sin años: no se puede partir más aquí; se deja y fallará al planificar.
-                trozos.append(Trozo(pais=pais, total=total, estado="pendiente"))
+            trozos.append(Trozo(pais=pais, total=total, estado="pendiente"))
         return trozos
 
     for pais in paises:
+        if forzar is None:
+            filtros_pais = {"year": year_txt} if year_txt else {}
+            total = _count(pais, filtros_pais)
+            if total <= TOPE_DURO:
+                trozos.append(
+                    Trozo(
+                        pais=pais,
+                        year=year_txt if len(anios_lista) == 1 else f"{anios_lista[0]},{anios_lista[-1]}",
+                        total=total,
+                        estado="pendiente",
+                    )
+                )
+                continue
+            if len(anios_lista) == 1:
+                trozos.extend(
+                    _partir_anio(
+                        sesion_http,
+                        taxon_key,
+                        pais,
+                        str(anios_lista[0]),
+                        gadm_gid,
+                        extra,
+                        forzar="mes",
+                        total_conocido=total,
+                    )
+                )
+                continue
         for anio in anios_lista:
-            trozos.extend(_partir_anio(sesion_http, taxon_key, pais, str(anio), gadm_gid, extra))
+            trozos.extend(
+                _partir_anio(
+                    sesion_http, taxon_key, pais, str(anio), gadm_gid, extra, forzar=forzar
+                )
+            )
     return trozos
 
 
@@ -207,6 +252,9 @@ def _partir_anio(
     anio: str,
     gadm_gid: str | None,
     extra: dict[str, str],
+    *,
+    forzar: str | None = None,
+    total_conocido: int | None = None,
 ) -> list[Trozo]:
     params = {
         "taxonKey": taxon_key,
@@ -218,10 +266,14 @@ def _partir_anio(
     }
     if gadm_gid:
         params["gadmGid"] = gadm_gid
-    respuesta = sesion_http.get(f"{GBIF_API}/occurrence/search", params=params, timeout=60)
-    respuesta.raise_for_status()
-    total = int(respuesta.json().get("count") or 0)
-    if total <= TOPE_DURO:
+    if total_conocido is None:
+        respuesta = sesion_http.get(f"{GBIF_API}/occurrence/search", params=params, timeout=60)
+        respuesta.raise_for_status()
+        total = int(respuesta.json().get("count") or 0)
+    else:
+        total = total_conocido
+    partir_meses = forzar == "mes" or total > TOPE_DURO
+    if not partir_meses:
         return [Trozo(pais=pais, year=anio, total=total, estado="pendiente")]
     salida: list[Trozo] = []
     for mes in range(1, 13):
@@ -231,6 +283,8 @@ def _partir_anio(
         n = int(r.json().get("count") or 0)
         if n > 0:
             salida.append(Trozo(pais=pais, year=anio, month=mes, total=n, estado="pendiente"))
+    if not salida and total > 0:
+        return [Trozo(pais=pais, year=anio, total=total, estado="pendiente")]
     return salida
 
 
@@ -244,9 +298,16 @@ def estimar_ingesta(
     maximo: int,
     *,
     last_interpreted: str | None = None,
+    forzar_particion: str | None = None,
 ) -> Estimacion:
     trozos = planificar_trozos(
-        sesion_http, taxon_key, paises, anios, gadm_gid, last_interpreted=last_interpreted
+        sesion_http,
+        taxon_key,
+        paises,
+        anios,
+        gadm_gid,
+        last_interpreted=last_interpreted,
+        forzar_particion=forzar_particion,
     )
     total = sum(t.total for t in trozos)
     media = media_raw_json_bytes(sesion_bd)
@@ -491,6 +552,8 @@ def ejecutar_ingesta(
     download_api: bool = False,
     formato: str = "DWCA",
     reanudar_id: int | None = None,
+    forzar_particion: str | None = None,
+    interpretado_desde: str | None = None,
 ) -> ResumenIngesta:
     """Punto de entrada único: partición automática, incremental o Download API."""
     from sqlalchemy import func, select
@@ -518,7 +581,11 @@ def ejecutar_ingesta(
         on_log(f"Comunidad: {gadm_nombre or gadm_gid} ({gadm_gid}).")
 
     last_interpreted = None
-    if incremental:
+    if interpretado_desde:
+        fecha = interpretado_desde.strip().rstrip(",*")
+        last_interpreted = f"{fecha},*"
+        on_log(f"Incremental forzado: lastInterpreted={last_interpreted}")
+    elif incremental:
         with sesion_bd() as session:
             ultima = session.scalar(
                 select(Ingesta)
@@ -572,7 +639,17 @@ def ejecutar_ingesta(
                 )
                 for t in (fila.trozos or [])
             ]
-            on_log(f"Reanudando ingesta {reanudar_id} desde el primer trozo pendiente.")
+            primer_pendiente = next(
+                (i for i, t in enumerate(trozos_previos) if t.estado != "ok"),
+                None,
+            )
+            if primer_pendiente is None:
+                on_log(f"La ingesta {reanudar_id} no tiene trozos pendientes.")
+            else:
+                on_log(
+                    f"Reanudando ingesta {reanudar_id} desde el trozo {primer_pendiente + 1} "
+                    f"(primer pendiente)."
+                )
 
     estimacion = estimar_ingesta(
         sesion_bd,
@@ -583,9 +660,11 @@ def ejecutar_ingesta(
         gadm_gid,
         maximo,
         last_interpreted=last_interpreted,
+        forzar_particion=forzar_particion,
     )
     if trozos_previos is not None:
         estimacion.trozos = trozos_previos
+        estimacion.total_gbif = sum(t.total for t in trozos_previos)
 
     on_log(
         f"Estimación: {estimacion.total_gbif:,} registros, "
@@ -593,6 +672,8 @@ def ejecutar_ingesta(
         f"~{estimacion.mb_estimados:.1f} MB en la base "
         f"(media raw_json {estimacion.media_raw_json:.0f} B)."
     )
+    if forzar_particion:
+        on_log(f"Partición forzada por {forzar_particion}.")
     if estimacion.supera_maximo:
         on_log(
             f"El total ({estimacion.total_gbif:,}) supera DESCARGA_MAX/máximo ({maximo:,}). "
@@ -618,8 +699,14 @@ def ejecutar_ingesta(
                 mb_estimados=estimacion.mb_estimados,
             )
 
-    metodo = "particion" if len(estimacion.trozos) > 1 or any(t.month for t in estimacion.trozos) else "busqueda"
-    if last_interpreted:
+    metodo = (
+        "particion"
+        if forzar_particion
+        or len(estimacion.trozos) > 1
+        or any(t.month for t in estimacion.trozos)
+        else "busqueda"
+    )
+    if last_interpreted and not forzar_particion:
         metodo = "busqueda"
 
     # Crear o reutilizar fila de ingesta
@@ -632,6 +719,7 @@ def ejecutar_ingesta(
                     **_filtros(paises, anios, gadm_gid, gadm_nombre, rango, cientifico),
                     "incremental": bool(last_interpreted),
                     "lastInterpreted": last_interpreted,
+                    "forzar_particion": forzar_particion,
                 },
                 total_gbif=estimacion.total_gbif,
                 descargados=0,
@@ -644,12 +732,16 @@ def ejecutar_ingesta(
 
     restantes = maximo
     todos: list[dict[str, Any]] = []
+    claves_antes: set[int] = set()
     cancelada = False
     for indice, trozo in enumerate(estimacion.trozos):
         if trozo.estado == "ok":
             continue
         if cancelado() or restantes <= 0:
-            cancelada = cancelado()
+            cancelada = bool(cancelado())
+            if cancelada:
+                _actualizar_trozos(sesion_bd, ingesta_id, estimacion.trozos, "cancelada")
+                on_log("Cancelado entre trozos. Los trozos ya guardados se conservan.")
             break
         if trozo.total > TOPE_DURO:
             trozo.estado = "error"
@@ -663,9 +755,6 @@ def ejecutar_ingesta(
         )
         on_progreso(indice, len(estimacion.trozos), f"Trozo {indice + 1}/{len(estimacion.trozos)}")
         filtros_t = trozo.filtros_anios()
-        if last_interpreted:
-            # lastInterpreted se añade en params vía paginar: extendemos anios dict
-            pass
         registros = paginar_ocurrencias(
             cliente.sesion,
             int(usage_key),
@@ -677,7 +766,8 @@ def ejecutar_ingesta(
             cancelado=cancelado,
         )
         if cancelado():
-            trozo.estado = "cancelado"
+            # No se ha guardado este trozo: queda pendiente para reanudar.
+            trozo.estado = "pendiente"
             cancelada = True
             _actualizar_trozos(sesion_bd, ingesta_id, estimacion.trozos, "cancelada")
             on_log("Cancelado entre trozos. Los trozos ya guardados se conservan.")
@@ -689,12 +779,14 @@ def ejecutar_ingesta(
             continue
         orgs, datasets = _catalogos(cliente.sesion, unicos, cancelado)
         if cancelado():
-            trozo.estado = "cancelado"
+            trozo.estado = "pendiente"
             cancelada = True
             _actualizar_trozos(sesion_bd, ingesta_id, estimacion.trozos, "cancelada")
+            on_log("Cancelado entre trozos. Los trozos ya guardados se conservan.")
             break
         claves = [int(r["key"]) for r in unicos if r.get("key")]
         ya = claves_existentes(sesion_bd, claves)
+        claves_antes.update(ya)
         with sesion_bd() as session:
             repo = BiodiversidadRepository(session)
             repo.upsert_taxon(taxon)
@@ -710,54 +802,40 @@ def ejecutar_ingesta(
             estimacion.trozos,
             "en_curso",
             descargados=len(_unicos(todos)),
-            nuevos=sum(1 for r in todos if int(r["key"]) not in ya),
+            nuevos=sum(1 for r in todos if int(r["key"]) not in claves_antes),
         )
 
     unicos = _unicos(todos)
     claves = [int(r["key"]) for r in unicos if r.get("key")]
-    # Recalcular nuevos/actualizados respecto a lo que había al empezar es costoso;
-    # usamos comparación final aproximada con las claves tocadas.
     estado = "cancelada" if cancelada else ("completa" if len(unicos) >= estimacion.total_gbif else "truncada")
     if estimacion.total_gbif == 0:
         estado = "vacia"
     if cancelada and any(t.estado == "ok" for t in estimacion.trozos):
         estado = "cancelada"
 
-    nuevos = 0
-    actualizados = 0
+    nuevos = sum(1 for k in claves if k not in claves_antes)
+    actualizados = sum(1 for k in claves if k in claves_antes)
+    descargados_total = sum(t.total for t in estimacion.trozos if t.estado == "ok")
+    if not cancelada and descargados_total >= estimacion.total_gbif and estimacion.total_gbif > 0:
+        estado = "completa"
+    elif not cancelada and estimacion.total_gbif == 0:
+        estado = "vacia"
+    elif not cancelada and descargados_total < estimacion.total_gbif:
+        estado = "truncada"
     with sesion_bd() as session:
-        repo = BiodiversidadRepository(session)
-        # Distinguir: las que ya existían antes de esta sesión no las tenemos;
-        # marcamos por updated vs created si el repo no lo expone — aproximación:
-        existentes_antes = set()  # ya contados por trozo; aquí totales
-        for r in unicos:
-            clave = int(r["key"])
-            # Sin historial fino: si la fila tiene updated_at distinto de created se cuenta actualizado
-            # Tras upsert, consultamos.
-        from models import Ocurrencia
-
-        if claves:
-            for i in range(0, len(claves), 500):
-                lote = claves[i : i + 500]
-                for occ in session.scalars(select(Ocurrencia).where(Ocurrencia.occurrence_key.in_(lote))):
-                    if occ.created_at and occ.updated_at and occ.updated_at > occ.created_at:
-                        actualizados += 1
-                    else:
-                        nuevos += 1
         fila = session.get(Ingesta, ingesta_id)
         if fila:
-            fila.descargados = len(unicos)
+            fila.descargados = descargados_total if descargados_total else len(unicos)
             fila.estado = estado
             fila.fin = _ahora()
             fila.nuevos = nuevos
             fila.actualizados = actualizados
             fila.metodo = metodo
             fila.trozos = [t.a_dict() for t in estimacion.trozos]
-        fichas = int(session.scalar(select(func.count()).select_from(Taxon)) or 0)
 
     on_log(
-        f"Listo: {len(unicos):,} registros. Nuevos≈{nuevos}, actualizados≈{actualizados}. "
-        f"Estado {estado}."
+        f"Listo: {len(unicos):,} en esta pasada, {descargados_total:,} en trozos ok. "
+        f"Nuevos={nuevos}, actualizados={actualizados}. Estado {estado}."
     )
     return ResumenIngesta(
         ingesta_id,
@@ -765,7 +843,7 @@ def ejecutar_ingesta(
         cientifico,
         rango,
         estimacion.total_gbif,
-        len(unicos),
+        descargados_total or len(unicos),
         len(unicos),
         nuevos,
         actualizados,
