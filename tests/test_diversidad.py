@@ -374,6 +374,44 @@ def test_la_celda_descarta_la_incertidumbre_por_encima_de_5_km(sesion, monkeypat
     assert all(fila.registros == 1 for fila in resultado.unidades)
 
 
+def test_28_km_no_ocupa_celda_4_km_si_y_sin_incertidumbre_tambien(sesion, monkeypatch):
+    monkeypatch.setenv("ESPACIAL_MAX_INCERTIDUMBRE_10KM_M", "5000")
+    monkeypatch.setenv("DIVERSIDAD_MIN_REGISTROS_CELDA", "1")
+    monkeypatch.setenv("DIVERSIDAD_MIN_ESPECIES_CELDA", "1")
+    from espacial import celda_10km, proyectar
+
+    sesion.add(
+        Taxon(
+            taxon_key=1,
+            scientific_name="A a",
+            canonical_name="A a",
+            taxon_rank="SPECIES",
+            taxonomic_status="ACCEPTED",
+        )
+    )
+    casos = (
+        (1, 40.0, -8.0, 28_000),
+        (2, 41.0, -7.0, 4_000),
+        (3, 42.0, -6.0, None),
+    )
+    codigos = {}
+    for clave, latitud, longitud, incertidumbre in casos:
+        fila = _occ(clave, 1, "A Coruña")
+        fila.decimal_latitude = latitud
+        fila.decimal_longitude = longitud
+        fila.coordinate_uncertainty_m = incertidumbre
+        sesion.add(fila)
+        codigos[incertidumbre] = celda_10km(*proyectar(latitud, longitud))
+    sesion.flush()
+    assert len(set(codigos.values())) == 3
+    resultado = por_unidad(sesion, FiltroKpi(paises=("ES",), anio_min=2024, anio_max=2024), "cuadricula")
+    ocupadas = {fila.unidad for fila in resultado.unidades}
+    assert codigos[28_000] not in ocupadas
+    assert codigos[4_000] in ocupadas
+    assert codigos[None] in ocupadas
+    assert len(ocupadas) == 2
+
+
 def test_la_cuadricula_agrupa_por_celdas_de_10_km(sesion, monkeypatch):
     monkeypatch.setenv("DIVERSIDAD_MIN_REGISTROS_CELDA", "20")
     monkeypatch.setenv("DIVERSIDAD_MIN_ESPECIES_CELDA", "3")
