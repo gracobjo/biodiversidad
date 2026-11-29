@@ -22,6 +22,7 @@ from gui.comun import (
     filtro_de_consulta,
     paises_seleccionados,
     parametros_consulta,
+    categoria_heredada,
     pintar_etiqueta_uicn,
     siguiente_orden,
     tabla_exportacion,
@@ -390,7 +391,11 @@ class PestanaConsultar:
             return
         self.lbl_ficha_titulo.config(text=occ.scientific_name or "Sin nombre")
         self.lbl_ficha_aviso.config(text=aviso_ficha(occ))
-        self.lbl_ficha_cuerpo.config(text=texto_ficha(occ))
+        cuerpo = texto_ficha(occ)
+        categoria = categoria_heredada(occ.species_key, occ.taxon_key, self.ctx.estado.fichas_por_clave)
+        if categoria:
+            cuerpo = f"UICN global: {categoria}\n{cuerpo}"
+        self.lbl_ficha_cuerpo.config(text=cuerpo)
 
     def _avisar_sin_seleccion(self) -> Ocurrencia | None:
         occ = self._ocurrencia_seleccionada()

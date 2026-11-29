@@ -122,6 +122,20 @@ def _especie_listable():
     )
 
 
+def _especie_enriquecible():
+    """Solo SPECIES con estado ACCEPTED o vacío. Un sinónimo o una subespecie no se pide a GBIF."""
+    rango = func.upper(func.coalesce(Taxon.taxon_rank, ""))
+    estado = func.upper(func.coalesce(Taxon.taxonomic_status, ""))
+    return and_(rango == "SPECIES", or_(estado == "ACCEPTED", estado == ""))
+
+
+def taxon_enriquecible(taxon: Taxon) -> bool:
+    """La misma regla que `_especie_enriquecible`, sobre la ficha ya cargada."""
+    rango = (taxon.taxon_rank or "").strip().upper()
+    estado = (taxon.taxonomic_status or "").strip().upper()
+    return rango == "SPECIES" and estado in {"ACCEPTED", ""}
+
+
 def _hasta_fecha(cota: date):
     """Incluye el día indicado. Un registro sin mes o día solo entra si su año es anterior."""
     return or_(
@@ -199,14 +213,16 @@ class BiodiversidadRepository:
         )
 
     def enriquecer_taxon(self, taxon_key: int, cliente: Any, forzar: bool = False) -> bool:
-        """Pide la categoría global y los nombres comunes. False si el taxón no existe o es reciente.
+        """Pide la categoría global y los nombres comunes. False si no toca pedirlo.
 
-        Las llamadas HTTP van antes de escribir. Si fallan, `enriquecido_en` no cambia
-        y el comando puede reintentar. Un enriquecimiento de menos de 30 días se salta,
-        salvo que `forzar` sea verdadero.
+        Solo un taxón SPECIES con estado ACCEPTED, o sin estado, genera llamadas.
+        Una subespecie o un sinónimo se salta: en la interfaz hereda la categoría
+        de su especie por `species_key`. Las llamadas HTTP van antes de escribir.
+        Si fallan, `enriquecido_en` no cambia. Un enriquecimiento de menos de 30 días
+        se salta, salvo que `forzar` sea verdadero.
         """
         taxon = self.session.get(Taxon, int(taxon_key))
-        if taxon is None:
+        if taxon is None or not taxon_enriquecible(taxon):
             return False
         if not forzar and taxon.enriquecido_en is not None:
             momento = taxon.enriquecido_en
@@ -233,6 +249,10 @@ class BiodiversidadRepository:
                 )
             )
         return True
+
+    def listar_claves_a_enriquecer(self) -> list[int]:
+        """Especies aceptadas, o sin estado. No incluye sinónimos ni subespecies."""
+        return [int(clave) for clave in self.session.scalars(select(Taxon.taxon_key).where(_especie_enriquecible()))]
 
     def upsert_taxones_desde_ocurrencias(self, registros: list[dict[str, Any]]) -> int:
         """Crea una ficha mínima por cada taxonKey y speciesKey que aún no exista.

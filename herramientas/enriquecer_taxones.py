@@ -1,6 +1,8 @@
-"""Pide a GBIF la categoría UICN global y los nombres comunes de los taxones ya guardados.
+"""Pide a GBIF la categoría UICN global y los nombres comunes de las especies ya guardadas.
 
-Salta los enriquecidos hace menos de 30 días. `--forzar` los vuelve a pedir.
+Solo entran rango SPECIES y estado ACCEPTED, o sin estado. Un sinónimo o una
+subespecie no genera llamadas: hereda la categoría de su especie. Salta los
+enriquecidos hace menos de 30 días. `--forzar` los vuelve a pedir.
 
     uv run python -m herramientas.enriquecer_taxones
     uv run python -m herramientas.enriquecer_taxones --forzar
@@ -10,6 +12,7 @@ from __future__ import annotations
 
 import argparse
 import sys
+import time
 from pathlib import Path
 
 _RAIZ = Path(__file__).resolve().parent.parent
@@ -18,19 +21,21 @@ if str(_SRC) not in sys.path:
     sys.path.insert(0, str(_SRC))
 
 import requests
-from sqlalchemy import select
+import truststore
 
 from database import get_session
 from gbif_cliente import ClienteGbif
-from models import Taxon
 from repository import BiodiversidadRepository
 
+truststore.inject_into_ssl()
 
-def enriquecer(forzar: bool = False) -> dict[str, int]:
-    """Un taxón por transacción. Un fallo HTTP no borra lo ya guardado."""
+
+def enriquecer(forzar: bool = False) -> dict[str, int | float]:
+    """Una especie por transacción. Un fallo HTTP no borra lo ya guardado."""
     cliente = ClienteGbif()
+    inicio = time.perf_counter()
     with get_session() as session:
-        claves = [int(clave) for clave in session.scalars(select(Taxon.taxon_key))]
+        claves = BiodiversidadRepository(session).listar_claves_a_enriquecer()
     hechos = saltados = fallidos = 0
     for clave in claves:
         try:
@@ -41,7 +46,13 @@ def enriquecer(forzar: bool = False) -> dict[str, int]:
                     saltados += 1
         except requests.RequestException:
             fallidos += 1
-    return {"enriquecidos": hechos, "saltados": saltados, "fallidos": fallidos}
+    return {
+        "enriquecidos": hechos,
+        "saltados": saltados,
+        "fallidos": fallidos,
+        "llamadas": cliente.llamadas,
+        "segundos": round(time.perf_counter() - inicio, 1),
+    }
 
 
 def main() -> None:
@@ -52,7 +63,9 @@ def main() -> None:
     print(
         f"Enriquecidos: {resumen['enriquecidos']}. "
         f"Saltados: {resumen['saltados']}. "
-        f"Fallidos: {resumen['fallidos']}."
+        f"Fallidos: {resumen['fallidos']}. "
+        f"Llamadas HTTP: {resumen['llamadas']}. "
+        f"Tiempo: {resumen['segundos']} s."
     )
 
 

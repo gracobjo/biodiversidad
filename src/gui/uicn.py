@@ -14,6 +14,21 @@ COLORES_UICN = {
 }
 
 
+def categoria_heredada(
+    species_key: int | None,
+    taxon_key: int | None,
+    fichas_por_clave: dict[int, tuple[str, str | None, str | None]],
+) -> str | None:
+    """Categoría de la especie. Una subespecie o un sinónimo usa `species_key`."""
+    clave = species_key if species_key is not None else taxon_key
+    if clave is None:
+        return None
+    ficha = fichas_por_clave.get(int(clave))
+    if not ficha:
+        return None
+    return ficha[2]
+
+
 def etiqueta_especie(nombre: str, comun: str | None) -> str:
     """«Canis lupus — lobo». Sin nombre común, solo el científico."""
     comun = (comun or "").strip()

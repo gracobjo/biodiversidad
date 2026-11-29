@@ -74,5 +74,8 @@ if __name__ == "__main__":
     from pathlib import Path
 
     sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-    aplicar()
-    print("Columnas UICN y tabla nombres_vernaculos listas.")
+    cambios = aplicar()
+    if cambios:
+        print(f"Columnas UICN y tabla nombres_vernaculos listas. Objetos creados: {cambios}.")
+    else:
+        print("Sin cambios: las columnas UICN y la tabla nombres_vernaculos ya estaban.")

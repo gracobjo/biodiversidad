@@ -11,7 +11,7 @@ import pandas as pd
 from sqlalchemy.engine.url import make_url
 
 from kpis import FiltroKpi
-from gui.uicn import COLORES_UICN, NOTA_UICN, etiqueta_especie, pintar_etiqueta_uicn
+from gui.uicn import COLORES_UICN, NOTA_UICN, categoria_heredada, etiqueta_especie, pintar_etiqueta_uicn
 
 TAXON_LOBO = 5219173
 

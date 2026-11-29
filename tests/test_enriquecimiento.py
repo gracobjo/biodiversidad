@@ -15,9 +15,11 @@ from sqlalchemy.pool import StaticPool
 from exportacion_gbif import exportar_mapa_html
 from gbif_cliente import ClienteGbif, codigo_iucn, elegir_nombre_comun_es
 from gui.comun import etiqueta_especie
+from gui.uicn import categoria_heredada
 from kpis.filtros import FiltroKpi
 from kpis.taxonomia import por_categoria_uicn
 from models import NombreVernaculo, Taxon
+from repository import BiodiversidadRepository
 
 _MIGRACION = Path(__file__).resolve().parents[1] / "migraciones" / "003_iucn_vernaculos.py"
 _CLAVE = 5219173
@@ -60,6 +62,13 @@ def test_la_etiqueta_une_el_nombre_comun():
     assert etiqueta_especie("Canis lupus", "lobo") == "Canis lupus — lobo"
     assert etiqueta_especie("Canis lupus", None) == "Canis lupus"
     assert etiqueta_especie("Canis lupus", "  ") == "Canis lupus"
+
+
+def test_un_sinonimo_hereda_la_categoria_de_su_especie():
+    fichas = {5219173: ("Canis lupus", "lobo", "LC")}
+    assert categoria_heredada(5219173, 5219200, fichas) == "LC"
+    assert categoria_heredada(5219173, 6164210, fichas) == "LC"
+    assert categoria_heredada(None, 5219200, fichas) is None
 
 
 @responses.activate
@@ -178,6 +187,90 @@ def test_el_popup_incluye_la_categoria_global(tmp_path):
     sin_categoria = tabla.drop(columns=["categoria_iucn"])
     plano, _, _ = exportar_mapa_html(sin_categoria, tmp_path / "plano.html")
     assert "UICN global" not in plano.read_text(encoding="utf-8")
+
+
+class _ClienteQueCuenta:
+    def __init__(self) -> None:
+        self.claves: list[int] = []
+
+    def iucn(self, taxon_key: int) -> str:
+        self.claves.append(int(taxon_key))
+        return "LC"
+
+    def vernaculos(self, taxon_key: int) -> list[dict]:
+        self.claves.append(int(taxon_key))
+        return [{"vernacularName": "lobo", "language": "spa", "source": "A", "preferred": True}]
+
+
+def _registro_canis(**cambios: object) -> dict:
+    base = {
+        "kingdom": "Animalia",
+        "family": "Canidae",
+        "genus": "Canis",
+        "species": "Canis lupus",
+        "speciesKey": 5219173,
+        "countryCode": "ES",
+        "year": 2024,
+        "decimalLatitude": 40.4,
+        "decimalLongitude": -3.7,
+    }
+    base.update(cambios)
+    return base
+
+
+def test_el_enriquecimiento_solo_llama_para_canis_lupus(sesion):
+    repo = BiodiversidadRepository(sesion)
+    repo.upsert_taxon(
+        {
+            "usageKey": 5219173,
+            "scientificName": "Canis lupus",
+            "canonicalName": "Canis lupus",
+            "rank": "SPECIES",
+            "status": "ACCEPTED",
+            "species": "Canis lupus",
+        }
+    )
+    repo.upsert_ocurrencias(
+        [
+            _registro_canis(
+                key=1,
+                taxonKey=5219173,
+                scientificName="Canis lupus",
+                taxonRank="SPECIES",
+                taxonomicStatus="ACCEPTED",
+                specificEpithet="lupus",
+            ),
+            _registro_canis(
+                key=2,
+                taxonKey=5219200,
+                scientificName="Canis familiaris",
+                taxonRank="SPECIES",
+                taxonomicStatus="SYNONYM",
+                specificEpithet="familiaris",
+            ),
+            _registro_canis(
+                key=3,
+                taxonKey=6164210,
+                scientificName="Canis lupus familiaris",
+                taxonRank="SUBSPECIES",
+                taxonomicStatus="ACCEPTED",
+                specificEpithet="lupus",
+                infraspecificEpithet="familiaris",
+            ),
+        ]
+    )
+    sesion.expire_all()
+    assert repo.listar_claves_a_enriquecer() == [5219173]
+    cliente = _ClienteQueCuenta()
+    for clave in (5219173, 5219200, 6164210):
+        repo.enriquecer_taxon(clave, cliente)
+    assert cliente.claves == [5219173, 5219173]
+    sesion.flush()
+    assert repo.categorias_de_ocurrencias([2, 3]) == {2: "LC", 3: "LC"}
+    sinonimo = sesion.get(Taxon, 5219200)
+    subespecie = sesion.get(Taxon, 6164210)
+    assert sinonimo is not None and sinonimo.iucn_categoria is None
+    assert subespecie is not None and subespecie.iucn_categoria is None
 
 
 def test_la_migracion_003_se_puede_ejecutar_dos_veces():

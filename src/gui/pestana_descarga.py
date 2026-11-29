@@ -406,8 +406,8 @@ class PestanaDescarga:
                 repo.upsert_datasets(ds_crudos)
                 total = repo.upsert_ocurrencias(registros)
                 try:
-                    repo.enriquecer_taxon(int(usage_key), cliente)
-                    self.ctx.log("Categoría UICN global y nombres comunes actualizados.")
+                    if repo.enriquecer_taxon(int(usage_key), cliente):
+                        self.ctx.log("Categoría UICN global y nombres comunes actualizados.")
                 except requests.RequestException as exc:
                     self.ctx.log(f"No se ha podido enriquecer el taxón: {exc}")
             self.ctx.log(

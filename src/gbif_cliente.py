@@ -85,6 +85,11 @@ class ClienteGbif:
     def __init__(self, sesion: requests.Session | None = None, timeout: float = 30) -> None:
         self.sesion = sesion or crear_sesion()
         self.timeout = timeout
+        self.llamadas = 0
+        self.sesion.hooks["response"].append(self._contar_respuesta)
+
+    def _contar_respuesta(self, _respuesta: requests.Response, *_args: object, **_kwargs: object) -> None:
+        self.llamadas += 1
 
     def match_especie(self, nombre: str) -> dict:
         """GET /v1/species/match?name=."""
