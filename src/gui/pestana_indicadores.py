@@ -252,6 +252,45 @@ class PestanaIndicadores:
         if not hijos or self.tree_kpi.item(hijos[0], "text") == "Elige un tema a la izquierda.":
             self.calcular_indicadores()
 
+    def generar_informe(self) -> None:
+        import webbrowser
+        from pathlib import Path
+
+        from gui.hilos import TareaEnSegundoPlano
+        from informes.generar import generar_informe as construir_informe
+
+        try:
+            filtro = filtro_kpi(self._controles())
+        except ValueError as exc:
+            messagebox.showwarning("Revisa el filtro", str(exc))
+            return
+        if not hasattr(self, "_tarea_informe"):
+            self._tarea_informe = TareaEnSegundoPlano(self.ctx)
+        self.lbl_kpi.config(text="Generando informe…")
+
+        def trabajo() -> None:
+            try:
+                with self.ctx.sesion() as session:
+                    resultado = construir_informe(session, filtro)
+                ruta: Path = resultado["html"]
+
+                def listo() -> None:
+                    self.lbl_kpi.config(text=f"Informe listo: {ruta.name}")
+                    webbrowser.open(ruta.resolve().as_uri())
+                    messagebox.showinfo(
+                        "Informe",
+                        f"{resultado['registros']} registros.\n"
+                        f"Fotos incrustadas: {resultado['fotos_incrustadas']}.\n"
+                        f"{ruta}",
+                    )
+
+                self.ctx.en_principal(listo)
+            except Exception as exc:
+                self.ctx.en_principal(lambda: messagebox.showerror("Informe", str(exc)))
+                self.ctx.en_principal(lambda: self.lbl_kpi.config(text="No se pudo generar el informe."))
+
+        self._tarea_informe.iniciar(trabajo)
+
     def exportar_cuadricula(self) -> None:
         from tkinter import filedialog
         import json

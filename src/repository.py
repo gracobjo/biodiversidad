@@ -49,6 +49,74 @@ def claves_taxon_y_especie(registro: dict[str, Any]) -> tuple[int | None, int | 
     return taxon, _entero(registro.get("speciesKey"))
 
 
+def _valor_vacio(valor: Any) -> bool:
+    if valor is None:
+        return True
+    if isinstance(valor, str) and valor.strip() == "":
+        return True
+    if isinstance(valor, (list, dict)) and len(valor) == 0:
+        return True
+    return False
+
+
+def fusionar_media(existente: list | None, nuevo: list | None) -> list:
+    """Une ítems de media por identifier; un campo con valor no cae ante uno vacío."""
+    viejos = [m for m in (existente or []) if isinstance(m, dict)]
+    nuevos = [m for m in (nuevo or []) if isinstance(m, dict)]
+    if not nuevos:
+        return list(viejos)
+    if not viejos:
+        return list(nuevos)
+    por_id: dict[str, dict] = {}
+    orden: list[str] = []
+    for item in viejos + nuevos:
+        clave = str(item.get("identifier") or item.get("references") or id(item))
+        if clave not in por_id:
+            por_id[clave] = dict(item)
+            orden.append(clave)
+            continue
+        base = por_id[clave]
+        for campo, valor in item.items():
+            if _valor_vacio(valor):
+                continue
+            if _valor_vacio(base.get(campo)):
+                base[campo] = valor
+            else:
+                base[campo] = valor
+    return [por_id[c] for c in orden]
+
+
+def fusionar_raw_json(existente: dict[str, Any] | None, nuevo: dict[str, Any] | None) -> dict[str, Any]:
+    """Al reimportar, un campo con valor no se sustituye por vacío."""
+    if not nuevo:
+        return dict(existente or {})
+    if not existente:
+        return dict(nuevo)
+    salida = dict(existente)
+    for campo, valor in nuevo.items():
+        if campo == "media":
+            salida[campo] = fusionar_media(existente.get("media"), valor if isinstance(valor, list) else None)
+            continue
+        if _valor_vacio(valor):
+            continue
+        salida[campo] = valor
+    return salida
+
+
+def fusionar_fila_ocurrencia(previa: Ocurrencia, propuesta: dict[str, Any]) -> dict[str, Any]:
+    """Conserva columnas ya rellenadas si la importación nueva las trae vacías."""
+    salida = dict(propuesta)
+    for campo, valor in propuesta.items():
+        if campo in {"occurrence_key", "updated_at", "raw_json", "issues"}:
+            continue
+        if not _valor_vacio(valor):
+            continue
+        antiguo = getattr(previa, campo, None)
+        if not _valor_vacio(antiguo):
+            salida[campo] = antiguo
+    return salida
+
+
 def clausula_perro():
     """Perro: el epíteto específico o el infraespecífico es familiaris."""
     epiteto = func.lower(func.coalesce(Ocurrencia.specific_epithet, ""))
@@ -564,7 +632,7 @@ class BiodiversidadRepository:
             for d in lista_datasets
             if d.get("key")
         ]
-        self._upsert(Dataset, filas, ("title", "license", "doi", "raw_json"))
+        self._upsert(Dataset, filas, ("organization_key", "title", "license", "doi", "raw_json"))
 
     def upsert_ocurrencias(self, registros_crudos: list[dict[str, Any]], tamano_lote: int = 250) -> int:
         if not registros_crudos:
@@ -575,55 +643,61 @@ class BiodiversidadRepository:
 
         self.upsert_taxones_desde_ocurrencias(registros_crudos)
         ahora = datetime.now(timezone.utc).replace(tzinfo=None)
+        claves = [int(r["key"]) for r in registros_crudos if r.get("key")]
+        existentes = self._ocurrencias_por_clave(claves)
         filas = []
         for r in registros_crudos:
             key = r.get("key")
             if not key:
                 continue
-            gadm = r.get("gadm") or {}
-            taxon, especie = claves_taxon_y_especie(r)
-            filas.append(
-                {
-                    "occurrence_key": key,
-                    "taxon_key": taxon,
-                    "species_key": especie,
-                    "dataset_key": r.get("datasetKey"),
-                    "organization_key": r.get("publishingOrgKey"),
-                    "scientific_name": r.get("scientificName"),
-                    "accepted_scientific_name": r.get("acceptedScientificName"),
-                    "taxon_rank": r.get("taxonRank"),
-                    "specific_epithet": r.get("specificEpithet"),
-                    "infraspecific_epithet": r.get("infraspecificEpithet"),
-                    "country_code": r.get("countryCode"),
-                    "state_province": r.get("stateProvince"),
-                    "comunidad_gadm": (gadm.get("level1") or {}).get("name"),
-                    "provincia_gadm": (gadm.get("level2") or {}).get("name"),
-                    "municipio_gadm": (gadm.get("level3") or {}).get("name"),
-                    "locality": r.get("locality"),
-                    "decimal_latitude": r.get("decimalLatitude"),
-                    "decimal_longitude": r.get("decimalLongitude"),
-                    "coordinate_uncertainty_m": r.get("coordinateUncertaintyInMeters"),
-                    "event_date": r.get("eventDate"),
-                    "year": r.get("year"),
-                    "month": r.get("month"),
-                    "day": r.get("day"),
-                    "basis_of_record": r.get("basisOfRecord"),
-                    "occurrence_status": r.get("occurrenceStatus"),
-                    "vitality": r.get("vitality"),
-                    "individual_count": r.get("individualCount"),
-                    "sex": r.get("sex"),
-                    "life_stage": r.get("lifeStage"),
-                    "recorded_by": r.get("recordedBy"),
-                    "identified_by": r.get("identifiedBy"),
-                    "catalog_number": r.get("catalogNumber"),
-                    "institution_code": r.get("institutionCode"),
-                    "license": r.get("license"),
-                    "gbif_url": f"https://www.gbif.org/occurrence/{key}",
-                    "issues": unir_codigos(r),
-                    "raw_json": r,
-                    "updated_at": ahora,
-                }
-            )
+            previa = existentes.get(int(key))
+            raw_previo = previa.raw_json if previa is not None else None
+            raw = fusionar_raw_json(raw_previo if isinstance(raw_previo, dict) else None, r)
+            gadm = raw.get("gadm") or r.get("gadm") or {}
+            taxon, especie = claves_taxon_y_especie(raw)
+            propuesta = {
+                "occurrence_key": key,
+                "taxon_key": taxon,
+                "species_key": especie,
+                "dataset_key": raw.get("datasetKey"),
+                "organization_key": raw.get("publishingOrgKey"),
+                "scientific_name": raw.get("scientificName"),
+                "accepted_scientific_name": raw.get("acceptedScientificName"),
+                "taxon_rank": raw.get("taxonRank"),
+                "specific_epithet": raw.get("specificEpithet"),
+                "infraspecific_epithet": raw.get("infraspecificEpithet"),
+                "country_code": raw.get("countryCode"),
+                "state_province": raw.get("stateProvince"),
+                "comunidad_gadm": (gadm.get("level1") or {}).get("name"),
+                "provincia_gadm": (gadm.get("level2") or {}).get("name"),
+                "municipio_gadm": (gadm.get("level3") or {}).get("name"),
+                "locality": raw.get("locality"),
+                "decimal_latitude": raw.get("decimalLatitude"),
+                "decimal_longitude": raw.get("decimalLongitude"),
+                "coordinate_uncertainty_m": raw.get("coordinateUncertaintyInMeters"),
+                "event_date": raw.get("eventDate"),
+                "year": raw.get("year"),
+                "month": raw.get("month"),
+                "day": raw.get("day"),
+                "basis_of_record": raw.get("basisOfRecord"),
+                "occurrence_status": raw.get("occurrenceStatus"),
+                "vitality": raw.get("vitality"),
+                "individual_count": raw.get("individualCount"),
+                "sex": raw.get("sex"),
+                "life_stage": raw.get("lifeStage"),
+                "recorded_by": raw.get("recordedBy"),
+                "identified_by": raw.get("identifiedBy"),
+                "catalog_number": raw.get("catalogNumber"),
+                "institution_code": raw.get("institutionCode"),
+                "license": raw.get("license"),
+                "gbif_url": f"https://www.gbif.org/occurrence/{key}",
+                "issues": unir_codigos(raw),
+                "raw_json": raw,
+                "updated_at": ahora,
+            }
+            if previa is not None:
+                propuesta = fusionar_fila_ocurrencia(previa, propuesta)
+            filas.append(propuesta)
 
         self._soltar_claves_foraneas_desconocidas(filas)
 
@@ -649,6 +723,17 @@ class BiodiversidadRepository:
             )
 
         return len(filas)
+
+    def _ocurrencias_por_clave(self, claves: Sequence[int]) -> dict[int, Ocurrencia]:
+        if not claves:
+            return {}
+        salida: dict[int, Ocurrencia] = {}
+        lista = [int(c) for c in claves]
+        for inicio in range(0, len(lista), 500):
+            lote = lista[inicio : inicio + 500]
+            for occ in self.session.scalars(select(Ocurrencia).where(Ocurrencia.occurrence_key.in_(lote))):
+                salida[int(occ.occurrence_key)] = occ
+        return salida
 
     def _claves_presentes(self, columna, claves: set) -> set:
         if not claves:
@@ -805,6 +890,11 @@ class BiodiversidadRepository:
         excluir_graves: bool = False,
         excluir_duplicados: bool = False,
         solo_amenazadas: bool = False,
+        excluir_domesticas: bool = False,
+        excluir_retirados: bool = True,
+        taxon_keys: Sequence[int] | None = None,
+        familia: str | None = None,
+        clase: str | None = None,
     ) -> int:
         """Cuenta las filas del mismo filtro que buscar_ocurrencias, sin el límite de pantalla."""
         filtros = self._filtros_ocurrencias(
@@ -816,10 +906,15 @@ class BiodiversidadRepository:
             anio_max,
             fecha_desde,
             fecha_hasta,
+            taxon_keys=taxon_keys,
             provincia=provincia,
+            familia=familia,
             excluir_graves=excluir_graves,
             excluir_duplicados=excluir_duplicados,
             solo_amenazadas=solo_amenazadas,
+            clase=clase,
+            excluir_domesticas=excluir_domesticas,
+            excluir_retirados=excluir_retirados,
         )
         consulta = select(func.count()).select_from(Ocurrencia)
         if filtros:
@@ -841,6 +936,11 @@ class BiodiversidadRepository:
         excluir_graves: bool = False,
         excluir_duplicados: bool = False,
         solo_amenazadas: bool = False,
+        excluir_domesticas: bool = False,
+        excluir_retirados: bool = True,
+        taxon_keys: Sequence[int] | None = None,
+        familia: str | None = None,
+        clase: str | None = None,
     ) -> Sequence[Ocurrencia]:
         """
         Ordena solo las claves. MySQL falla con el error 1038 si el ORDER BY
@@ -855,10 +955,15 @@ class BiodiversidadRepository:
             anio_max,
             fecha_desde,
             fecha_hasta,
+            taxon_keys=taxon_keys,
             provincia=provincia,
+            familia=familia,
             excluir_graves=excluir_graves,
             excluir_duplicados=excluir_duplicados,
             solo_amenazadas=solo_amenazadas,
+            clase=clase,
+            excluir_domesticas=excluir_domesticas,
+            excluir_retirados=excluir_retirados,
         )
         if comunidad:
             orden = (

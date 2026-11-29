@@ -146,7 +146,19 @@ class PestanaConsultar:
             text="Solo amenazadas (CR, EN, VU)",
             variable=self.var_solo_amenazadas,
         ).grid(row=4, column=0, columnspan=4, sticky="w", pady=(8, 0))
-        ttk.Label(filtros, text=NOTA_UICN).grid(row=4, column=4, columnspan=5, sticky="w", pady=(8, 0))
+        self.var_excluir_domesticas = tk.BooleanVar(value=False)
+        ttk.Checkbutton(
+            filtros,
+            text="Excluir especies domésticas",
+            variable=self.var_excluir_domesticas,
+        ).grid(row=4, column=4, columnspan=5, sticky="w", pady=(8, 0))
+        self.var_excluir_retirados = tk.BooleanVar(value=True)
+        ttk.Checkbutton(
+            filtros,
+            text="Excluir retirados",
+            variable=self.var_excluir_retirados,
+        ).grid(row=5, column=0, columnspan=4, sticky="w", pady=(8, 0))
+        ttk.Label(filtros, text=NOTA_UICN).grid(row=5, column=4, columnspan=5, sticky="w", pady=(8, 0))
 
         panel = ttk.Panedwindow(self.marco, orient="horizontal")
         panel.pack(fill="both", expand=True)
@@ -231,6 +243,8 @@ class PestanaConsultar:
             excluir_graves=self.var_excluir_graves.get(),
             excluir_duplicados=self.var_excluir_duplicados.get(),
             solo_amenazadas=self.var_solo_amenazadas.get(),
+            excluir_domesticas=self.var_excluir_domesticas.get(),
+            excluir_retirados=self.var_excluir_retirados.get(),
         )
 
     def _actualizar_filtro_lobo(self) -> None:
