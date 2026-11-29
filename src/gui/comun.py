@@ -242,6 +242,7 @@ class ControlesIndicador:
     excluir_duplicados: bool = False
     solo_amenazadas: bool = False
     separar_lobo_perro: bool = False
+    excluir_domesticas: bool = False
 
 
 def _vacio(texto: str, todos: str) -> str | None:
@@ -275,6 +276,7 @@ def filtro_kpi(controles: ControlesIndicador) -> FiltroKpi:
         excluir_duplicados=controles.excluir_duplicados,
         solo_amenazadas=controles.solo_amenazadas,
         separar_lobo_perro=controles.separar_lobo_perro,
+        excluir_domesticas=controles.excluir_domesticas,
     )
 
 

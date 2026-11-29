@@ -35,6 +35,7 @@ class FiltroKpi:
     solo_amenazadas: bool = False
     clase: str | None = None
     separar_lobo_perro: bool = False
+    excluir_domesticas: bool = False
 
 
 def condiciones(session: Session, filtro: FiltroKpi | None = None) -> list[Any]:
@@ -56,6 +57,7 @@ def condiciones(session: Session, filtro: FiltroKpi | None = None) -> list[Any]:
         excluir_duplicados=filtro.excluir_duplicados,
         solo_amenazadas=filtro.solo_amenazadas,
         clase=filtro.clase,
+        excluir_domesticas=filtro.excluir_domesticas,
     )
 
 

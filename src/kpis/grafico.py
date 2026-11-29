@@ -333,17 +333,37 @@ def _diversidad(session: Session, filtro: FiltroKpi) -> list[tuple[str, Figure]]
 
 def _riqueza_chao(unidades) -> Figure:
     figura = _figura(max(3.6, 0.42 * len(unidades) + 1.2))
-    if not unidades:
+    con_chao = [fila for fila in unidades if fila.chao1 is not None]
+    if not con_chao:
         return _vacia(figura, "Riqueza observada y Chao1")
     eje = figura.add_subplot(1, 1, 1)
     eje.set_title("Riqueza observada y Chao1")
-    posiciones = list(range(len(unidades)))
-    riqueza = [fila.riqueza for fila in unidades]
-    estimado = [fila.chao1 if fila.chao1 is not None else 0 for fila in unidades]
-    eje.barh([pos + 0.18 for pos in posiciones], riqueza[::-1], height=0.36, color=_COLOR, label="S observada")
-    eje.barh([pos - 0.18 for pos in posiciones], estimado[::-1], height=0.36, color=_COLORES[1], label="Chao1")
+    posiciones = list(range(len(con_chao)))
+    riqueza = [fila.riqueza for fila in con_chao]
+    estimado = [float(fila.chao1) for fila in con_chao]
+    izquierda = []
+    derecha = []
+    for fila in con_chao:
+        if fila.chao1_inf is None or fila.chao1_sup is None:
+            izquierda.append(0.0)
+            derecha.append(0.0)
+            continue
+        izquierda.append(max(0.0, float(fila.chao1) - fila.chao1_inf))
+        derecha.append(max(0.0, fila.chao1_sup - float(fila.chao1)))
+    eje.barh([pos + 0.18 for pos in posiciones], riqueza, height=0.36, color=_COLOR, label="S observada")
+    eje.barh(
+        [pos - 0.18 for pos in posiciones],
+        estimado,
+        height=0.36,
+        xerr=[izquierda, derecha],
+        color=_COLORES[1],
+        label="Chao1",
+        capsize=3,
+        ecolor="#333333",
+    )
     eje.set_yticks(list(posiciones))
-    eje.set_yticklabels([fila.unidad for fila in unidades][::-1])
+    eje.set_yticklabels([fila.unidad for fila in con_chao])
+    eje.invert_yaxis()
     eje.set_xlabel("Especies")
     eje.legend(frameon=False)
     eje.grid(axis="x", linestyle=":", alpha=0.6)

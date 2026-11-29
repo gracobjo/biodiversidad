@@ -584,6 +584,7 @@ class BiodiversidadRepository:
         excluir_duplicados: bool = False,
         solo_amenazadas: bool = False,
         clase: str | None = None,
+        excluir_domesticas: bool = False,
     ) -> list[Any]:
         filtros: list[Any] = []
         if paises:
@@ -637,6 +638,10 @@ class BiodiversidadRepository:
             especie = func.coalesce(Ocurrencia.species_key, Ocurrencia.taxon_key)
             amenazadas = select(Taxon.taxon_key).where(Taxon.iucn_categoria.in_(CATEGORIAS_AMENAZADAS))
             filtros.append(especie.in_(amenazadas))
+        if excluir_domesticas:
+            from kpis.catalogo_domesticas import clausula_nombre_domestico
+
+            filtros.append(~or_(clausula_perro(), clausula_nombre_domestico()))
         return filtros
 
     def contar_ocurrencias(

@@ -41,6 +41,7 @@ class PestanaIndicadores:
         self._kpi_repartido = False
         self._ajuste_grafico_pendiente = None
         self._kpi_visto = False
+        self._domesticas_manual = False
         self._vars_especies_kpi: dict[str, tk.BooleanVar] = {}
         self._construir()
 
@@ -152,6 +153,13 @@ class PestanaIndicadores:
             text="Separar lobo y perro",
             variable=self.var_separar_lobo_kpi,
         ).grid(row=6, column=0, columnspan=3, sticky="w", pady=(4, 0))
+        self.var_excluir_domesticas_kpi = tk.BooleanVar(value=False)
+        ttk.Checkbutton(
+            filtros,
+            text="Excluir especies domésticas",
+            variable=self.var_excluir_domesticas_kpi,
+            command=self._marcar_domesticas,
+        ).grid(row=7, column=0, columnspan=4, sticky="w", pady=(4, 0))
 
         self.cb_pais_kpi.bind("<<ComboboxSelected>>", self._al_cambiar_pais_kpi)
 
@@ -244,7 +252,11 @@ class PestanaIndicadores:
             excluir_duplicados=self.var_excluir_duplicados_kpi.get(),
             solo_amenazadas=self.var_solo_amenazadas_kpi.get(),
             separar_lobo_perro=self.var_separar_lobo_kpi.get(),
+            excluir_domesticas=self.var_excluir_domesticas_kpi.get(),
         )
+
+    def _marcar_domesticas(self) -> None:
+        self._domesticas_manual = True
 
     def _limpiar_especies_kpi(self) -> None:
         for variable in self._vars_especies_kpi.values():
@@ -354,6 +366,8 @@ class PestanaIndicadores:
         if not seleccion:
             self.lbl_kpi.config(text="Elige un tema a la izquierda.")
             return
+        if not self._domesticas_manual:
+            self.var_excluir_domesticas_kpi.set(seleccion[0] == "diversidad")
         try:
             filtro = filtro_kpi(self._controles())
         except ValueError as exc:

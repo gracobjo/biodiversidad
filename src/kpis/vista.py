@@ -26,7 +26,7 @@ from kpis.taxonomia import (
     sin_taxon_en_catalogo,
     taxones_sin_ocurrencias,
 )
-from kpis.diversidad import NOTA_REGISTROS, por_unidad
+from kpis.diversidad import NOTA_REGISTROS, por_unidad, texto_chao
 from kpis.territorio import por_comunidad, por_municipio, por_provincia
 from kpis.volumen import Conteo, por_anio, por_mes, por_pais, por_pais_y_anio
 
@@ -445,7 +445,12 @@ def _diversidad(session: Session, filtro: FiltroKpi) -> tuple[list[NodoIndicador
     resultado = por_unidad(session, filtro, "comunidad")
     nodos = [NodoIndicador(aviso) for aviso in resultado.avisos]
     for fila in resultado.unidades:
-        detalle = [f"S {fila.riqueza}", f"Chao1 {_num(fila.chao1)}", f"H' {_num(fila.shannon)}", f"J {_num(fila.pielou)}"]
+        detalle = [
+            f"S {fila.riqueza}",
+            f"Chao1 {texto_chao(fila.chao1, fila.chao1_inf, fila.chao1_sup)}",
+            f"H' {_num(fila.shannon)}",
+            f"J {_num(fila.pielou)}",
+        ]
         detalle.append(f"Simpson {_num(fila.simpson)}",)
         detalle.append(fila.muestreo)
         if not fila.fiable:
@@ -459,8 +464,12 @@ def _diversidad(session: Session, filtro: FiltroKpi) -> tuple[list[NodoIndicador
                 hijos=hijos or (NodoIndicador(NOTA_REGISTROS),),
             )
         )
-    if not resultado.unidades:
+    if not resultado.unidades and not resultado.linea_sin_unidad and not resultado.linea_fuera:
         nodos.append(NodoIndicador("Sin especies aceptadas en el filtro"))
+    if resultado.linea_sin_unidad:
+        nodos.append(NodoIndicador(resultado.linea_sin_unidad))
+    if resultado.linea_fuera:
+        nodos.append(NodoIndicador(resultado.linea_fuera))
     return nodos, _estado(resultado.registros)
 
 

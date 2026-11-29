@@ -14,7 +14,7 @@ if str(_SRC) not in sys.path:
     sys.path.insert(0, str(_SRC))
 
 from database import get_session
-from kpis.diversidad import NOTA_REGISTROS, por_unidad
+from kpis.diversidad import NOTA_REGISTROS, por_unidad, texto_chao
 from kpis.filtros import FiltroKpi
 
 
@@ -37,6 +37,11 @@ def main() -> None:
     parser.add_argument("--clase", default="")
     parser.add_argument("--especies", default="", help="Claves de taxón separadas por comas. Es una lista a mano.")
     parser.add_argument("--separar-lobo", action="store_true")
+    parser.add_argument(
+        "--incluir-domesticas",
+        action="store_true",
+        help="Cuenta también las especies domésticas. Por defecto se excluyen.",
+    )
     parser.add_argument("--excluir-graves", action="store_true")
     parser.add_argument("--excluir-duplicados", action="store_true")
     parser.add_argument("--solo-amenazadas", action="store_true")
@@ -54,6 +59,7 @@ def main() -> None:
         clase=args.clase or None,
         taxon_keys=claves,
         separar_lobo_perro=args.separar_lobo,
+        excluir_domesticas=not args.incluir_domesticas,
         excluir_graves=args.excluir_graves,
         excluir_duplicados=args.excluir_duplicados,
         solo_amenazadas=args.solo_amenazadas,
@@ -64,14 +70,19 @@ def main() -> None:
     for aviso in resultado.avisos:
         if aviso != NOTA_REGISTROS:
             print(aviso)
+    if resultado.linea_sin_unidad:
+        print(resultado.linea_sin_unidad)
+    if resultado.linea_fuera:
+        print(resultado.linea_fuera)
     if not resultado.unidades:
         print("Sin unidades.")
         return
-    print(f"{'Unidad':<28} {'Reg':>7} {'S':>5} {'Chao1':>8} {'H':>8} {'J':>8} {'Simpson':>8} {'1/D':>8}  Muestreo")
+    print(f"{'Unidad':<28} {'Reg':>7} {'S':>5} {'Chao1':>24} {'H':>8} {'J':>8} {'Simpson':>8} {'1/D':>8}  Muestreo")
     for fila in resultado.unidades:
+        chao = texto_chao(fila.chao1, fila.chao1_inf, fila.chao1_sup)
         print(
             f"{fila.unidad:<28} {fila.registros:7} {fila.riqueza:5} "
-            f"{_n(fila.chao1):>8} {_n(fila.shannon):>8} {_n(fila.pielou):>8} "
+            f"{chao:>24} {_n(fila.shannon):>8} {_n(fila.pielou):>8} "
             f"{_n(fila.simpson):>8} {_n(fila.simpson_inverso):>8}  {fila.muestreo}"
             + ("" if fila.fiable else "  no fiables")
         )
