@@ -166,6 +166,47 @@ def test_solo_peninsula_quita_registros_insulares(sesion):
     assert resultado.registros == 2
 
 
+def test_tendencias_y_fenologia_excluyen_sin_coordenadas(sesion):
+    sesion.add(
+        Taxon(
+            taxon_key=1,
+            scientific_name="A a",
+            canonical_name="A a",
+            taxon_rank="SPECIES",
+            taxonomic_status="ACCEPTED",
+            class_name="Mammalia",
+        )
+    )
+    sesion.add(
+        Ocurrencia(
+            occurrence_key=1,
+            taxon_key=1,
+            species_key=1,
+            country_code="ES",
+            year=2020,
+            month=3,
+            decimal_latitude=40.0,
+            decimal_longitude=-3.0,
+        )
+    )
+    sesion.add(
+        Ocurrencia(
+            occurrence_key=2,
+            taxon_key=1,
+            species_key=1,
+            country_code="ES",
+            year=2020,
+            month=4,
+            decimal_latitude=None,
+            decimal_longitude=None,
+        )
+    )
+    sesion.flush()
+    resultado = por_tendencia(sesion, FiltroKpi(paises=("ES",), taxon_keys=(1,)))
+    assert resultado.registros == 1
+    assert sum(m.registros for m in resultado.fenologia) == 1
+
+
 def test_sin_ingesta_de_grupo_no_hay_proporcion(sesion):
     sesion.add(
         Taxon(

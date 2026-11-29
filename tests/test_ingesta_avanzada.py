@@ -51,10 +51,14 @@ def test_predicado_download_api_incluye_taxón_paises_y_años():
     assert "HAS_COORDINATE" in claves
     assert "GADM_GID" in claves
     assert "YEAR" in claves
+    # Por defecto siempre pide coordenadas, como occurrence/search.
+    assert {"type": "equals", "key": "HAS_COORDINATE", "value": "true"} in pred["predicates"]
 
 
-def test_leer_simple_csv_y_dwca_rellenan_species_key_issues_y_gadm():
+def test_leer_simple_csv_y_dwca_rellenan_species_key_issues_y_gadm(sesion: Session):
     import pandas as pd
+
+    from repository import BiodiversidadRepository
 
     df = pd.read_csv(FIXTURES / "simple.csv", sep="\t", dtype=str)
     regs = filas_simple_csv_a_registros(df)
@@ -66,6 +70,24 @@ def test_leer_simple_csv_y_dwca_rellenan_species_key_issues_y_gadm():
     assert dwca[0]["gadm"]["level1"]["gid"] == "ESP.8_1"
     assert "COORDINATE_ROUNDED" in dwca[0]["issues"]
     assert dwca[0]["media"][0]["identifier"] == "https://example.org/lynx.jpg"
+
+    # Regresión: multimedia.txt de GBIF enlaza por gbifID y debe acabar en raw_json["media"].
+    sesion.add(
+        Taxon(
+            taxon_key=2435261,
+            scientific_name="Lynx pardinus",
+            canonical_name="Lynx pardinus",
+            taxon_rank="SPECIES",
+            taxonomic_status="ACCEPTED",
+        )
+    )
+    sesion.flush()
+    BiodiversidadRepository(sesion).upsert_ocurrencias(dwca)
+    sesion.flush()
+    occ = sesion.get(Ocurrencia, 900002)
+    assert occ is not None
+    assert occ.raw_json is not None
+    assert occ.raw_json["media"][0]["identifier"] == "https://example.org/lynx.jpg"
 
 
 @responses.activate
