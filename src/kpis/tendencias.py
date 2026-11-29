@@ -2,15 +2,16 @@
 
 Los registros brutos de una especie crecen con los usuarios de iNaturalist.
 El denominador es el total del grupo de referencia (la misma clase): primero
-la tabla esfuerzo_referencia (facetas de GBIF) y, si falta, lo descargado
-en la base, con aviso.
+la tabla esfuerzo_referencia (facetas de GBIF). Solo si hay una ingesta de
+esa clase que cubre el ámbito se usa lo descargado; si no, la proporción
+queda en blanco.
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass
-from datetime import datetime, timezone
-from math import erfc, sqrt
+from dataclasses import dataclass, replace
+from datetime import datetime, timedelta, timezone
+from math import atan2, cos, degrees, erfc, pi, sin, sqrt
 
 import numpy as np
 from sqlalchemy import and_, func, select
@@ -18,13 +19,23 @@ from sqlalchemy.orm import Session
 
 from kpis.filtros import FiltroKpi, aplicar
 from kpis.taxonomia import clave_de_especie
-from models import EsfuerzoReferencia, Ocurrencia, Taxon
+from models import EsfuerzoReferencia, Ingesta, Ocurrencia, Taxon
 
 NOTA_BASE = (
     "El esfuerzo de referencia sale de lo descargado en la base, "
     "no del total de GBIF para esa clase."
 )
+NOTA_SIN_ESFUERZO = "Sin esfuerzo de referencia: ejecuta herramientas.esfuerzo"
 NOTA_ANIO_CURSO = "El año en curso queda fuera del cálculo de la tendencia."
+NOTA_SERIE_CORTA = "Serie corta: hacen falta al menos 6 años cerrados con datos."
+NOTA_RETRASO = (
+    "Los dos últimos años cerrados pueden estar incompletos "
+    "por el retraso de publicación en GBIF."
+)
+NOTA_INSUFICIENTE = "Datos insuficientes: hacen falta al menos 30 registros."
+DIAS_CACHE = 30
+MIN_ANIOS_TENDENCIA = 6
+MIN_REGISTROS_FENOLOGIA = 30
 
 
 @dataclass(frozen=True)
@@ -45,6 +56,7 @@ class AnioSerie:
     proporcion: float | None
     celdas_10km: int
     en_curso: bool
+    fiable: bool = True
 
 
 @dataclass(frozen=True)
@@ -67,13 +79,25 @@ class ResultadoTendencias:
     clase: str | None
     fuente_esfuerzo: str
     serie: tuple[AnioSerie, ...]
-    tendencia: ResultadoTendencia | None
+    tendencia_bruta: ResultadoTendencia | None
+    tendencia_normalizada: ResultadoTendencia | None
     fenologia: tuple[MesFenologia, ...]
     mes_pico: int | None
+    direccion_media: float | None
+    concentracion_r: float | None
     fases: tuple[FaseVitalMes, ...]
     muertos: tuple[MesFenologia, ...]
+    muertos_total: int
     registros: int
     avisos: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class ResumenEsfuerzo:
+    tocadas: int
+    llamadas: int
+    anios_consultados: tuple[int, ...]
+    anios_en_cache: tuple[int, ...]
 
 
 def theil_sen(x: list[float] | np.ndarray, y: list[float] | np.ndarray) -> tuple[float, float]:
@@ -99,7 +123,7 @@ def theil_sen(x: list[float] | np.ndarray, y: list[float] | np.ndarray) -> tuple
 
 
 def mann_kendall(valores: list[float] | np.ndarray) -> ResultadoTendencia:
-    """Prueba de Mann-Kendall (S, Z y p bilateral) y la pendiente de Theil-Sen sobre el índice."""
+    """Prueba de Mann-Kendall con corrección por empates en la varianza de S."""
     ys = np.asarray(valores, dtype=float)
     n = int(ys.size)
     if n < 2:
@@ -108,12 +132,12 @@ def mann_kendall(valores: list[float] | np.ndarray) -> ResultadoTendencia:
     for i in range(n - 1):
         diferencias = ys[i + 1 :] - ys[i]
         s += int(np.sum(np.sign(diferencias)))
-    # Empates: ajuste de la varianza.
     _, cuentas = np.unique(ys, return_counts=True)
     termino_empates = 0
     for cuenta in cuentas:
-        if cuenta > 1:
-            termino_empates += cuenta * (cuenta - 1) * (2 * cuenta + 5)
+        if int(cuenta) > 1:
+            c = int(cuenta)
+            termino_empates += c * (c - 1) * (2 * c + 5)
     var_s = (n * (n - 1) * (2 * n + 5) - termino_empates) / 18.0
     if var_s <= 0:
         z = 0.0
@@ -137,22 +161,44 @@ def mann_kendall(valores: list[float] | np.ndarray) -> ResultadoTendencia:
     return ResultadoTendencia(pendiente, intercepto, s, float(z), p_valor, etiqueta)
 
 
+def estadistica_circular(meses: list[int]) -> tuple[float | None, float | None]:
+    """Dirección media (mes 1-12) y concentración r (0 a 1) de una lista de meses."""
+    if not meses:
+        return None, None
+    c = s = 0.0
+    for mes in meses:
+        angulo = 2.0 * pi * (int(mes) - 1) / 12.0
+        c += cos(angulo)
+        s += sin(angulo)
+    n = float(len(meses))
+    r = sqrt(c * c + s * s) / n
+    if r == 0:
+        return None, 0.0
+    media = (degrees(atan2(s, c)) % 360.0) / 30.0 + 1.0
+    if media > 12.0:
+        media -= 12.0
+    return media, float(r)
+
+
 def por_tendencia(session: Session, filtro: FiltroKpi | None = None) -> ResultadoTendencias:
     """Serie anual normalizada, tendencia y fenología del filtro."""
     filtro = filtro or FiltroKpi()
     registros = int(
-        session.scalar(aplicar(select(func.count()).select_from(Ocurrencia), session, filtro)) or 0
+        session.scalar(aplicar(select(func.count()).select_from(Ocurrencia), session, _conteo(filtro))) or 0
     )
+    avisos: list[str] = [NOTA_ANIO_CURSO, NOTA_RETRASO]
     clase = _clase_referencia(session, filtro)
-    avisos: list[str] = [NOTA_ANIO_CURSO]
     if clase is None:
-        return ResultadoTendencias(
-            None, "ninguna", (), None, (), None, (), (), registros, tuple(avisos + ["Sin clase de referencia."])
-        )
+        return _vacio(None, "ninguna", registros, avisos + ["Sin clase de referencia."])
+    if registros < MIN_REGISTROS_FENOLOGIA:
+        avisos.append(NOTA_INSUFICIENTE)
     esfuerzo, fuente = _esfuerzo(session, clase, filtro)
     if fuente == "base":
         avisos.append(NOTA_BASE)
+    elif fuente == "ninguna":
+        avisos.append(NOTA_SIN_ESFUERZO)
     filas = _leer_especie(session, filtro)
+    truncadas = _anios_truncados(session, filtro)
     anio_curso = datetime.now().year
     por_anio: dict[int, list[dict]] = {}
     for fila in filas:
@@ -163,43 +209,68 @@ def por_tendencia(session: Session, filtro: FiltroKpi | None = None) -> Resultad
     for anio in sorted(por_anio):
         grupo = por_anio[anio]
         bruto = len(grupo)
-        den = _suma_esfuerzo(esfuerzo, anio=anio)
-        proporcion = None if den <= 0 else bruto / den
-        celdas = _celdas(grupo)
-        serie.append(AnioSerie(anio, bruto, den, proporcion, celdas, anio == anio_curso))
-    cerrados = [punto for punto in serie if not punto.en_curso and punto.proporcion is not None]
-    tendencia = None
-    if len(cerrados) >= 3:
-        tendencia = mann_kendall([punto.proporcion for punto in cerrados if punto.proporcion is not None])
-        # Reescala la pendiente al eje de años reales (Theil-Sen sobre el índice 0..n-1).
-        if len(cerrados) >= 2:
-            anios = [float(punto.anio) for punto in cerrados]
-            props = [float(punto.proporcion) for punto in cerrados if punto.proporcion is not None]
-            pendiente, intercepto = theil_sen(anios, props)
-            tendencia = ResultadoTendencia(
-                pendiente, intercepto, tendencia.s, tendencia.z, tendencia.p_valor, tendencia.tendencia
+        den = _suma_esfuerzo(esfuerzo, anio=anio) if fuente != "ninguna" else 0
+        proporcion = None if fuente == "ninguna" or den <= 0 else bruto / den
+        serie.append(
+            AnioSerie(
+                anio,
+                bruto,
+                den,
+                proporcion,
+                _celdas(grupo),
+                anio == anio_curso,
+                anio not in truncadas,
             )
-    fenologia = _fenologia(filas, esfuerzo)
+        )
+    cerrados = [punto for punto in serie if not punto.en_curso]
+    tendencia_bruta = _tendencia_de([float(p.registros) for p in cerrados], [float(p.anio) for p in cerrados], avisos)
+    con_prop = [punto for punto in cerrados if punto.proporcion is not None]
+    tendencia_norm = _tendencia_de(
+        [float(p.proporcion) for p in con_prop if p.proporcion is not None],
+        [float(p.anio) for p in con_prop],
+        avisos if fuente != "ninguna" else None,
+    )
+    if any(not punto.fiable for punto in serie):
+        avisos.append("Hay años con descarga cortada: esos puntos no son fiables.")
+    fenologia = _fenologia(filas, esfuerzo if fuente != "ninguna" else {})
     mes_pico = None
-    if fenologia:
-        mes_pico = max(fenologia, key=lambda fila: (fila.proporcion is not None, fila.proporcion or -1, -fila.mes)).mes
-    fases = _fases(filas)
+    if registros >= MIN_REGISTROS_FENOLOGIA and fenologia:
+        mes_pico = max(
+            fenologia,
+            key=lambda fila: (
+                fila.proporcion is not None if fuente != "ninguna" else True,
+                fila.proporcion if fila.proporcion is not None else fila.registros,
+                -fila.mes,
+            ),
+        ).mes
+    meses_obs = [fila["month"] for fila in filas if fila["month"] is not None and 1 <= fila["month"] <= 12]
+    direccion, r = (None, None)
+    if registros >= MIN_REGISTROS_FENOLOGIA:
+        direccion, r = estadistica_circular(meses_obs)
+    fases = _fases(filas) if registros >= MIN_REGISTROS_FENOLOGIA else ()
     muertos = _muertos(filas)
+    muertos_total = sum(fila.registros for fila in muertos)
     return ResultadoTendencias(
         clase,
         fuente,
         tuple(serie),
-        tendencia,
+        tendencia_bruta,
+        tendencia_norm,
         fenologia,
         mes_pico,
+        direccion,
+        r,
         fases,
         muertos,
+        muertos_total,
         registros,
-        tuple(avisos),
+        tuple(dict.fromkeys(avisos)),
     )
 
 
-def esfuerzo_desde_base(session: Session, clase: str, filtro: FiltroKpi | None = None) -> dict[tuple[str, int, int], int]:
+def esfuerzo_desde_base(
+    session: Session, clase: str, filtro: FiltroKpi | None = None
+) -> dict[tuple[str, int, int], int]:
     """Opción B: totales de la clase en lo ya descargado, por país, año y mes."""
     filtro = filtro or FiltroKpi()
     consulta = (
@@ -220,10 +291,17 @@ def esfuerzo_desde_base(session: Session, clase: str, filtro: FiltroKpi | None =
         )
         .group_by(Ocurrencia.country_code, Ocurrencia.year, Ocurrencia.month)
     )
-    # El esfuerzo del grupo no aplica el recorte por especie del filtro.
-    from dataclasses import replace
-
-    base = replace(filtro, taxon_key=None, taxon_keys=None, familia=None, clase=None, solo_amenazadas=False)
+    base = replace(
+        filtro,
+        taxon_key=None,
+        taxon_keys=None,
+        familia=None,
+        clase=None,
+        solo_amenazadas=False,
+        excluir_domesticas=False,
+        excluir_graves=False,
+        excluir_duplicados=False,
+    )
     salida: dict[tuple[str, int, int], int] = {}
     for pais, anio, mes, total in session.execute(aplicar(consulta, session, base)):
         if not pais or anio is None or mes is None:
@@ -232,16 +310,40 @@ def esfuerzo_desde_base(session: Session, clase: str, filtro: FiltroKpi | None =
     return salida
 
 
+def hay_ingesta_de_grupo(session: Session, clase: str, filtro: FiltroKpi) -> bool:
+    """True si hay una descarga de esa clase que cubre país, comunidad y años del filtro."""
+    from descarga import ambito_cubre
+
+    for ingesta in session.scalars(select(Ingesta).order_by(Ingesta.id.desc())):
+        filtros = ingesta.filtros or {}
+        if str(filtros.get("rango") or "").upper() != "CLASS":
+            continue
+        if str(filtros.get("nombre") or "").casefold() != clase.casefold():
+            continue
+        if ambito_cubre(filtros, filtro):
+            return True
+    return False
+
+
 def leer_esfuerzo_tabla(
-    session: Session, clase: str, paises: tuple[str, ...] | None = None
+    session: Session,
+    clase: str,
+    paises: tuple[str, ...] | None = None,
+    gadm_gid: str | None = None,
 ) -> dict[tuple[str, int, int], int]:
     """Lee esfuerzo_referencia. Vacío si la tabla no tiene filas de esa clase."""
+    gid = _gid(gadm_gid)
     consulta = select(
         EsfuerzoReferencia.pais,
         EsfuerzoReferencia.anio,
         EsfuerzoReferencia.mes,
         EsfuerzoReferencia.total,
-    ).where(func.upper(EsfuerzoReferencia.clase) == clase.upper())
+    ).where(
+        and_(
+            func.upper(EsfuerzoReferencia.clase) == clase.upper(),
+            EsfuerzoReferencia.gadm_gid == gid,
+        )
+    )
     if paises:
         consulta = consulta.where(EsfuerzoReferencia.pais.in_([pais.upper() for pais in paises]))
     return {
@@ -254,18 +356,23 @@ def guardar_esfuerzo(
     session: Session,
     clase: str,
     filas: dict[tuple[str, int, int], int],
+    *,
+    gadm_gid: str | None = None,
     consultado_en: datetime | None = None,
 ) -> int:
     """Escribe o actualiza filas de esfuerzo_referencia. Devuelve cuántas toca."""
     cuando = consultado_en or datetime.now(timezone.utc).replace(tzinfo=None)
+    gid = _gid(gadm_gid)
     tocadas = 0
     for (pais, anio, mes), total in filas.items():
-        fila = session.get(EsfuerzoReferencia, (clase, pais.upper(), int(anio), int(mes)))
+        clave = (clase, pais.upper(), gid, int(anio), int(mes))
+        fila = session.get(EsfuerzoReferencia, clave)
         if fila is None:
             session.add(
                 EsfuerzoReferencia(
                     clase=clase,
                     pais=pais.upper(),
+                    gadm_gid=gid,
                     anio=int(anio),
                     mes=int(mes),
                     total=int(total),
@@ -287,12 +394,10 @@ def consultar_esfuerzo_gbif(
     sesion_http=None,
     anio_min: int | None = None,
     anio_max: int | None = None,
-) -> dict[tuple[str, int, int], int]:
-    """Opción A: facetas year y month de GBIF por país y classKey.
-
-    Primero pide los años (`facet=year`) y, por cada año, los meses
-    (`year=…&facet=month`), porque las facetas sueltas no dan el cruce.
-    """
+    gadm_gid: str | None = None,
+    anios: list[int] | None = None,
+) -> tuple[dict[tuple[str, int, int], int], int]:
+    """Opción A: facetas year y month de GBIF. Devuelve (filas, llamadas HTTP)."""
     from gbif_cliente import GBIF_API, crear_sesion
 
     http = sesion_http or crear_sesion()
@@ -301,26 +406,34 @@ def consultar_esfuerzo_gbif(
         "classKey": str(int(class_key)),
         "country": pais,
         "hasCoordinate": "true",
+        "occurrenceStatus": "PRESENT",
         "limit": 0,
         "facetLimit": 400,
     }
-    anios = _facet_counts(http, GBIF_API + "/occurrence/search", {**base, "facet": "year"}, "year")
-    if anio_min is not None:
-        anios = {anio: total for anio, total in anios.items() if anio >= anio_min}
-    if anio_max is not None:
-        anios = {anio: total for anio, total in anios.items() if anio <= anio_max}
+    if gadm_gid:
+        base["gadmGid"] = gadm_gid
+    llamadas = 0
+    if anios is None:
+        anios_dict = _facet_counts(http, GBIF_API + "/occurrence/search", {**base, "facet": "year"}, "year")
+        llamadas += 1
+        anios = sorted(anios_dict)
+        if anio_min is not None:
+            anios = [anio for anio in anios if anio >= anio_min]
+        if anio_max is not None:
+            anios = [anio for anio in anios if anio <= anio_max]
     salida: dict[tuple[str, int, int], int] = {}
-    for anio in sorted(anios):
+    for anio in anios:
         meses = _facet_counts(
             http,
             GBIF_API + "/occurrence/search",
             {**base, "year": str(anio), "facet": "month"},
             "month",
         )
+        llamadas += 1
         for mes, total in meses.items():
             if 1 <= mes <= 12:
                 salida[(pais, anio, mes)] = total
-    return salida
+    return salida, llamadas
 
 
 def clave_clase_gbif(nombre: str, *, sesion_http=None) -> int | None:
@@ -349,31 +462,92 @@ def actualizar_esfuerzo_gbif(
     sesion_http=None,
     anio_min: int | None = None,
     anio_max: int | None = None,
-) -> int:
-    """Rellena esfuerzo_referencia con las facetas de GBIF. Devuelve filas tocadas."""
+    gadm_gid: str | None = None,
+    ahora: datetime | None = None,
+) -> ResumenEsfuerzo:
+    """Rellena esfuerzo_referencia con caché de 30 días (salvo los dos últimos años cerrados)."""
+    momento = ahora or datetime.now(timezone.utc).replace(tzinfo=None)
+    anio_curso = momento.year
+    desde = anio_min or anio_curso - 20
+    hasta = anio_max or anio_curso - 1
+    plan: list[tuple[str, list[int], list[int]]] = []
+    for pais in paises:
+        pedir, cache = _anios_a_consultar(session, clase, pais, gadm_gid, desde, hasta, momento)
+        plan.append((pais.upper(), pedir, cache))
+    en_cache = sorted({anio for _pais, _pedir, cache in plan for anio in cache})
+    if not any(pedir for _pais, pedir, _cache in plan):
+        return ResumenEsfuerzo(0, 0, (), tuple(en_cache))
     clave = clave_clase_gbif(clase, sesion_http=sesion_http)
     if clave is None:
         raise ValueError(f"GBIF no reconoce la clase «{clase}».")
-    acumulado: dict[tuple[str, int, int], int] = {}
-    for pais in paises:
-        acumulado.update(
-            consultar_esfuerzo_gbif(
-                clave, pais, sesion_http=sesion_http, anio_min=anio_min, anio_max=anio_max
+    tocadas = 0
+    llamadas = 0
+    consultados: list[int] = []
+    for pais, pedir, _cache in plan:
+        if not pedir:
+            continue
+        filas, n_llamadas = consultar_esfuerzo_gbif(
+            clave,
+            pais,
+            sesion_http=sesion_http,
+            gadm_gid=gadm_gid,
+            anios=pedir,
+        )
+        llamadas += n_llamadas
+        tocadas += guardar_esfuerzo(session, clase, filas, gadm_gid=gadm_gid, consultado_en=momento)
+        consultados.extend(pedir)
+    return ResumenEsfuerzo(tocadas, llamadas, tuple(sorted(set(consultados))), tuple(en_cache))
+
+
+def _anios_a_consultar(
+    session: Session,
+    clase: str,
+    pais: str,
+    gadm_gid: str | None,
+    desde: int,
+    hasta: int,
+    ahora: datetime,
+) -> tuple[list[int], list[int]]:
+    anio_curso = ahora.year
+    recientes = {anio_curso - 1, anio_curso - 2}
+    limite = ahora - timedelta(days=DIAS_CACHE)
+    gid = _gid(gadm_gid)
+    filas = session.execute(
+        select(EsfuerzoReferencia.anio, func.max(EsfuerzoReferencia.consultado_en))
+        .where(
+            and_(
+                func.upper(EsfuerzoReferencia.clase) == clase.upper(),
+                EsfuerzoReferencia.pais == pais.upper(),
+                EsfuerzoReferencia.gadm_gid == gid,
+                EsfuerzoReferencia.anio >= desde,
+                EsfuerzoReferencia.anio <= hasta,
             )
         )
-    return guardar_esfuerzo(session, clase, acumulado)
+        .group_by(EsfuerzoReferencia.anio)
+    ).all()
+    consultado = {int(anio): cuando for anio, cuando in filas}
+    pedir: list[int] = []
+    cache: list[int] = []
+    for anio in range(desde, hasta + 1):
+        cuando = consultado.get(anio)
+        if anio in recientes:
+            pedir.append(anio)
+            continue
+        if cuando is None or cuando < limite:
+            pedir.append(anio)
+        else:
+            cache.append(anio)
+    return pedir, cache
 
 
 def _facet_counts(http, url: str, params: dict, nombre: str) -> dict[int, int]:
     respuesta = http.get(url, params=params, timeout=120)
     respuesta.raise_for_status()
     payload = respuesta.json()
-    facetas = payload.get("facets") or []
-    for faceta in facetas:
-        if str(faceta.get("field") or "").lower() != nombre.lower():
-            # GBIF a veces devuelve YEAR / MONTH en mayúsculas.
-            if str(faceta.get("field") or "").upper() != nombre.upper():
-                continue
+    for faceta in payload.get("facets") or []:
+        campo = str(faceta.get("field") or "")
+        if campo.lower() != nombre.lower() and campo.upper() != nombre.upper():
+            continue
         salida: dict[int, int] = {}
         for fila in faceta.get("counts") or []:
             try:
@@ -383,6 +557,22 @@ def _facet_counts(http, url: str, params: dict, nombre: str) -> dict[int, int]:
             salida[clave] = int(fila.get("count") or 0)
         return salida
     return {}
+
+
+def _vacio(clase, fuente, registros, avisos) -> ResultadoTendencias:
+    return ResultadoTendencias(clase, fuente, (), None, None, (), None, None, None, (), (), 0, registros, tuple(avisos))
+
+
+def _tendencia_de(
+    valores: list[float], anios: list[float], avisos: list[str] | None
+) -> ResultadoTendencia | None:
+    if len(valores) < MIN_ANIOS_TENDENCIA:
+        if avisos is not None and NOTA_SERIE_CORTA not in avisos:
+            avisos.append(NOTA_SERIE_CORTA)
+        return None
+    mk = mann_kendall(valores)
+    pendiente, intercepto = theil_sen(anios, valores)
+    return ResultadoTendencia(pendiente, intercepto, mk.s, mk.z, mk.p_valor, mk.tendencia)
 
 
 def _clase_referencia(session: Session, filtro: FiltroKpi) -> str | None:
@@ -396,7 +586,7 @@ def _clase_referencia(session: Session, filtro: FiltroKpi) -> str | None:
         .group_by(Taxon.class_name)
         .order_by(func.count(Ocurrencia.occurrence_key).desc())
     )
-    fila = session.execute(aplicar(consulta, session, filtro)).first()
+    fila = session.execute(aplicar(consulta, session, _conteo(filtro))).first()
     return None if fila is None else str(fila[0])
 
 
@@ -404,10 +594,28 @@ def _esfuerzo(
     session: Session, clase: str, filtro: FiltroKpi
 ) -> tuple[dict[tuple[str, int, int], int], str]:
     paises = tuple(pais.upper() for pais in (filtro.paises or ())) or None
-    tabla = leer_esfuerzo_tabla(session, clase, paises)
+    gadm_gid = _gadm_del_filtro(session, filtro)
+    tabla = leer_esfuerzo_tabla(session, clase, paises, gadm_gid)
     if tabla:
         return tabla, "gbif"
-    return esfuerzo_desde_base(session, clase, filtro), "base"
+    if hay_ingesta_de_grupo(session, clase, filtro):
+        return esfuerzo_desde_base(session, clase, filtro), "base"
+    return {}, "ninguna"
+
+
+def _gadm_del_filtro(session: Session, filtro: FiltroKpi) -> str | None:
+    if not filtro.comunidad:
+        return None
+    from descarga import listar_gadm_nivel1
+
+    for gid, nombre in listar_gadm_nivel1(session):
+        if nombre.casefold() == filtro.comunidad.casefold():
+            return gid
+    return None
+
+
+def _gid(gadm_gid: str | None) -> str:
+    return (gadm_gid or "").strip()
 
 
 def _suma_esfuerzo(
@@ -417,14 +625,18 @@ def _suma_esfuerzo(
     mes: int | None = None,
 ) -> int:
     total = 0
-    for (pais, anio_fila, mes_fila), valor in esfuerzo.items():
-        del pais
+    for (_pais, anio_fila, mes_fila), valor in esfuerzo.items():
         if anio is not None and anio_fila != anio:
             continue
         if mes is not None and mes_fila != mes:
             continue
         total += valor
     return total
+
+
+def _conteo(filtro: FiltroKpi) -> FiltroKpi:
+    """El recuento del estado usa graves/duplicados/domésticas del filtro, sin atípicos SQL."""
+    return filtro
 
 
 def _leer_especie(session: Session, filtro: FiltroKpi) -> list[dict]:
@@ -442,8 +654,10 @@ def _leer_especie(session: Session, filtro: FiltroKpi) -> list[dict]:
         .select_from(Ocurrencia)
         .order_by(Ocurrencia.occurrence_key)
     )
+    # Atípicos se restan después: el filtro SQL no los conoce.
+    sql = replace(filtro, excluir_atipicas=False, excluir_incertidumbre=False)
     salida = []
-    for fila in session.execute(aplicar(consulta, session, filtro)):
+    for fila in session.execute(aplicar(consulta, session, sql)):
         salida.append(
             {
                 "occurrence_key": int(fila[0]),
@@ -456,7 +670,32 @@ def _leer_especie(session: Session, filtro: FiltroKpi) -> list[dict]:
                 "incertidumbre": None if fila[7] is None else float(fila[7]),
             }
         )
+    if getattr(filtro, "excluir_atipicas", False):
+        from kpis.atipicos import claves_atipicas
+
+        sobran = claves_atipicas(session, replace(filtro, excluir_atipicas=False))
+        salida = [fila for fila in salida if fila["occurrence_key"] not in sobran]
     return salida
+
+
+def _anios_truncados(session: Session, filtro: FiltroKpi) -> set[int]:
+    from repository import BiodiversidadRepository
+
+    repo = BiodiversidadRepository(session)
+    truncadas = {clave for clave, _nombre in repo.especies_truncadas(filtro)}
+    if not truncadas:
+        return set()
+    # Si alguna especie del filtro está truncada en ese ámbito, marca todos los años del filtro.
+    anios = set()
+    if filtro.anio_min is not None and filtro.anio_max is not None:
+        anios = set(range(filtro.anio_min, filtro.anio_max + 1))
+    else:
+        for fila in session.execute(
+            aplicar(select(Ocurrencia.year).distinct(), session, filtro)
+        ):
+            if fila[0] is not None:
+                anios.add(int(fila[0]))
+    return anios
 
 
 def _celdas(filas: list[dict]) -> int:
@@ -481,9 +720,10 @@ def _fenologia(filas: list[dict], esfuerzo: dict[tuple[str, int, int], int]) -> 
         por_mes[fila["month"]] += 1
     salida = []
     for mes in range(1, 13):
-        den = _suma_esfuerzo(esfuerzo, mes=mes)
+        den = _suma_esfuerzo(esfuerzo, mes=mes) if esfuerzo else 0
         bruto = por_mes[mes]
-        salida.append(MesFenologia(mes, bruto, den, None if den <= 0 else bruto / den))
+        prop = None if not esfuerzo or den <= 0 else bruto / den
+        salida.append(MesFenologia(mes, bruto, den, prop))
     return tuple(salida)
 
 
