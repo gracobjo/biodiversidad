@@ -26,6 +26,7 @@ from kpis.taxonomia import (
     sin_taxon_en_catalogo,
     taxones_sin_ocurrencias,
 )
+from kpis.diversidad import NOTA_REGISTROS, por_unidad
 from kpis.territorio import por_comunidad, por_municipio, por_provincia
 from kpis.volumen import Conteo, por_anio, por_mes, por_pais, por_pais_y_anio
 
@@ -38,6 +39,7 @@ TEMAS: tuple[tuple[str, str], ...] = (
     ("calidad", "Calidad del registro"),
     ("issues", "Problemas de calidad"),
     ("publicadores", "Quién publica"),
+    ("diversidad", "Diversidad"),
 )
 
 _MESES = (
@@ -98,6 +100,7 @@ def filas_indicador(tema: str, session: Session, filtro: FiltroKpi | None = None
         "calidad": _calidad,
         "issues": _issues,
         "publicadores": _publicadores,
+        "diversidad": _diversidad,
     }
     if tema not in constructores:
         raise ValueError(f"No existe el indicador «{tema}».")
@@ -436,3 +439,32 @@ def _publicadores(session: Session, filtro: FiltroKpi) -> tuple[list[NodoIndicad
         ),
     ]
     return nodos, _estado(sum(fila.registros for fila in organizaciones))
+
+
+def _diversidad(session: Session, filtro: FiltroKpi) -> tuple[list[NodoIndicador], str]:
+    resultado = por_unidad(session, filtro, "comunidad")
+    nodos = [NodoIndicador(aviso) for aviso in resultado.avisos]
+    for fila in resultado.unidades:
+        detalle = [f"S {fila.riqueza}", f"Chao1 {_num(fila.chao1)}", f"H' {_num(fila.shannon)}", f"J {_num(fila.pielou)}"]
+        detalle.append(f"Simpson {_num(fila.simpson)}",)
+        detalle.append(fila.muestreo)
+        if not fila.fiable:
+            detalle.append("no fiables")
+        hijos = tuple(NodoIndicador(texto) for texto in fila.avisos)
+        nodos.append(
+            NodoIndicador(
+                fila.unidad,
+                detalle=" · ".join(detalle),
+                registros=_n(fila.registros),
+                hijos=hijos or (NodoIndicador(NOTA_REGISTROS),),
+            )
+        )
+    if not resultado.unidades:
+        nodos.append(NodoIndicador("Sin especies aceptadas en el filtro"))
+    return nodos, _estado(resultado.registros)
+
+
+def _num(valor: float | None) -> str:
+    if valor is None:
+        return "—"
+    return f"{valor:.3f}"
