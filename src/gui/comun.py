@@ -201,6 +201,8 @@ class ControlesConsulta:
     excluir_graves: bool = False
     excluir_duplicados: bool = False
     solo_amenazadas: bool = False
+    excluir_domesticas: bool = False
+    excluir_retirados: bool = True
 
 
 def parametros_consulta(controles: ControlesConsulta) -> dict[str, Any]:
@@ -223,6 +225,8 @@ def parametros_consulta(controles: ControlesConsulta) -> dict[str, Any]:
         "excluir_graves": controles.excluir_graves,
         "excluir_duplicados": controles.excluir_duplicados,
         "solo_amenazadas": controles.solo_amenazadas,
+        "excluir_domesticas": controles.excluir_domesticas,
+        "excluir_retirados": controles.excluir_retirados,
         **intervalo(controles.desde, controles.hasta),
     }
 
@@ -320,6 +324,8 @@ def filtro_de_consulta(controles: ControlesConsulta) -> FiltroKpi:
         excluir_graves=parametros["excluir_graves"],
         excluir_duplicados=parametros["excluir_duplicados"],
         solo_amenazadas=parametros["solo_amenazadas"],
+        excluir_domesticas=parametros["excluir_domesticas"],
+        excluir_retirados=parametros["excluir_retirados"],
     )
 
 

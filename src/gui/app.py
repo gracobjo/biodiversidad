@@ -12,6 +12,7 @@ from database import get_engine, get_session
 from gui.comun import etiqueta_conectada, etiqueta_conectando, etiqueta_especie, etiqueta_sin_conexion
 from gui.pestana_consultar import PestanaConsultar
 from gui.pestana_descarga import PestanaDescarga
+from gui.pestana_galeria import PestanaGaleria
 from gui.pestana_indicadores import PestanaIndicadores
 from repository import BiodiversidadRepository
 
@@ -20,6 +21,7 @@ PESTANAS = (
     PestanaDescarga,
     PestanaConsultar,
     PestanaIndicadores,
+    PestanaGaleria,
 )
 
 
@@ -115,6 +117,7 @@ class BiodiversidadApp(tk.Tk):
         self.descarga: PestanaDescarga = self.pestanias[PestanaDescarga.titulo]
         self.consultar: PestanaConsultar = self.pestanias[PestanaConsultar.titulo]
         self.indicadores: PestanaIndicadores = self.pestanias[PestanaIndicadores.titulo]
+        self.galeria: PestanaGaleria = self.pestanias[PestanaGaleria.titulo]
         self.notebook.bind("<<NotebookTabChanged>>", self._al_cambiar_pestana)
 
     def _al_cambiar_pestana(self, _evento=None) -> None:
@@ -156,8 +159,10 @@ class BiodiversidadApp(tk.Tk):
                 opciones_pais = ["Todos", "ES + PT", *sorted(self.ctx.estado.paises_en_bd)]
                 self.consultar.poner_paises(opciones_pais)
                 self.indicadores.poner_paises(opciones_pais)
+                self.galeria.poner_paises(opciones_pais)
                 self.consultar.actualizar_comunidades(repo)
                 self.indicadores.actualizar_territorio(repo)
+                self.galeria.actualizar_comunidades(repo)
             mapa: dict[str, int] = {}
             iucn: dict[str, str | None] = {}
             por_clave: dict[int, tuple[str, str | None, str | None]] = {}
@@ -174,6 +179,7 @@ class BiodiversidadApp(tk.Tk):
             self.ctx.estado.taxones_kpi = kpi
             self.consultar.aplicar_especies()
             self.indicadores.aplicar_catalogo()
+            self.galeria.aplicar_especies()
             self.ctx.estado.bd_ok = True
             url = get_engine().url.render_as_string(hide_password=True)
             self.lbl_estado_bd.config(

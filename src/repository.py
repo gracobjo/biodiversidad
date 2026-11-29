@@ -805,6 +805,11 @@ class BiodiversidadRepository:
         excluir_graves: bool = False,
         excluir_duplicados: bool = False,
         solo_amenazadas: bool = False,
+        excluir_domesticas: bool = False,
+        excluir_retirados: bool = True,
+        taxon_keys: Sequence[int] | None = None,
+        familia: str | None = None,
+        clase: str | None = None,
     ) -> int:
         """Cuenta las filas del mismo filtro que buscar_ocurrencias, sin el límite de pantalla."""
         filtros = self._filtros_ocurrencias(
@@ -816,10 +821,15 @@ class BiodiversidadRepository:
             anio_max,
             fecha_desde,
             fecha_hasta,
+            taxon_keys=taxon_keys,
             provincia=provincia,
+            familia=familia,
             excluir_graves=excluir_graves,
             excluir_duplicados=excluir_duplicados,
             solo_amenazadas=solo_amenazadas,
+            clase=clase,
+            excluir_domesticas=excluir_domesticas,
+            excluir_retirados=excluir_retirados,
         )
         consulta = select(func.count()).select_from(Ocurrencia)
         if filtros:
@@ -841,6 +851,11 @@ class BiodiversidadRepository:
         excluir_graves: bool = False,
         excluir_duplicados: bool = False,
         solo_amenazadas: bool = False,
+        excluir_domesticas: bool = False,
+        excluir_retirados: bool = True,
+        taxon_keys: Sequence[int] | None = None,
+        familia: str | None = None,
+        clase: str | None = None,
     ) -> Sequence[Ocurrencia]:
         """
         Ordena solo las claves. MySQL falla con el error 1038 si el ORDER BY
@@ -855,10 +870,15 @@ class BiodiversidadRepository:
             anio_max,
             fecha_desde,
             fecha_hasta,
+            taxon_keys=taxon_keys,
             provincia=provincia,
+            familia=familia,
             excluir_graves=excluir_graves,
             excluir_duplicados=excluir_duplicados,
             solo_amenazadas=solo_amenazadas,
+            clase=clase,
+            excluir_domesticas=excluir_domesticas,
+            excluir_retirados=excluir_retirados,
         )
         if comunidad:
             orden = (
