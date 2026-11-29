@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import threading
 from typing import Any
 
 import matplotlib
@@ -205,8 +206,25 @@ class PestanaIndicadores:
     def _recargar_territorio_kpi(self) -> None:
         if not self.ctx.estado.bd_ok:
             return
-        with self.ctx.sesion() as session:
-            self.actualizar_territorio(BiodiversidadRepository(session))
+
+        def trabajo() -> None:
+            try:
+                with self.ctx.sesion() as session:
+                    repo = BiodiversidadRepository(session)
+                    try:
+                        paises = paises_seleccionados(self.var_pais_kpi.get())
+                    except ValueError:
+                        paises = None
+                    comunidades = repo.listar_comunidades(paises=paises)
+                    comunidad = self.var_comunidad_kpi.get()
+                    if comunidad == "Todas las comunidades":
+                        comunidad = None
+                    provincias = repo.listar_provincias(paises=paises, comunidad=comunidad)
+                self.ctx.en_principal(lambda: self.aplicar_territorio(comunidades, provincias))
+            except Exception:
+                return
+
+        threading.Thread(target=trabajo, daemon=True).start()
 
     def poner_paises(self, opciones: list[str]) -> None:
         self.cb_pais_kpi["values"] = opciones
@@ -325,14 +343,27 @@ class PestanaIndicadores:
                 excluir_atipicas=True,
                 excluir_incertidumbre=True,
             )
-        try:
-            with self.ctx.sesion() as session:
-                datos = geojson_del_filtro(session, filtro)
-        except Exception as exc:
-            messagebox.showerror("Cuadrícula", str(exc))
-            return
-        Path(destino).write_text(json.dumps(datos, ensure_ascii=False), encoding="utf-8")
-        messagebox.showinfo("Cuadrícula guardada", f"{len(datos['features'])} celdas en\n{destino}")
+        self.ctx.ventana.configure(cursor="watch")
+        self.lbl_kpi.config(text="Exportando cuadrícula…")
+
+        def trabajo() -> None:
+            try:
+                with self.ctx.sesion() as session:
+                    datos = geojson_del_filtro(session, filtro)
+                Path(destino).write_text(json.dumps(datos, ensure_ascii=False), encoding="utf-8")
+                n = len(datos["features"])
+
+                def listo() -> None:
+                    self.ctx.ventana.configure(cursor="")
+                    self.lbl_kpi.config(text=f"Cuadrícula: {n} celdas")
+                    messagebox.showinfo("Cuadrícula guardada", f"{n} celdas en\n{destino}")
+
+                self.ctx.en_principal(listo)
+            except Exception as exc:
+                self.ctx.en_principal(lambda: self.ctx.ventana.configure(cursor=""))
+                self.ctx.en_principal(lambda: messagebox.showerror("Cuadrícula", str(exc)))
+
+        threading.Thread(target=trabajo, daemon=True).start()
 
     def calcular_indicadores(self) -> None:
         if self._kpi_ocupado:
@@ -341,11 +372,12 @@ class PestanaIndicadores:
         if not seleccion:
             self.lbl_kpi.config(text="Elige un tema a la izquierda.")
             return
+        tema = seleccion[0]
         if not self._exclusiones_manual:
-            espacial = seleccion[0] == "espacial"
-            tendencias = seleccion[0] == "tendencias"
+            espacial = tema == "espacial"
+            tendencias = tema == "tendencias"
             calidad = espacial or tendencias
-            self.var_excluir_domesticas_kpi.set(calidad or seleccion[0] == "diversidad")
+            self.var_excluir_domesticas_kpi.set(calidad or tema == "diversidad")
             self.var_excluir_graves_kpi.set(calidad)
             self.var_excluir_duplicados_kpi.set(calidad)
             self.var_excluir_atipicas_kpi.set(calidad)
@@ -363,22 +395,31 @@ class PestanaIndicadores:
         self._kpi_ocupado = True
         self.ctx.ventana.configure(cursor="watch")
         self.lbl_kpi.config(text="Calculando...")
-        self.ctx.ventana.update_idletasks()
-        try:
-            with self.ctx.sesion() as session:
-                nodos, estado = filas_indicador(seleccion[0], session, filtro)
-                paneles = figuras_indicador(seleccion[0], session, filtro)
-        except Exception as exc:
-            self.lbl_kpi.config(text="No se pudo calcular el indicador.")
-            messagebox.showerror("Indicadores", str(exc))
-            return
-        finally:
-            self._kpi_ocupado = False
-            self.ctx.ventana.configure(cursor="")
+
+        def trabajo() -> None:
+            try:
+                with self.ctx.sesion() as session:
+                    nodos, estado = filas_indicador(tema, session, filtro)
+                    paneles = figuras_indicador(tema, session, filtro)
+                self.ctx.en_principal(lambda: self._aplicar_indicadores(nodos, paneles, estado))
+            except Exception as exc:
+                self.ctx.en_principal(lambda: self._fallo_indicadores(exc))
+
+        threading.Thread(target=trabajo, daemon=True).start()
+
+    def _aplicar_indicadores(self, nodos: list[NodoIndicador], paneles: list, estado: str) -> None:
         self._pintar_kpi(nodos)
         self._mostrar_paneles(paneles)
         self.lbl_kpi.config(text=estado)
+        self._kpi_ocupado = False
+        self.ctx.ventana.configure(cursor="")
         self.ctx.ventana.after_idle(self._repartir_paneles_kpi)
+
+    def _fallo_indicadores(self, exc: Exception) -> None:
+        self._kpi_ocupado = False
+        self.ctx.ventana.configure(cursor="")
+        self.lbl_kpi.config(text="No se pudo calcular el indicador.")
+        messagebox.showerror("Indicadores", str(exc))
 
     def _alternar_tabla_kpi(self) -> None:
         if self._tabla_kpi_visible:

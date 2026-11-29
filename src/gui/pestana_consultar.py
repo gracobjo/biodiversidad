@@ -258,13 +258,19 @@ class PestanaConsultar:
 
     def _al_cambiar_pais(self, _evento=None) -> None:
         try:
-            paises_seleccionados(self.var_pais.get())
+            paises = paises_seleccionados(self.var_pais.get())
         except ValueError:
             return
-        try:
-            self.actualizar_comunidades()
-        except Exception:
-            return
+
+        def trabajo() -> None:
+            try:
+                with self.ctx.sesion() as session:
+                    comunidades = BiodiversidadRepository(session).listar_comunidades(paises=paises)
+                self.ctx.en_principal(lambda: self.actualizar_comunidades(comunidades=comunidades))
+            except Exception:
+                return
+
+        threading.Thread(target=trabajo, daemon=True).start()
 
     def poner_paises(self, opciones: list[str]) -> None:
         self.cb_pais["values"] = opciones
@@ -517,15 +523,24 @@ class PestanaConsultar:
 
     def mostrar_resumen_territorial(self) -> None:
         paises = paises_seleccionados(self.var_pais.get())
-        try:
-            with self.ctx.sesion() as session:
-                repo = BiodiversidadRepository(session)
-                filas = []
-                for pais in paises:
-                    filas.extend((pais, *fila) for fila in repo.conteo_por_comunidad(pais=pais))
-        except Exception as exc:
-            messagebox.showerror("No se pudo resumir", str(exc))
-            return
+        self.ctx.ventana.configure(cursor="watch")
+
+        def trabajo() -> None:
+            try:
+                with self.ctx.sesion() as session:
+                    repo = BiodiversidadRepository(session)
+                    filas = []
+                    for pais in paises:
+                        filas.extend((pais, *fila) for fila in repo.conteo_por_comunidad(pais=pais))
+                self.ctx.en_principal(lambda: self._mostrar_ventana_resumen(filas))
+            except Exception as exc:
+                self.ctx.en_principal(lambda: messagebox.showerror("No se pudo resumir", str(exc)))
+                self.ctx.en_principal(lambda: self.ctx.ventana.configure(cursor=""))
+
+        threading.Thread(target=trabajo, daemon=True).start()
+
+    def _mostrar_ventana_resumen(self, filas: list) -> None:
+        self.ctx.ventana.configure(cursor="")
         if not filas:
             messagebox.showinfo("Sin datos", "No hay ocurrencias para ese país.")
             return

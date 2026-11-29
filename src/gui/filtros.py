@@ -20,7 +20,8 @@ def montar_filtros_indicador(pestana: Any) -> None:
     filtros.pack(fill="x", pady=(0, 8))
 
     ttk.Label(filtros, text="País:").grid(row=0, column=0, padx=(0, 4), sticky="w")
-    pestana.var_pais_kpi = tk.StringVar(value="Todos")
+    # ES+PT por defecto: «Todos» sobre 29k filas hace «No responde» al abrir Indicadores.
+    pestana.var_pais_kpi = tk.StringVar(value="ES + PT")
     pestana.cb_pais_kpi = ttk.Combobox(
         filtros, textvariable=pestana.var_pais_kpi, values=("Todos", "ES + PT", "ES", "PT"), width=16
     )
