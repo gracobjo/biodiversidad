@@ -447,6 +447,8 @@ class PestanaConsultar:
             tabla = tabla.copy()
             tabla["atipico"] = tabla["occurrence_key"].isin(claves)
             tabla["categoria_iucn"] = tabla["occurrence_key"].map(categorias)
+            comunes = BiodiversidadRepository(session).nombres_comunes_de_ocurrencias(tabla["occurrence_key"].tolist())
+            tabla["nombre_comun"] = tabla["occurrence_key"].map(comunes)
             ruta, puntos, recortado = exportar_mapa_html(
                 tabla, destino, especie=especie_exportacion(self.var_especie_filtro.get())
             )
