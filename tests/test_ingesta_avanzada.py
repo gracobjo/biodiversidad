@@ -21,6 +21,7 @@ from kpis.vista import filas_indicador
 from models import Base, Ingesta, Ocurrencia, Taxon
 from servicio_ingesta import (
     Trozo,
+    _peticiones_paginas,
     construir_predicado_download,
     filas_simple_csv_a_registros,
     leer_download_zip,
@@ -192,6 +193,23 @@ def test_forzar_mes_rechazado():
         planificar_trozos(
             MagicMock(), 1, ["ES"], {"year": "2024"}, None, forzar_particion="mes"
         )
+
+
+def test_peticiones_respetan_tope_global_no_por_trozo():
+    """DESCARGA_MAX es de toda la consulta; no se aplica 20.000 a cada franja."""
+    trozos = [
+        Trozo("ES", "2024", lat_min=27.6, lat_max=35.7, total=130),
+        Trozo("ES", "2024", lat_min=35.7, lat_max=39.8, total=50489),
+        Trozo("ES", "2024", lat_min=39.8, lat_max=43.85, total=96427),
+    ]
+    # Páginas de 300 para el total: 1 + 169 + 322 = 492 (+ counts aparte).
+    assert _peticiones_paginas(trozos, tope=None) == 492
+    # Con tope 20.000: 130 + 19.870 de la segunda franja → 1 + 67 = 68.
+    assert _peticiones_paginas(trozos, tope=20_000) == 68
+    # El error anterior (min(total_trozo, maximo) por trozo) daba 1+67+67=135.
+    buggy = sum(max(1, (min(t.total, 20_000) + 299) // 300) for t in trozos)
+    assert buggy == 135
+    assert _peticiones_paginas(trozos, tope=20_000) < buggy
 
 
 def test_retirado_sale_de_indicadores(sesion: Session):

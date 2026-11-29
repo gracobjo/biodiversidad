@@ -110,16 +110,25 @@ class Trozo:
 class Estimacion:
     total_gbif: int
     trozos: list[Trozo]
+    # Con DESCARGA_MAX repartido entre trozos + 1 count por trozo.
     peticiones: int
+    # Sin tope (todo GBIF) + 1 count por trozo.
+    peticiones_total: int
     bytes_estimados: int
     media_raw_json: float
     supera_maximo: bool
     maximo: int
     necesita_particion: bool
+    # Registros con el tope actual: min(total, maximo).
+    a_descargar: int = 0
 
     @property
     def mb_estimados(self) -> float:
         return self.bytes_estimados / (1024 * 1024)
+
+    @property
+    def mb_estimados_total(self) -> float:
+        return (self.total_gbif * self.media_raw_json) / (1024 * 1024)
 
 
 @dataclass
@@ -465,18 +474,39 @@ def estimar_ingesta(
     total = sum(t.total for t in trozos)
     media = media_raw_json_bytes(sesion_bd)
     a_traer = min(total, maximo)
-    peticiones = sum(max(1, (min(t.total, maximo) + 299) // 300) for t in trozos) + len(trozos)
+    # El tope es de toda la consulta, no de cada trozo (igual que al descargar).
+    peticiones = _peticiones_paginas(trozos, tope=maximo) + len(trozos)
+    peticiones_total = _peticiones_paginas(trozos, tope=None) + len(trozos)
     return Estimacion(
         total_gbif=total,
         trozos=trozos,
         peticiones=peticiones,
+        peticiones_total=peticiones_total,
         bytes_estimados=int(a_traer * media),
         media_raw_json=media,
         supera_maximo=total > maximo,
         maximo=maximo,
         necesita_particion=any(t.lat_min is not None or t.month is not None for t in trozos)
         or (len(trozos) > len(paises) and total > 0),
+        a_descargar=a_traer,
     )
+
+
+def _peticiones_paginas(trozos: list[Trozo], *, tope: int | None) -> int:
+    """Suma de páginas de 300. Con tope, se reparte entre trozos en orden hasta agotarlo."""
+    if tope is None:
+        return sum(max(1, (t.total + 299) // 300) if t.total > 0 else 0 for t in trozos)
+    restantes = max(0, tope)
+    paginas = 0
+    for trozo in trozos:
+        if restantes <= 0:
+            break
+        a_traer = min(trozo.total, restantes)
+        if a_traer <= 0:
+            continue
+        paginas += max(1, (a_traer + 299) // 300)
+        restantes -= a_traer
+    return paginas
 
 
 def claves_existentes(sesion_bd, claves: list[int]) -> set[int]:
@@ -853,12 +883,22 @@ def ejecutar_ingesta(
         estimacion.trozos = trozos_previos
         estimacion.total_gbif = sum(t.total for t in trozos_previos)
 
-    on_log(
-        f"Estimación: {estimacion.total_gbif:,} registros, "
-        f"{len(estimacion.trozos)} trozos, ~{estimacion.peticiones} peticiones, "
-        f"~{estimacion.mb_estimados:.1f} MB en la base "
-        f"(media raw_json {estimacion.media_raw_json:.0f} B)."
-    )
+    if estimacion.supera_maximo:
+        on_log(
+            f"Estimación: {estimacion.total_gbif:,} registros en {len(estimacion.trozos)} trozos. "
+            f"Con el tope {estimacion.maximo:,}: se traerían {estimacion.a_descargar:,} "
+            f"(~{estimacion.peticiones} peticiones, ~{estimacion.mb_estimados:.1f} MB). "
+            f"Para el total de GBIF: ~{estimacion.peticiones_total} peticiones, "
+            f"~{estimacion.mb_estimados_total:.1f} MB "
+            f"(media raw_json {estimacion.media_raw_json:.0f} B)."
+        )
+    else:
+        on_log(
+            f"Estimación: {estimacion.total_gbif:,} registros, "
+            f"{len(estimacion.trozos)} trozos, ~{estimacion.peticiones} peticiones, "
+            f"~{estimacion.mb_estimados:.1f} MB en la base "
+            f"(media raw_json {estimacion.media_raw_json:.0f} B)."
+        )
     if forzar_particion:
         on_log(f"Partición forzada por {forzar_particion}.")
     if solo_estimar:
