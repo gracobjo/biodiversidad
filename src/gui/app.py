@@ -32,6 +32,7 @@ class EstadoCompartido:
         self.iucn_por_etiqueta: dict[str, str | None] = {}
         self.fichas_por_clave: dict[int, tuple[str, str | None, str | None]] = {}
         self.taxones_kpi: list[tuple[int, str, str | None]] = []
+        self.migraciones_pendientes = False
         self.paises_en_bd: set[str] = set()
 
 
@@ -119,6 +120,23 @@ class BiodiversidadApp(tk.Tk):
     def _al_cambiar_pestana(self, _evento=None) -> None:
         self.indicadores.al_mostrar(self.notebook.select() == str(self.indicadores.marco))
 
+    def avisar_migraciones(self) -> None:
+        """Si falta alguna migración, avisa y no deja guardar."""
+        from tkinter import messagebox
+
+        from database import get_engine
+        from herramientas.migrar import aviso_arranque
+
+        try:
+            aviso = aviso_arranque(get_engine())
+        except Exception:
+            return
+        if not aviso:
+            return
+        self.ctx.estado.migraciones_pendientes = True
+        self.descarga.btn_descargar.configure(state="disabled")
+        messagebox.showwarning("Migraciones pendientes", aviso, parent=self)
+
     def _arranque(self) -> None:
         self.refrescar_resumen_bd()
         if self.ctx.estado.bd_ok:
@@ -169,4 +187,5 @@ class BiodiversidadApp(tk.Tk):
 
 def lanzar_gui() -> None:
     app = BiodiversidadApp()
+    app.avisar_migraciones()
     app.mainloop()

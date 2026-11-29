@@ -2,7 +2,7 @@
 
 Desde la raíz del proyecto:
 
-    uv run python migraciones/003_iucn_vernaculos.py
+    uv run python -m herramientas.migrar
 """
 
 from __future__ import annotations

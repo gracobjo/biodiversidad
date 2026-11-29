@@ -132,3 +132,9 @@ CREATE INDEX IF NOT EXISTS idx_occ_comunidad ON ocurrencias (comunidad_gadm);
 CREATE INDEX IF NOT EXISTS idx_occ_basis ON ocurrencias (basis_of_record);
 CREATE INDEX IF NOT EXISTS idx_occ_coords ON ocurrencias (decimal_latitude, decimal_longitude);
 CREATE INDEX IF NOT EXISTS idx_occ_species ON ocurrencias (species_key);
+
+-- Scripts de migraciones/ ya anotados. herramientas/migrar.py la crea si falta.
+CREATE TABLE IF NOT EXISTS migraciones_aplicadas (
+    nombre TEXT PRIMARY KEY,
+    aplicada_en TEXT NOT NULL
+);

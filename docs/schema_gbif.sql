@@ -132,3 +132,9 @@ CREATE TABLE IF NOT EXISTS ocurrencias (
     INDEX idx_occ_coords (decimal_latitude, decimal_longitude),
     INDEX idx_occ_species (species_key)
 ) ENGINE=InnoDB;
+
+-- Scripts de migraciones/ ya anotados. herramientas/migrar.py la crea si falta.
+CREATE TABLE IF NOT EXISTS migraciones_aplicadas (
+    nombre VARCHAR(255) PRIMARY KEY,
+    aplicada_en DATETIME NOT NULL
+) ENGINE=InnoDB;

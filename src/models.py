@@ -81,6 +81,16 @@ class NombreVernaculo(Base):
     taxon: Mapped[Taxon] = relationship(back_populates="vernaculos")
 
 
+class MigracionAplicada(Base):
+    """Qué scripts de migraciones/ ya se anotaron en esta base."""
+
+    __tablename__ = "migraciones_aplicadas"
+    __table_args__ = {"mysql_engine": "InnoDB", "mysql_charset": "utf8mb4", "mysql_collate": "utf8mb4_unicode_ci"}
+
+    nombre: Mapped[str] = mapped_column(String(255), primary_key=True)
+    aplicada_en: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+
+
 class Organizacion(Base):
     __tablename__ = "organizaciones"
     __table_args__ = {"mysql_engine": "InnoDB", "mysql_charset": "utf8mb4", "mysql_collate": "utf8mb4_unicode_ci"}

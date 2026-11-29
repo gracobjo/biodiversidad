@@ -292,6 +292,12 @@ class PestanaDescarga:
         if not especie:
             messagebox.showwarning("Falta la especie", "Escribe un nombre científico o pulsa una fila del listado.")
             return
+        if self.ctx.estado.migraciones_pendientes:
+            messagebox.showwarning(
+                "Migraciones pendientes",
+                "La ventana no guardará hasta ejecutar uv run python -m herramientas.migrar.",
+            )
+            return
         self.btn_descargar.configure(state="disabled")
         self.btn_especies.configure(state="disabled")
         self.txt_log.configure(state="normal")

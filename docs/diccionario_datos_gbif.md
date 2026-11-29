@@ -97,8 +97,8 @@ Estos campos no vienen en el JSON de la ocurrencia. Se piden a GBIF para cada ta
 | Columna o tabla | Tipo | Significado |
 | :--- | :--- | :--- |
 | **`taxones.iucn_categoria`** | `VARCHAR(8)` | Código corto: `EX`, `EW`, `CR`, `EN`, `VU`, `NT`, `LC`, `DD` o `NE`. Vacío si esa especie aún no se ha enriquecido. |
-| **`taxones.nombre_comun_es`** | `VARCHAR(255)` | Nombre en español elegido: el primero con `preferred`, o el que más fuentes distintas repiten. |
+| **`taxones.nombre_comun_es`** | `VARCHAR(255)` | Nombre en español elegido. Los que coinciden al quitar tildes y mayúsculas se agrupan y se suman sus fuentes. Gana el grupo con `preferred` o, si no hay, el de más fuentes. Dentro del grupo se conserva la forma con tildes y, a igualdad, la que solo lleva mayúscula en la primera letra. `nombres_vernaculos` guarda cada forma tal como llegó. |
 | **`taxones.enriquecido_en`** | `DATETIME` | Momento del último enriquecimiento. Si tiene menos de 30 días, `enriquecer_taxones` no vuelve a llamar a GBIF, salvo con `--forzar`. |
 | **`nombres_vernaculos`** | tabla | Un nombre por fila: `taxon_key` (clave ajena a `taxones`, al borrar el taxón se borran sus nombres), `nombre`, `idioma` (ISO 639-3: `spa`, `cat`, `glg`, `eus`, `por`) y `fuente`. |
 
-Una base creada antes de estas columnas se actualiza con `uv run python migraciones/003_iucn_vernaculos.py`. La segunda ejecución no añade nada. Los taxones que ya estaban se enriquecen con `uv run python -m herramientas.enriquecer_taxones`.
+Una base creada antes de estas columnas se actualiza con `uv run python -m herramientas.migrar`. La segunda ejecución no añade nada. Los taxones que ya estaban se enriquecen con `uv run python -m herramientas.enriquecer_taxones`. `--recalcular-nombres` vuelve a elegir `nombre_comun_es` sin llamar a GBIF.
