@@ -49,8 +49,10 @@ biodiversidad/
 ├── pyproject.toml / uv.lock           # Gestión reproducible de dependencias con uv
 ├── app_tkinter.py                     # Ventana MySQL (ORM): Traer datos de GBIF, Consultar e Indicadores
 ├── app_web.py                         # Cuadro de mando Streamlit (solo lectura): uv run streamlit run app_web.py
-├── pages/                             # Páginas Streamlit: Resumen, Consultar, Mapa, Indicadores, Galería, Informe
-├── src/web/                           # Filtros, caché y sesión del cuadro de mando
+├── pages/                             # Páginas Streamlit: Resumen…Informe, Ingestas
+├── .streamlit/secrets.toml.example    # Plantilla de secretos (DB_URL); secrets.toml no se versiona
+├── herramientas/exportar_sqlite.py    # Recorte SQLite para publicar en Community Cloud
+├── src/web/                           # Filtros, caché, arranque y sesión del cuadro de mando
 ├── interfaz_gbif.py                   # Ventana de escritorio (API, SQLite, MySQL y exportación CSV/JSON/HTML)
 ├── prueba_orm.py                      # Validación de integración del mapeo ORM y relaciones
 ├── notebooks/                         # Cuadernos Jupyter (Guía en docs/CUADERNOS.md)
@@ -248,25 +250,53 @@ uv sync
 uv run streamlit run app_web.py
 ```
 
-* **Entrada:** `app_web.py` y páginas en `pages/` (Resumen, Consultar, Mapa, Indicadores, Galería, Informe).
+* **Entrada:** `app_web.py` y páginas en `pages/` (Resumen, Consultar, Mapa, Indicadores, Galería, Informe, Ingestas).
 * **Filtros:** los mismos criterios que Indicadores (especie/familia, países, comunidad, provincia, fechas, graves, duplicados, amenazadas, domésticas, retirados). Se guardan en `st.query_params` para compartir un enlace a una vista.
 * **Núcleo:** `BiodiversidadRepository` (con `offset` en `buscar_ocurrencias`), `kpis/vista.py` y `kpis/grafico.py`, `exportacion_gbif.construir_mapa_folium` + `streamlit-folium`, `galeria_imagenes` e `informes.generar`.
 * **Rendimiento:** `st.cache_resource` para el engine y `st.cache_data` con TTL para catálogo y consultas.
-* **Ingesta:** no. Traer datos sigue en `app_tkinter.py` y en `herramientas.descargar` / `herramientas.ingestar`.
+* **Ingesta:** no. Traer datos sigue en `app_tkinter.py` y en `herramientas.descargar` / `herramientas.ingestar`. El historial aparece en la página **Ingestas** (solo lectura).
+* **Migraciones:** al arrancar, si faltan scripts en `migraciones_aplicadas`, la app muestra `uv run python -m herramientas.migrar` y se detiene (`st.stop()`).
 
 #### Local (MySQL o SQLite)
 
-Copia `.env.example` a `.env` y apunta `DB_URL` (o `DB_HOST`…`DB_NAME`) a la misma base que usa la GUI. No hay credenciales en el código.
+Copia `.env.example` a `.env` y apunta `DB_URL` (o `DB_HOST`…`DB_NAME`) a la misma base que usa la GUI. Opcionalmente, `.streamlit/secrets.toml` (plantilla en `.streamlit/secrets.toml.example`; el `secrets.toml` real está en `.gitignore`) puede definir `DB_URL` y tiene prioridad sobre el `.env`. No hay credenciales en el código.
 
-#### Publicar con SQLite de solo lectura (p. ej. Streamlit Community Cloud)
+#### Exportar un SQLite de publicación
 
-Community Cloud no ofrece MySQL. Prepara un SQLite ya poblado (p. ej. `datos/gbif_biodiversidad.sqlite`), súbelo al repo o como artefacto del despliegue, y define en los secretos / variables del Cloud:
+Para Community Cloud (u otro hosting sin MySQL), genera un recorte con taxones, vernáculos, datasets, organizaciones, ingestas y esfuerzo de referencia:
 
-```env
-DB_URL=sqlite:///datos/gbif_biodiversidad.sqlite?mode=ro
+```bash
+uv run python -m herramientas.exportar_sqlite \
+  --especie "Lynx pardinus" --paises ES,PT --desde 2015 --hasta 2025 \
+  --grupo Mammalia --paises ES --comunidad Galicia --desde 2024 --hasta 2024 \
+  --salida datos/publicacion.sqlite
 ```
 
-(`mode=ro` abre el archivo en solo lectura.) No subas `.env` con contraseñas de MySQL.
+Al terminar imprime registros, taxones y tamaño del archivo. Todas las migraciones quedan anotadas en el SQLite exportado.
+
+#### Publicar en Streamlit Community Cloud
+
+1. Sube el repo a GitHub (sin `.env` ni `.streamlit/secrets.toml`).
+2. Genera `datos/publicacion.sqlite` con `herramientas.exportar_sqlite` y súbelo al repositorio **solo si pesa unos 50 MB o menos**.
+3. En [share.streamlit.io](https://share.streamlit.io): New app → elige el repo, rama y `app_web.py`.
+4. En **Settings → Secrets** define:
+
+```toml
+DB_URL = "sqlite:///datos/publicacion.sqlite"
+```
+
+(`mode=ro` es opcional: `sqlite:///datos/publicacion.sqlite?mode=ro`.)
+
+5. Deploy. La app es de solo lectura; no lanza ingestas.
+
+##### Si el SQLite supera ~50 MB
+
+No lo subas al repositorio Git normal. Alternativas:
+
+* **Git LFS:** guarda el archivo con LFS y asegúrate de que Community Cloud (o el runner) recupere los punteros LFS al clonar.
+* **Descarga al arrancar desde una release de GitHub:** publica el `.sqlite` como asset de una [GitHub Release](https://docs.github.com/en/repositories/releasing-projects-on-github) y, en el arranque (p. ej. al inicio de `app_web.py` o un script previo al deploy), descárgalo a `datos/publicacion.sqlite` si no existe. En Secrets deja `DB_URL` apuntando a esa ruta local. Así el binario grande no vive en el historial de Git.
+
+No subas `.env` con contraseñas de MySQL.
 
 ### Camino posible: API REST + frontend
 
