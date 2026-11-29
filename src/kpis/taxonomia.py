@@ -4,11 +4,12 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from sqlalchemy import and_, func, or_, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from models import Ocurrencia, Taxon
 from kpis.filtros import FiltroKpi, aplicar, porcentaje
+from repository import clausula_lobo, clausula_perro
 
 
 @dataclass(frozen=True)
@@ -25,21 +26,15 @@ class LoboYPerro:
         return porcentaje(self.perro_domestico, self.total)
 
 
+def clave_de_especie():
+    """La especie del registro: species_key y, si no viene, el taxón concreto."""
+    return func.coalesce(Ocurrencia.species_key, Ocurrencia.taxon_key)
+
+
 def lobo_y_perro(session: Session, filtro: FiltroKpi | None = None) -> LoboYPerro:
-    """Separa epíteto lupus (sin familiaris) de perro doméstico y del resto."""
-    es_perro = or_(
-        Ocurrencia.specific_epithet == "familiaris",
-        Ocurrencia.infraspecific_epithet == "familiaris",
-    )
-    es_lobo = and_(
-        Ocurrencia.specific_epithet == "lupus",
-        or_(
-            Ocurrencia.infraspecific_epithet.is_(None),
-            Ocurrencia.infraspecific_epithet != "familiaris",
-        ),
-    )
-    perro = session.scalar(aplicar(select(func.count()).select_from(Ocurrencia).where(es_perro), session, filtro)) or 0
-    lobo = session.scalar(aplicar(select(func.count()).select_from(Ocurrencia).where(es_lobo), session, filtro)) or 0
+    """Separa lobo silvestre de perro (epíteto familiaris, específico o infraespecífico)."""
+    perro = session.scalar(aplicar(select(func.count()).select_from(Ocurrencia).where(clausula_perro()), session, filtro)) or 0
+    lobo = session.scalar(aplicar(select(func.count()).select_from(Ocurrencia).where(clausula_lobo()), session, filtro)) or 0
     total = session.scalar(aplicar(select(func.count()).select_from(Ocurrencia), session, filtro)) or 0
     return LoboYPerro(lobo, perro, total - lobo - perro)
 
@@ -63,7 +58,7 @@ def comparar_especies(session: Session, filtro: FiltroKpi | None = None) -> list
             consulta_claves = consulta_claves.where(Taxon.family.is_(None))
         else:
             consulta_claves = consulta_claves.where(Taxon.family == filtro.familia)
-        consulta_claves = consulta_claves.join(Ocurrencia, Ocurrencia.taxon_key == Taxon.taxon_key)
+        consulta_claves = consulta_claves.join(Ocurrencia, clave_de_especie() == Taxon.taxon_key)
         claves = list(session.scalars(consulta_claves).all())
     else:
         return []
@@ -92,10 +87,11 @@ def comparar_especies(session: Session, filtro: FiltroKpi | None = None) -> list
 
 
 def por_taxon(session: Session, filtro: FiltroKpi | None = None) -> list[OcurrenciasPorTaxon]:
-    """Registros por ficha de taxones. Las filas sin enlace salen con taxon_key vacío."""
+    """Registros por especie. Una subespecie cuenta en su species_key."""
+    especie = clave_de_especie()
     consulta = (
         select(
-            Ocurrencia.taxon_key,
+            especie.label("taxon_key"),
             func.coalesce(
                 func.max(Taxon.canonical_name),
                 func.max(Taxon.scientific_name),
@@ -105,8 +101,8 @@ def por_taxon(session: Session, filtro: FiltroKpi | None = None) -> list[Ocurren
             func.max(Taxon.taxon_rank).label("taxon_rank"),
             func.count(Ocurrencia.occurrence_key).label("total"),
         )
-        .outerjoin(Taxon, Ocurrencia.taxon_key == Taxon.taxon_key)
-        .group_by(Ocurrencia.taxon_key)
+        .outerjoin(Taxon, Taxon.taxon_key == especie)
+        .group_by(especie)
         .order_by(func.count(Ocurrencia.occurrence_key).desc())
     )
     consulta = aplicar(consulta, session, filtro)
@@ -117,11 +113,11 @@ def por_taxon(session: Session, filtro: FiltroKpi | None = None) -> list[Ocurren
 
 
 def sin_taxon_en_catalogo(session: Session, filtro: FiltroKpi | None = None) -> int:
-    """Ocurrencias cuyo taxon_key no apunta a taxones."""
+    """Ocurrencias sin species_key ni taxon_key."""
     return (
         session.scalar(
             aplicar(
-                select(func.count()).select_from(Ocurrencia).where(Ocurrencia.taxon_key.is_(None)),
+                select(func.count()).select_from(Ocurrencia).where(clave_de_especie().is_(None)),
                 session,
                 filtro,
             )
@@ -135,7 +131,10 @@ def taxones_sin_ocurrencias(session: Session) -> list[tuple[int, str]]:
     nombre = func.coalesce(Taxon.canonical_name, Taxon.scientific_name).label("nombre")
     consulta = (
         select(Taxon.taxon_key, nombre)
-        .outerjoin(Ocurrencia, Ocurrencia.taxon_key == Taxon.taxon_key)
+        .outerjoin(
+            Ocurrencia,
+            or_(Ocurrencia.taxon_key == Taxon.taxon_key, Ocurrencia.species_key == Taxon.taxon_key),
+        )
         .group_by(Taxon.taxon_key, nombre)
         .having(func.count(Ocurrencia.occurrence_key) == 0)
         .order_by(nombre)

@@ -54,6 +54,7 @@ CREATE TABLE IF NOT EXISTS datasets (
 CREATE TABLE IF NOT EXISTS ocurrencias (
     occurrence_key INTEGER PRIMARY KEY,
     taxon_key INTEGER,
+    species_key INTEGER,
     dataset_key TEXT,
     organization_key TEXT,
     
@@ -100,6 +101,8 @@ CREATE TABLE IF NOT EXISTS ocurrencias (
     
     CONSTRAINT fk_occ_taxon FOREIGN KEY (taxon_key)
         REFERENCES taxones(taxon_key) ON DELETE SET NULL ON UPDATE CASCADE,
+    CONSTRAINT fk_occ_species FOREIGN KEY (species_key)
+        REFERENCES taxones(taxon_key) ON DELETE SET NULL ON UPDATE CASCADE,
     CONSTRAINT fk_occ_dataset FOREIGN KEY (dataset_key)
         REFERENCES datasets(dataset_key) ON DELETE SET NULL ON UPDATE CASCADE,
     CONSTRAINT fk_occ_org FOREIGN KEY (organization_key)
@@ -112,3 +115,4 @@ CREATE INDEX IF NOT EXISTS idx_occ_taxon_rank ON ocurrencias (taxon_rank, specif
 CREATE INDEX IF NOT EXISTS idx_occ_comunidad ON ocurrencias (comunidad_gadm);
 CREATE INDEX IF NOT EXISTS idx_occ_basis ON ocurrencias (basis_of_record);
 CREATE INDEX IF NOT EXISTS idx_occ_coords ON ocurrencias (decimal_latitude, decimal_longitude);
+CREATE INDEX IF NOT EXISTS idx_occ_species ON ocurrencias (species_key);

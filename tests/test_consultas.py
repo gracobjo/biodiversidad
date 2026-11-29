@@ -46,7 +46,10 @@ def test_buscar_por_cada_filtro(repo, muestra):
 
     del_taxon = repo.buscar_ocurrencias(paises=None, solo_lobo_silvestre=False, taxon_key=5219173)
     assert del_taxon
-    assert {fila.taxon_key for fila in del_taxon} == {5219173}
+    assert all(fila.species_key == 5219173 or fila.taxon_key == 5219173 for fila in del_taxon)
+    assert len(del_taxon) == sum(
+        1 for r in crudos if r.get("taxonKey") == 5219173 or r.get("speciesKey") == 5219173
+    )
 
     con_dia = next(r for r in crudos if _dia(r))
     dia = _dia(con_dia)
@@ -104,10 +107,12 @@ def _nivel(registro: dict, nivel: str) -> str | None:
 
 
 def test_filtro_especie(repo, muestra):
-    esperadas = sum(1 for r in muestra["ocurrencias"] if r.get("taxonKey") == 5219173)
+    esperadas = sum(
+        1 for r in muestra["ocurrencias"] if r.get("taxonKey") == 5219173 or r.get("speciesKey") == 5219173
+    )
     filas = _coincide(repo, paises=None, solo_lobo_silvestre=False, taxon_key=5219173)
     assert len(filas) == esperadas
-    assert {fila.taxon_key for fila in filas} == {5219173}
+    assert all(fila.species_key == 5219173 or fila.taxon_key == 5219173 for fila in filas)
 
 
 def test_filtro_un_pais(repo, muestra):
@@ -202,8 +207,14 @@ def test_filtro_combinado(repo, muestra):
 
 def test_resumenes_y_publicadores(repo, muestra):
     resumen = repo.resumen_conteo_tablas()
+    fichas = {muestra["taxon"]["usageKey"]}
+    for registro in muestra["ocurrencias"]:
+        if registro.get("taxonKey"):
+            fichas.add(registro["taxonKey"])
+        if registro.get("speciesKey"):
+            fichas.add(registro["speciesKey"])
     assert resumen == {
-        "taxones": 1,
+        "taxones": len(fichas),
         "organizaciones": len(muestra["organizaciones"]),
         "datasets": len(muestra["datasets"]),
         "ocurrencias": len(muestra["ocurrencias"]),

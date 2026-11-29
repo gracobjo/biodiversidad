@@ -86,6 +86,8 @@ biodiversidad/
 │   ├── kpi_calidad.py                 # CLI: disponibilidad de foto, hábitat e incertidumbre espacial
 │   └── kpi_publicadores.py            # CLI: ranking de datasets, organizaciones y registradores
 ├── herramientas/crear_bd.py           # create_all sobre DB_URL: uv run python -m herramientas.crear_bd
+├── herramientas/reparar_taxones.py    # Rellena taxon_key y species_key desde raw_json
+├── migraciones/002_species_key.py     # Columna species_key, índice y clave ajena
 ├── tests/                             # pytest, SQLite en memoria, sin red
 ├── datos/                             # Base SQLite del pipeline, JSON bruto y CSV archivado
 ├── salidas_gbif_multiespecie/         # Exportaciones CSV, mapas HTML y SQLite multi-especie
@@ -108,6 +110,7 @@ El script de creación está en [`docs/schema_gbif.sql`](./docs/schema_gbif.sql)
 
 ### Flujo operativo y exportación
 1. **Fase A (Ingesta Idempotente):** Resuelve el `usageKey`, pagina las ocurrencias con coordenadas y consulta una única vez cada `publishingOrgKey` y `datasetKey` en el *Registry* de GBIF. Inserta mediante `ON DUPLICATE KEY UPDATE`, permitiendo ampliar años o países sin duplicar registros.
+   Una ocurrencia guarda `taxon_key` (el taxón concreto de GBIF, a veces una subespecie o un sinónimo) y `species_key` (la especie). Filtrar por especie usa cualquiera de las dos, así que *Canis familiaris* y *Canis lupus familiaris* cuentan dentro de *Canis lupus*. Las listas solo muestran rango SPECIES, o sin rango, con estado ACCEPTED, DOUBTFUL o vacío: el sinónimo no aparece. El perro es el epíteto `familiaris`, sea el específico o el infraespecífico; el lobo es `lupus` con el infraespecífico vacío o distinto. Una base creada antes de la columna se actualiza con `uv run python migraciones/002_species_key.py` y `uv run python -m herramientas.reparar_taxones`. `--simular` enseña el resumen sin escribir.
 2. **Fase B (Consulta, Indicadores y Exportación):**
    * **Interfaz Tkinter (`app_tkinter.py`):** Filtra por especie, códigos ISO de país, rango de fechas o de años y comunidad GADM. La tabla de Consultar arranca ordenada por año, del más reciente al más antiguo; pulsar una columna cambia ese orden. Los nombres de especie de las listas salen sin la cita del autor (`canonical_name`: *Canis lupus*, no *Canis lupus Linnaeus, 1758*). En Traer datos, Buscar país localiza el código de dos letras por el nombre en español o en inglés y lo añade a Países. Cargar especies disponibles lista hasta cinco especies de cada clase para esos países y ese periodo, y pulsar una fila rellena la especie. Indicadores muestra la tabla y un gráfico del mismo recuento: si el tema tiene varios, se elige uno. Se pueden marcar varias especies de una familia y acotar comunidad y provincia; la comparación sale como primera fila y como gráfico Por especie. Contraer datos oculta la tabla y la división entre las dos se puede arrastrar. Desde Consultar se exporta a **CSV** y a un **mapa HTML**, y se abre la ficha de GBIF o la fotografía de `raw_json`.
    * **Consola CLI (`src/kpi_*.py`):** Ejecuta los mismos indicadores de `src/kpis/` en terminal, sin dibujar el gráfico.
