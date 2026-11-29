@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>{{ titulo }}</title>
+<style>
+:root {
+  --texto: #1a1f16;
+  --muted: #5a6354;
+  --borde: #c9d0c0;
+  --fondo: #f7f8f4;
+  --bloque: #ffffff;
+  --acento: #2f5d3a;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 24px 28px 48px;
+  font-family: "Segoe UI", "Calibri", sans-serif;
+  color: var(--texto);
+  background: var(--fondo);
+  line-height: 1.45;
+}
+h1 { font-size: 1.7rem; margin: 0 0 4px; color: var(--acento); }
+h2 {
+  font-size: 1.2rem;
+  margin: 28px 0 10px;
+  padding-bottom: 4px;
+  border-bottom: 2px solid var(--acento);
+  page-break-after: avoid;
+}
+h3 { font-size: 1.05rem; margin: 16px 0 8px; page-break-after: avoid; }
+.meta { color: var(--muted); margin-bottom: 18px; }
+.aviso {
+  background: #fff7e6;
+  border-left: 4px solid #c47b16;
+  padding: 8px 12px;
+  margin: 8px 0 12px;
+  font-size: 0.92rem;
+}
+.seccion {
+  background: var(--bloque);
+  border: 1px solid var(--borde);
+  padding: 14px 16px;
+  margin-bottom: 14px;
+  page-break-inside: avoid;
+}
+table { border-collapse: collapse; width: 100%; font-size: 0.92rem; }
+th, td { border: 1px solid var(--borde); padding: 6px 8px; text-align: left; }
+th { background: #e8eee4; }
+.figura { max-width: 100%; height: auto; display: block; margin: 8px 0 14px; }
+.fotos { display: flex; flex-wrap: wrap; gap: 12px; }
+.foto {
+  width: 220px;
+  border: 1px solid var(--borde);
+  padding: 8px;
+  background: #fff;
+  page-break-inside: avoid;
+}
+.foto img { width: 100%; height: auto; display: block; }
+.foto .credito { font-size: 0.8rem; color: var(--muted); margin-top: 6px; }
+.mapa iframe {
+  width: 100%;
+  height: 480px;
+  border: 1px solid var(--borde);
+}
+ul.avisos { margin: 6px 0 10px 18px; padding: 0; color: var(--muted); font-size: 0.9rem; }
+@media print {
+  body { background: #fff; padding: 12mm; font-size: 10.5pt; }
+  .seccion { border: none; padding: 0; margin-bottom: 10mm; }
+  h2 { break-after: avoid; }
+  .mapa iframe { height: 360px; }
+  a[href]::after { content: ""; }
+  .no-print { display: none !important; }
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>{{ titulo }}</h1>
+  <p class="meta">Ámbito: {{ ambito }} · Periodo: {{ periodo }} · Generado: {{ generado }}</p>
+</header>
+
+<section class="seccion" id="resumen">
+  <h2>Resumen</h2>
+  {% for aviso in espacial.avisos if espacial %}
+  <div class="aviso">{{ aviso }}</div>
+  {% endfor %}
+  <p>{{ registros }} registros · {{ especies }} especies{% if ficha.comun %} · {{ ficha.comun }}{% endif %}{% if ficha.cientifico %} · <em>{{ ficha.cientifico }}</em>{% endif %}{% if ficha.uicn %} · UICN global: <strong>{{ ficha.uicn }}</strong>{% endif %}</p>
+  <p class="aviso">{{ nota_uicn }}</p>
+</section>
+
+<section class="seccion" id="calidad">
+  <h2>Calidad</h2>
+  <p>Registros brutos del filtro (sin exclusiones de calidad): {{ calidad.bruto }}.</p>
+  <table>
+    <thead><tr><th>Motivo</th><th>Excluidos (aprox.)</th></tr></thead>
+    <tbody>
+      <tr><td>Problemas graves</td><td>{{ calidad.graves }}</td></tr>
+      <tr><td>Duplicados</td><td>{{ calidad.duplicados }}</td></tr>
+      <tr><td>Coordenadas atípicas</td><td>{{ calidad.atipicas }}</td></tr>
+      <tr><td>Especies domésticas</td><td>{{ calidad.domesticas }}</td></tr>
+      <tr><td>Retirados</td><td>{{ calidad.retirados }}</td></tr>
+      <tr><td>Incertidumbre / generalizadas</td><td>{{ calidad.incertidumbre }}</td></tr>
+    </tbody>
+  </table>
+  {% if espacial and espacial.especies %}
+  <ul class="avisos">
+  {% for esp in espacial.especies %}
+    {% for m in esp.medidas %}
+      {% for a in m.avisos %}<li>{{ esp.nombre }} ({{ m.etiqueta }}): {{ a }}</li>{% endfor %}
+    {% endfor %}
+  {% endfor %}
+  </ul>
+  {% endif %}
+</section>
+
+{% if mapa_srcdoc %}
+<section class="seccion mapa" id="mapa">
+  <h2>Mapa</h2>
+  <iframe title="Mapa de ocurrencias" srcdoc="{{ mapa_srcdoc }}"></iframe>
+</section>
+{% endif %}
+
+<section class="seccion" id="espacial">
+  <h2>Espacial</h2>
+  {% if espacial %}
+  <ul class="avisos">{% for a in espacial.avisos %}<li>{{ a }}</li>{% endfor %}</ul>
+  <table>
+    <thead>
+      <tr>
+        <th>Especie</th><th>Periodo</th><th>EOO km²</th><th>AOO km²</th><th>Celdas 10 km</th><th>Usados</th>
+      </tr>
+    </thead>
+    <tbody>
+    {% for esp in espacial.especies %}
+      {% for m in esp.medidas %}
+      <tr>
+        <td>{{ esp.nombre }}</td>
+        <td>{{ m.etiqueta }}</td>
+        <td>{% if m.eoo_km2 is not none %}{{ '%.1f'|format(m.eoo_km2) }}{% else %}—{% endif %}</td>
+        <td>{% if m.aoo_km2 is not none %}{{ '%.1f'|format(m.aoo_km2) }}{% else %}—{% endif %}</td>
+        <td>{{ m.celdas_10km }}</td>
+        <td>{{ m.usados }}</td>
+      </tr>
+      {% endfor %}
+      {% if esp.variacion_eoo is not none %}
+      <tr>
+        <td colspan="2">Variación {{ esp.nombre }}</td>
+        <td>{{ '%.1f'|format(esp.variacion_eoo) }} %</td>
+        <td>{% if esp.variacion_aoo is not none %}{{ '%.1f'|format(esp.variacion_aoo) }} %{% else %}—{% endif %}</td>
+        <td>{% if esp.variacion_celdas is not none %}{{ '%.1f'|format(esp.variacion_celdas) }} %{% else %}—{% endif %}</td>
+        <td></td>
+      </tr>
+      {% endif %}
+    {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+  {% for titulo, b64 in figuras.espacial %}
+  <h3>{{ titulo }}</h3>
+  <img class="figura" alt="{{ titulo }}" src="data:image/png;base64,{{ b64 }}">
+  {% endfor %}
+</section>
+
+<section class="seccion" id="tendencias">
+  <h2>Tendencias y fenología</h2>
+  {% if tendencias %}
+  <ul class="avisos">{% for a in tendencias.avisos %}<li>{{ a }}</li>{% endfor %}</ul>
+  {% if tendencias.tendencia_bruta %}
+  <p>Serie bruta: pendiente {{ '%.4f'|format(tendencias.tendencia_bruta.pendiente) }},
+     p = {{ '%.4g'|format(tendencias.tendencia_bruta.p_valor) }} ({{ tendencias.tendencia_bruta.tendencia }}).</p>
+  {% endif %}
+  {% if tendencias.tendencia_normalizada %}
+  <p>Serie normalizada: pendiente {{ '%.4f'|format(tendencias.tendencia_normalizada.pendiente) }},
+     p = {{ '%.4g'|format(tendencias.tendencia_normalizada.p_valor) }} ({{ tendencias.tendencia_normalizada.tendencia }}).</p>
+  {% endif %}
+  {% if tendencias.concentracion_r is not none %}
+  <p>Fenología: r = {{ '%.3f'|format(tendencias.concentracion_r) }}{% if tendencias.mes_pico %}, mes pico {{ tendencias.mes_pico }}{% endif %}.</p>
+  {% endif %}
+  {% endif %}
+  {% for titulo, b64 in figuras.tendencias %}
+  <h3>{{ titulo }}</h3>
+  <img class="figura" alt="{{ titulo }}" src="data:image/png;base64,{{ b64 }}">
+  {% endfor %}
+</section>
+
+{% if diversidad %}
+<section class="seccion" id="diversidad">
+  <h2>Diversidad</h2>
+  <ul class="avisos">{% for a in diversidad.avisos %}<li>{{ a }}</li>{% endfor %}</ul>
+  <table>
+    <thead><tr><th>Unidad</th><th>Especies</th><th>Registros</th><th>Shannon</th><th>Pielou</th><th>Chao1</th></tr></thead>
+    <tbody>
+    {% for u in diversidad.unidades %}
+      <tr>
+        <td>{{ u.unidad }}</td>
+        <td>{{ u.riqueza }}</td>
+        <td>{{ u.registros }}</td>
+        <td>{% if u.shannon is not none %}{{ '%.3f'|format(u.shannon) }}{% else %}—{% endif %}</td>
+        <td>{% if u.pielou is not none %}{{ '%.3f'|format(u.pielou) }}{% else %}—{% endif %}</td>
+        <td>{% if u.chao1 is not none %}{{ '%.1f'|format(u.chao1) }}{% else %}—{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% for titulo, b64 in figuras.diversidad %}
+  <h3>{{ titulo }}</h3>
+  <img class="figura" alt="{{ titulo }}" src="data:image/png;base64,{{ b64 }}">
+  {% endfor %}
+</section>
+{% endif %}
+
+<section class="seccion" id="publicadores">
+  <h2>Quién publica</h2>
+  <h3>Datasets</h3>
+  <table>
+    <thead><tr><th>Dataset</th><th>Organización</th><th>Registros</th><th>%</th></tr></thead>
+    <tbody>
+    {% for d in datasets %}
+      <tr><td>{{ d.titulo }}</td><td>{{ d.organizacion or '—' }}</td><td>{{ d.registros }}</td><td>{{ d.porcentaje }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <h3>Organizaciones</h3>
+  <table>
+    <thead><tr><th>Organización</th><th>País</th><th>Registros</th><th>%</th></tr></thead>
+    <tbody>
+    {% for o in organizaciones %}
+      <tr><td>{{ o.titulo }}</td><td>{{ o.pais_institucion or '—' }}</td><td>{{ o.registros }}</td><td>{{ o.porcentaje }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% for titulo, b64 in figuras.publicadores %}
+  <h3>{{ titulo }}</h3>
+  <img class="figura" alt="{{ titulo }}" src="data:image/png;base64,{{ b64 }}">
+  {% endfor %}
+</section>
+
+<section class="seccion" id="fotos">
+  <h2>Fotos</h2>
+  <p>Solo se incrustan hasta 6 fotos con licencia CC0, CC BY o CC BY-NC. El resto queda enlazado.</p>
+  <div class="fotos">
+  {% for f in fotos_ok %}
+    <figure class="foto">
+      {% if f.b64 %}
+      <img alt="{{ f.nombre }}" src="data:image/jpeg;base64,{{ f.b64 }}">
+      {% elif f.thumb %}
+      <img alt="{{ f.nombre }}" src="{{ f.thumb }}">
+      {% endif %}
+      <figcaption class="credito">{{ f.autor }} · {{ f.licencia }}</figcaption>
+    </figure>
+  {% endfor %}
+  </div>
+  {% if fotos_link %}
+  <h3>Enlazadas (sin incrustar)</h3>
+  <ul>
+  {% for f in fotos_link %}
+    <li><a href="{{ f.url }}">{{ f.nombre or f.url }}</a> — {{ f.autor }} · {{ f.licencia }}</li>
+  {% endfor %}
+  </ul>
+  {% endif %}
+</section>
+
+<section class="seccion" id="cita">
+  <h2>Cita y datos</h2>
+  {% if citas_doi %}
+  <p>Cita recomendada:</p>
+  <ul>
+  {% for c in citas_doi %}<li>{{ c }}</li>{% endfor %}
+  </ul>
+  {% else %}
+  <p>{{ texto_sin_doi }}</p>
+  {% if csv_derivado %}
+  <p>CSV de conjunto derivado adjunto: <code>{{ csv_derivado }}</code></p>
+  {% endif %}
+  {% endif %}
+  {% if ingestas %}
+  <h3>Ingestas usadas</h3>
+  <table>
+    <thead><tr><th>Id</th><th>Taxón</th><th>Método</th><th>DOI</th><th>Descargados</th><th>Estado</th></tr></thead>
+    <tbody>
+    {% for i in ingestas %}
+      <tr>
+        <td>{{ i.id }}</td>
+        <td>{{ i.taxon_key }}</td>
+        <td>{{ i.metodo or '—' }}</td>
+        <td>{{ i.doi or '—' }}</td>
+        <td>{{ i.descargados }}</td>
+        <td>{{ i.estado }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+</section>
+</body>
+</html>

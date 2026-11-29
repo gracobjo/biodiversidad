@@ -57,6 +57,9 @@ def montar_filtros_indicador(pestana: Any) -> None:
     ttk.Button(acciones_calculo, text="Exportar cuadrícula", command=pestana.exportar_cuadricula).pack(
         side="left", padx=(8, 0)
     )
+    ttk.Button(acciones_calculo, text="Generar informe", command=pestana.generar_informe).pack(
+        side="left", padx=(8, 0)
+    )
 
     ttk.Label(filtros, text="Provincia:").grid(row=1, column=0, padx=(0, 4), pady=(8, 0), sticky="w")
     pestana.var_provincia_kpi = tk.StringVar(value="Todas las provincias")
