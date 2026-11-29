@@ -13,9 +13,16 @@ if str(_SRC) not in sys.path:
     sys.path.insert(0, str(_SRC))
 
 
+def preparar() -> None:
+    """Configura la URL (secrets/.env) y frena si faltan migraciones."""
+    from web.arranque import configurar_y_comprobar
+
+    configurar_y_comprobar()
+
+
 @st.cache_resource
 def motor():
-    """Un solo engine por proceso Streamlit."""
+    """Un solo engine por proceso Streamlit (tras preparar())."""
     from database import get_engine
 
     return get_engine()

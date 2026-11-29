@@ -13,9 +13,12 @@ import streamlit as st
 
 from gui.comun import destino_en_uso
 from web.datos import catalogo_web, metricas_resumen
+from web.sesion import preparar
 from web.filtros import barra_lateral, clave_cache, kwargs_ocurrencias
 
 st.set_page_config(page_title="Resumen", layout="wide")
+
+preparar()
 st.title("Resumen")
 st.caption(destino_en_uso())
 
@@ -41,3 +44,4 @@ t4.metric("Organizaciones", f"{cat['conteos']['organizaciones']:,}")
 st.caption(
     f"La muestra de especies/foto/coordenadas usa hasta {m['muestra']:,} registros del filtro."
 )
+

@@ -18,6 +18,7 @@ import streamlit as st
 from gui.comun import destino_en_uso
 from web.datos import catalogo_web, contar_filtrado, metricas_resumen
 from web.filtros import barra_lateral, clave_cache, kwargs_ocurrencias
+from web.sesion import preparar
 
 st.set_page_config(
     page_title="Biodiversidad GBIF",
@@ -25,6 +26,8 @@ st.set_page_config(
     layout="wide",
     initial_sidebar_state="expanded",
 )
+
+preparar()
 
 st.title("Biodiversidad GBIF")
 st.caption(

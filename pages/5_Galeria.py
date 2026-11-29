@@ -13,9 +13,12 @@ import streamlit as st
 
 from galeria_imagenes import cargar_miniatura
 from web.datos import fotos_galeria
+from web.sesion import preparar
 from web.filtros import barra_lateral, clave_cache, kwargs_ocurrencias
 
 st.set_page_config(page_title="Galería", layout="wide")
+
+preparar()
 st.title("Galería")
 
 filtro = barra_lateral()
@@ -39,3 +42,4 @@ for i, item in enumerate(lote):
             st.write("(sin miniatura)")
         st.caption(f"{item['nombre'] or ''}\n{item['autor']} · {item['licencia']}")
         st.markdown(f"[GBIF]({item['gbif_url']}) · [original]({item['identifier']})")
+

@@ -14,8 +14,11 @@ import streamlit as st
 
 from web.datos import contar_filtrado, pagina_ocurrencias
 from web.filtros import barra_lateral, clave_cache, kwargs_ocurrencias
+from web.sesion import preparar
 
 st.set_page_config(page_title="Consultar", layout="wide")
+
+preparar()
 st.title("Consultar")
 
 filtro = barra_lateral()

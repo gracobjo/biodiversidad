@@ -13,10 +13,13 @@ import streamlit as st
 
 from kpis.grafico import figuras_indicador
 from kpis.vista import TEMAS, filas_indicador
+from web.sesion import preparar
 from web.filtros import barra_lateral
 from web.sesion import sesion_bd
 
 st.set_page_config(page_title="Indicadores", layout="wide")
+
+preparar()
 st.title("Indicadores")
 
 filtro = barra_lateral()
@@ -55,3 +58,4 @@ if filas_tabla:
 for titulo, figura in paneles:
     st.subheader(titulo)
     st.pyplot(figura, clear_figure=True)
+

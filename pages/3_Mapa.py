@@ -14,9 +14,12 @@ from streamlit_folium import st_folium
 
 from exportacion_gbif import construir_mapa_folium
 from web.datos import tabla_mapa
+from web.sesion import preparar
 from web.filtros import barra_lateral, clave_cache, kwargs_ocurrencias
 
 st.set_page_config(page_title="Mapa", layout="wide")
+
+preparar()
 st.title("Mapa")
 
 filtro = barra_lateral()
@@ -37,3 +40,4 @@ else:
             nota += " (recortado al máximo de la Fase 6)."
         st.caption(nota)
         st_folium(mapa, width=None, height=640, returned_objects=[])
+

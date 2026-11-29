@@ -12,10 +12,13 @@ if str(_SRC) not in sys.path:
 import streamlit as st
 
 from informes.generar import generar_informe
+from web.sesion import preparar
 from web.filtros import barra_lateral
 from web.sesion import sesion_bd
 
 st.set_page_config(page_title="Informe", layout="wide")
+
+preparar()
 st.title("Informe")
 st.caption("Mismo generador que la GUI (`src/informes/`). Solo lectura sobre la base.")
 
@@ -49,3 +52,4 @@ if st.button("Generar informe HTML", type="primary"):
     if resultado.get("citas_doi"):
         for cita in resultado["citas_doi"]:
             st.write(cita)
+
