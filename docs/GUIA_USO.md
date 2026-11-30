@@ -128,12 +128,15 @@ Todo lo que hace la ventana se puede hacer también desde PowerShell, útil para
 | `migrar` | Aplica las migraciones pendientes. | `uv run python -m herramientas.migrar` |
 | `descargar` | Descarga normal (hasta `DESCARGA_MAX`). | `…descargar --especie "Lynx pardinus" --paises ES,PT --desde 2015 --hasta 2025` |
 | `ingestar` | Descarga masiva: parte por año o latitud, incremental o Download API. | `…ingestar --especie Mammalia --paises ES --desde 2024 --hasta 2024 --solo-estimar` |
+| `eliminar_ocurrencia` | Elimina una ocurrencia de la base local por su clave GBIF. | `…eliminar_ocurrencia --clave 123456789 --si` |
 | `esfuerzo` | Guarda el esfuerzo de muestreo de una clase, necesario para las tendencias. | `…esfuerzo --clase Mammalia --paises ES,PT --desde 2015 --hasta 2025` |
 | `informe` | Genera el informe HTML. | `…informe --especie "Lynx pardinus" --paises ES,PT --desde 2015 --hasta 2025 --comparar 2015-2019,2020-2025` |
 | `enriquecer_taxones` | Pide a GBIF nombres comunes y categoría UICN de las especies guardadas. | `…enriquecer_taxones` |
 | `reparar_taxones` | Rellena fichas de taxón que falten (`--simular` para ver sin escribir). | `…reparar_taxones --simular` |
 | `comprobar_retirados` | Marca registros que GBIF ya ha retirado. | `…comprobar_retirados --ingesta 12 --simular` |
 | `exportar_sqlite` | Saca un recorte en SQLite para publicar la web. | ver la sección 6 |
+
+`eliminar_ocurrencia` solo borra la copia local, nunca el registro de GBIF. Sin `--si`, solicita confirmación interactiva antes de borrar.
 
 Opciones de `ingestar` que conviene conocer:
 

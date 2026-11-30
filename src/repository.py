@@ -1018,6 +1018,14 @@ class BiodiversidadRepository:
         ocurrencias.sort(key=lambda occ: posicion[occ.occurrence_key])
         return ocurrencias
 
+    def eliminar_ocurrencia(self, occurrence_key: int) -> bool:
+        """Elimina una ocurrencia local por su clave GBIF. False si no existe."""
+        ocurrencia = self.session.get(Ocurrencia, int(occurrence_key))
+        if ocurrencia is None:
+            return False
+        self.session.delete(ocurrencia)
+        return True
+
     def resumen_conteo_tablas(self) -> dict[str, int]:
         return {
             "taxones": self.session.scalar(select(func.count()).select_from(Taxon)) or 0,

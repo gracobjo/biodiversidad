@@ -162,3 +162,21 @@ def test_clave_de_catalogo_desconocida_se_deja_vacia(repo, sesion, muestra):
         assert fila is not None
         assert fila.dataset_key is None
         assert fila.raw_json["datasetKey"] == crudo["datasetKey"]
+
+
+def test_eliminar_ocurrencia_existente(repo, sesion, muestra):
+    clave = next(r["key"] for r in muestra["ocurrencias"] if r.get("key"))
+
+    assert repo.eliminar_ocurrencia(clave) is True
+    sesion.flush()
+
+    assert sesion.get(Ocurrencia, clave) is None
+
+
+def test_eliminar_ocurrencia_inexistente_no_cambia_datos(repo, sesion):
+    total_antes = _total(sesion, Ocurrencia)
+
+    assert repo.eliminar_ocurrencia(999_999_999) is False
+    sesion.flush()
+
+    assert _total(sesion, Ocurrencia) == total_antes
