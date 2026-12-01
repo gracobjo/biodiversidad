@@ -82,7 +82,7 @@ sequenceDiagram
   participant DB as MySQL/SQLite
 
   UI->>SI: ejecutar_ingesta(nombre, países, …)
-  SI->>GBIF: species/match
+  SI->>GBIF: Taxon API v2 search/{datasetKey} (EXACT)
   SI->>GBIF: occurrence/search o Download API
   SI->>R: upsert taxón, orgs, datasets, ocurrencias
   R->>DB: commit

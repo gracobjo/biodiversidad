@@ -36,7 +36,7 @@ Bienvenido a la documentación completa del proyecto de exploración de biodiver
 - ✅ **Arquitectura del API:** Diagrama de sub-APIs organizadas por dominio
 - ✅ **Sub-APIs principales:**
   - **Occurrence API** (`/v1/occurrence/search`): Búsqueda de registros con 20+ parámetros de filtro
-  - **Species API** (`/v1/species/match`): Validación taxonómica
+  - **Taxon API v2** (`/v2/taxon/search/{datasetKey}`): Búsqueda taxonómica exacta en GBIF Backbone
   - **Registry API**: Datasets y organizaciones
 - ✅ **Flujo de consulta típico:** Visualización paso a paso de cómo encajan las sub-APIs
 - ✅ **Limitaciones y sesgos importantes:** 7 limitaciones críticas con ejemplos concretos
@@ -148,7 +148,8 @@ Los dos cuadernos aplican el límite de descarga a ámbitos distintos; sus mapas
 | **GBIF Homepage** | https://www.gbif.org | Sitio oficial |
 | **Developer Portal** | https://www.gbif.org/developer/summary | Documentación técnica general |
 | **Occurrence API (OpenAPI 3.1)** | https://techdocs.gbif.org/en/openapi/v1/occurrence | Spec interactiva de endpoints |
-| **Species API (OpenAPI 3.1)** | https://techdocs.gbif.org/en/openapi/v1/species | Spec interactiva para validación taxonómica |
+| **Taxon API v2 (OpenAPI 3.1)** | https://techdocs.gbif.org/en/openapi/v2/taxon | Búsqueda y detalle taxonómico |
+| **Species API v1 (obsoleta)** | https://techdocs.gbif.org/en/openapi/v1/species | API anterior |
 | **Darwin Core Standard** | https://dwc.tdwg.org | Estándar de términología usado por GBIF |
 | **GBIF Data Portal** | https://www.gbif.org/occurrence/search | Interfaz web para buscar registros |
 | **GBIF Dashboard** | https://www.gbif.org/en/analytics | Estadísticas globales de GBIF |

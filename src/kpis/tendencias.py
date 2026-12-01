@@ -631,20 +631,12 @@ def consultar_esfuerzo_gbif(
 
 
 def clave_clase_gbif(nombre: str, *, sesion_http=None) -> int | None:
-    """usageKey de species/match para una clase (p. ej. Mammalia)."""
-    from gbif_cliente import GBIF_API, crear_sesion
+    """Clave numérica del GBIF Backbone para una clase (p. ej. Mammalia)."""
+    from gbif_cliente import buscar_taxon, crear_sesion
 
     http = sesion_http or crear_sesion()
-    respuesta = http.get(
-        f"{GBIF_API}/species/match",
-        params={"name": nombre, "rank": "CLASS", "strict": "true"},
-        timeout=60,
-    )
-    respuesta.raise_for_status()
-    payload = respuesta.json()
-    if not isinstance(payload, dict):
-        return None
-    clave = payload.get("usageKey") or payload.get("nubKey")
+    payload = buscar_taxon(nombre, sesion_http=http, rank="CLASS", timeout=60)
+    clave = payload.get("usageKey")
     return int(clave) if clave is not None else None
 
 

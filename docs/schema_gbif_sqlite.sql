@@ -4,7 +4,7 @@
 -- Activar el soporte de claves foráneas en SQLite (imprescindible en cada conexión)
 PRAGMA foreign_keys = ON;
 
--- 1. Tabla de Taxones (Endpoint: /v1/species/match y /v1/species/{key})
+-- 1. Taxones (Taxon API v2 search/info; categoría UICN global: Species API v1)
 CREATE TABLE IF NOT EXISTS taxones (
     taxon_key INTEGER PRIMARY KEY,
     scientific_name TEXT NOT NULL,
@@ -25,7 +25,7 @@ CREATE TABLE IF NOT EXISTS taxones (
     updated_at TEXT DEFAULT (datetime('now'))
 );
 
--- 1b. Nombres comunes (Endpoint: /v1/species/{key}/vernacularNames)
+-- 1b. Nombres comunes (incluidos en Taxon API v2 /info)
 CREATE TABLE IF NOT EXISTS nombres_vernaculos (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     taxon_key INTEGER NOT NULL,

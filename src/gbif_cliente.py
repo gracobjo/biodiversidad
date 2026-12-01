@@ -14,6 +14,8 @@ from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
 GBIF_API = "https://api.gbif.org/v1"
+GBIF_TAXON_API = "https://api.gbif.org/v2/taxon"
+GBIF_BACKBONE_DATASET_KEY = "d7dddbf4-2cf0-4f39-9b2a-bb099caae36c"
 ESPECIES_POR_CLASE = 5
 # Las aves copan el ranking global. Estas clases se piden aparte.
 CLASES_A_MOSTRAR = (
@@ -146,8 +148,116 @@ def elegir_nombre_comun_es(nombres: list[dict]) -> str | None:
     return _forma_del_grupo(formas)
 
 
+def _entero_opcional(valor: object) -> int | None:
+    try:
+        return int(valor) if valor is not None else None
+    except (TypeError, ValueError):
+        return None
+
+
+def _normalizar_taxon_v2(payload: dict) -> dict:
+    """Adapta un taxón del Backbone v2 al modelo de claves usado por el proyecto."""
+    taxon_id = _entero_opcional(payload.get("taxonID"))
+    if taxon_id is None:
+        raise ValueError("Taxon API v2 devolvió un taxonID no numérico para el GBIF Backbone.")
+
+    rank = str(payload.get("taxonRank") or "").upper()
+    nombre = str(payload.get("scientificName") or "")
+    autoria = str(payload.get("scientificNameAuthorship") or "").strip()
+    clasificacion = payload.get("classification")
+    por_rango: dict[str, dict] = {}
+    if isinstance(clasificacion, list):
+        for ancestro in clasificacion:
+            if isinstance(ancestro, dict):
+                por_rango[str(ancestro.get("taxonRank") or "").upper()] = ancestro
+    por_rango[rank] = payload
+
+    salida = {
+        **payload,
+        "usageKey": taxon_id,
+        "nubKey": taxon_id,
+        "taxonKey": taxon_id,
+        "canonicalName": nombre,
+        "scientificName": f"{nombre} {autoria}".strip(),
+        "rank": rank,
+        "status": payload.get("taxonomicStatus"),
+        "acceptedUsageKey": _entero_opcional(payload.get("acceptedNameUsageID")),
+    }
+    for rango, campo, campo_clave in (
+        ("KINGDOM", "kingdom", "kingdomKey"),
+        ("PHYLUM", "phylum", "phylumKey"),
+        ("CLASS", "class", "classKey"),
+        ("ORDER", "order", "orderKey"),
+        ("FAMILY", "family", "familyKey"),
+        ("GENUS", "genus", "genusKey"),
+        ("SPECIES", "species", "speciesKey"),
+    ):
+        uso = por_rango.get(rango)
+        if uso is not None:
+            salida[campo] = uso.get("scientificName")
+            clave = _entero_opcional(uso.get("taxonID"))
+            if clave is not None:
+                salida[campo_clave] = clave
+    return salida
+
+
+def buscar_taxon(
+    nombre: str,
+    *,
+    sesion_http: requests.Session | None = None,
+    rank: str | None = None,
+    timeout: float = 30,
+) -> dict:
+    """Busca un nombre científico exacto en el GBIF Backbone mediante Taxon API v2."""
+    http = sesion_http or crear_sesion()
+    params = {
+        "q": nombre,
+        "searchType": "EXACT",
+        "searchContent": "SCIENTIFIC",
+        "limit": 100,
+    }
+    if rank:
+        params["taxonRank"] = rank.upper()
+    respuesta = http.get(
+        f"{GBIF_TAXON_API}/search/{GBIF_BACKBONE_DATASET_KEY}",
+        params=params,
+        timeout=timeout,
+    )
+    respuesta.raise_for_status()
+    datos = respuesta.json()
+    resultados = datos.get("results") if isinstance(datos, dict) else None
+    if not isinstance(resultados, list):
+        return {}
+    nombre_normalizado = nombre.strip().casefold()
+    coincidencias = [
+        fila
+        for fila in resultados
+        if isinstance(fila, dict)
+        and str(fila.get("scientificName") or "").strip().casefold() == nombre_normalizado
+        and (not rank or str(fila.get("taxonRank") or "").upper() == rank.upper())
+    ]
+    if not coincidencias:
+        return {}
+    aceptadas = [
+        fila
+        for fila in coincidencias
+        if str(fila.get("taxonomicStatus") or "").upper()
+        in {"ACCEPTED", "PROVISIONALLY_ACCEPTED"}
+    ]
+    if len(aceptadas) == 1:
+        coincidencia = aceptadas[0]
+    elif len(coincidencias) == 1:
+        coincidencia = coincidencias[0]
+    else:
+        raise ValueError(
+            f"El nombre «{nombre}» tiene varias coincidencias exactas en el GBIF Backbone; "
+            "indica un rango para desambiguarlo."
+        )
+    return _normalizar_taxon_v2(coincidencia)
+
+
 class ClienteGbif:
-    """Cliente de las tres lecturas de especie que usa la ingesta y el enriquecimiento."""
+    """Cliente de taxonomía v2 y de la categoría global UICN."""
 
     def __init__(self, sesion: requests.Session | None = None, timeout: float = 30) -> None:
         self.sesion = sesion or crear_sesion()
@@ -158,19 +268,12 @@ class ClienteGbif:
     def _contar_respuesta(self, _respuesta: requests.Response, *_args: object, **_kwargs: object) -> None:
         self.llamadas += 1
 
-    def match_especie(self, nombre: str) -> dict:
-        """GET /v1/species/match?name=."""
-        respuesta = self.sesion.get(
-            f"{GBIF_API}/species/match",
-            params={"name": nombre},
-            timeout=self.timeout,
-        )
-        respuesta.raise_for_status()
-        datos = respuesta.json()
-        return datos if isinstance(datos, dict) else {}
+    def match_especie(self, nombre: str, *, rank: str | None = None) -> dict:
+        """Resuelve un nombre exacto en el GBIF Backbone (Taxon API v2)."""
+        return buscar_taxon(nombre, sesion_http=self.sesion, rank=rank, timeout=self.timeout)
 
     def iucn(self, taxon_key: int) -> str:
-        """Categoría global. 404 o cuerpo vacío devuelven NE."""
+        """Categoría global. Conserva el endpoint v1, sin equivalente en Taxon API v2."""
         respuesta = self.sesion.get(
             f"{GBIF_API}/species/{int(taxon_key)}/iucnRedListCategory",
             timeout=self.timeout,
@@ -183,30 +286,28 @@ class ClienteGbif:
         return codigo_iucn(respuesta.json())
 
     def vernaculos(self, taxon_key: int) -> list[dict]:
-        """Nombres en español, catalán, gallego, euskera y portugués, página a página."""
-        offset = 0
-        limite = 300
+        """Lee nombres comunes del objeto completo de Taxon API v2."""
+        respuesta = self.sesion.get(
+            f"{GBIF_TAXON_API}/{GBIF_BACKBONE_DATASET_KEY}/{int(taxon_key)}/info",
+            timeout=self.timeout,
+        )
+        respuesta.raise_for_status()
+        datos = respuesta.json()
+        if not isinstance(datos, dict):
+            return []
         guardados: list[dict] = []
-        while offset < 20000:
-            respuesta = self.sesion.get(
-                f"{GBIF_API}/species/{int(taxon_key)}/vernacularNames",
-                params={"limit": limite, "offset": offset},
-                timeout=self.timeout,
-            )
-            respuesta.raise_for_status()
-            pagina = respuesta.json()
-            if not isinstance(pagina, dict):
-                break
-            resultados = pagina.get("results") or []
-            for fila in resultados:
-                if not isinstance(fila, dict):
-                    continue
-                idioma = str(fila.get("language") or "").lower()
-                if idioma in IDIOMAS_VERNACULOS and str(fila.get("vernacularName") or "").strip():
-                    guardados.append(fila)
-            if pagina.get("endOfRecords", True) or not resultados:
-                break
-            offset += int(pagina.get("limit") or limite)
+        for fila in datos.get("vernacularNames") or []:
+            if not isinstance(fila, dict):
+                continue
+            idioma = str(fila.get("language") or "").lower()
+            if idioma in IDIOMAS_VERNACULOS and str(fila.get("vernacularName") or "").strip():
+                guardados.append(
+                    {
+                        **fila,
+                        "source": fila.get("referenceID"),
+                        "preferred": fila.get("preferredName"),
+                    }
+                )
         return guardados
 
 
@@ -251,10 +352,10 @@ def listar_especies_con_coordenadas(
 ) -> list[dict]:
     """Especies con coordenadas: cinco de cada clase, no solo las más numerosas.
 
-    La clave de cada clase sale de GET /v1/species/match?rank=CLASS.
+    La clave de cada clase sale de Taxon API v2, filtrando por rango CLASS.
     Las especies, de GET /v1/occurrence/search con classKey, facet=speciesKey
     y hasCoordinate=true. year_range y event_date se añaden a esa búsqueda si vienen rellenos.
-    El nombre y la familia salen de GET /v1/species/{speciesKey}.
+    El nombre y la familia salen de GET /v2/taxon/{datasetKey}/{taxonKey}/info.
     """
     paises_consulta = list(paises or ["ES", "PT"])
     sesion = _sesion_catalogo()
@@ -277,16 +378,10 @@ def listar_especies_con_coordenadas(
     for indice_clase, nombre_clase in enumerate(CLASES_A_MOSTRAR, start=1):
         aviso(f"Clase {indice_clase}/{len(CLASES_A_MOSTRAR)}: {nombre_clase}")
         try:
-            coincidencia = sesion.get(
-                f"{GBIF_API}/species/match",
-                params={"name": nombre_clase, "rank": "CLASS", "strict": "true"},
-                timeout=12,
-            )
-            coincidencia.raise_for_status()
+            taxon_clase = buscar_taxon(nombre_clase, sesion_http=sesion, rank="CLASS", timeout=12)
         except requests.RequestException as exc:
             aviso(f"{nombre_clase}: no se pudo resolver la clase ({type(exc).__name__}). Se omite.")
             continue
-        taxon_clase = coincidencia.json()
         clave_clase = taxon_clase.get("usageKey")
         if not clave_clase or str(taxon_clase.get("rank", "")).upper() != "CLASS":
             aviso(f"{nombre_clase}: GBIF no devolvió una clase. Se omite.")
@@ -319,15 +414,16 @@ def listar_especies_con_coordenadas(
 
     def ficha_especie(clave: str, total: int) -> dict | None:
         try:
+            endpoint = f"{GBIF_TAXON_API}/{GBIF_BACKBONE_DATASET_KEY}/{clave}/info"
             ficha = requests.get(
-                f"{GBIF_API}/species/{clave}",
+                endpoint,
                 timeout=12,
                 headers={"User-Agent": "BiodiversidadGBIF/1.0", "Accept": "application/json"},
             )
             ficha.raise_for_status()
         except requests.RequestException:
             return None
-        taxon = ficha.json()
+        taxon = _normalizar_taxon_v2(ficha.json())
         nombre = taxon.get("canonicalName") or taxon.get("scientificName") or clave
         return {
             "nombre_cientifico": nombre,
@@ -335,7 +431,7 @@ def listar_especies_con_coordenadas(
             "familia": taxon.get("family") or "",
             "taxon_key": int(clave),
             "ocurrencias_con_coordenadas": total,
-            "endpoint": f"{GBIF_API}/species/{clave}",
+            "endpoint": endpoint,
         }
 
     with ThreadPoolExecutor(max_workers=8) as pool:

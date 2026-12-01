@@ -3,9 +3,7 @@
 from __future__ import annotations
 
 import importlib.util
-import json
 from pathlib import Path
-from urllib.parse import parse_qs, urlparse
 
 import pandas as pd
 import responses
@@ -13,7 +11,13 @@ from sqlalchemy import create_engine, inspect, select, text
 from sqlalchemy.pool import StaticPool
 
 from exportacion_gbif import exportar_mapa_html
-from gbif_cliente import ClienteGbif, codigo_iucn, elegir_nombre_comun_es
+from gbif_cliente import (
+    GBIF_BACKBONE_DATASET_KEY,
+    GBIF_TAXON_API,
+    ClienteGbif,
+    codigo_iucn,
+    elegir_nombre_comun_es,
+)
 from gui.comun import etiqueta_especie
 from gui.uicn import categoria_heredada
 from kpis.filtros import FiltroKpi
@@ -24,7 +28,7 @@ from repository import BiodiversidadRepository
 _MIGRACION = Path(__file__).resolve().parents[1] / "migraciones" / "003_iucn_vernaculos.py"
 _CLAVE = 5219173
 _IUCN = f"https://api.gbif.org/v1/species/{_CLAVE}/iucnRedListCategory"
-_NOMBRES = f"https://api.gbif.org/v1/species/{_CLAVE}/vernacularNames"
+_NOMBRES = f"{GBIF_TAXON_API}/{GBIF_BACKBONE_DATASET_KEY}/{_CLAVE}/info"
 
 
 def test_codigo_vacio_o_desconocido_es_ne():
@@ -132,46 +136,38 @@ def test_iucn_404_o_cuerpo_vacio_devuelve_ne():
     assert ClienteGbif().iucn(_CLAVE) == "NE"
 
 
-def _pagina_vernaculos(request):
-    offset = int(parse_qs(urlparse(request.url).query).get("offset", ["0"])[0])
-    if offset == 0:
-        cuerpo = {
-            "endOfRecords": False,
-            "limit": 300,
-            "results": [
-                {"vernacularName": "lobo", "language": "spa", "source": "Fuente A", "preferred": True},
-                {"vernacularName": "wolf", "language": "eng", "source": "en"},
-                {"vernacularName": "llop", "language": "cat", "source": "IEC"},
-            ],
-        }
-    else:
-        cuerpo = {
-            "endOfRecords": True,
-            "limit": 300,
-            "results": [
-                {"vernacularName": "lobo", "language": "glg", "source": "RAG"},
-                {"vernacularName": "otsoa", "language": "eus", "source": "Euskaltzaindia"},
-                {"vernacularName": "lobo", "language": "por", "source": "Brasil"},
-                {"vernacularName": "loup", "language": "fra", "source": "fr"},
-                {"vernacularName": "   ", "language": "spa", "source": "vacio"},
-            ],
-        }
-    return (200, {"Content-Type": "application/json"}, json.dumps(cuerpo))
+def _info_con_vernaculos():
+    return {
+        "taxonID": str(_CLAVE),
+        "vernacularNames": [
+            {"vernacularName": "lobo", "language": "spa", "referenceID": "Fuente A", "preferredName": True},
+            {"vernacularName": "wolf", "language": "eng", "referenceID": "en"},
+            {"vernacularName": "llop", "language": "cat", "referenceID": "IEC"},
+            {"vernacularName": "lobo", "language": "glg", "referenceID": "RAG"},
+            {"vernacularName": "otsoa", "language": "eus", "referenceID": "Euskaltzaindia"},
+            {"vernacularName": "lobo", "language": "por", "referenceID": "Brasil"},
+            {"vernacularName": "loup", "language": "fra", "referenceID": "fr"},
+            {"vernacularName": "   ", "language": "spa", "referenceID": "vacio"},
+        ],
+    }
 
 
 @responses.activate
-def test_vernaculos_pagina_y_se_queda_con_cinco_idiomas():
-    responses.add_callback(responses.GET, _NOMBRES, callback=_pagina_vernaculos)
+def test_vernaculos_filtra_cinco_idiomas_y_mapea_campos_v2():
+    responses.add(responses.GET, _NOMBRES, json=_info_con_vernaculos(), status=200)
     guardados = ClienteGbif().vernaculos(_CLAVE)
     idiomas = {fila["language"] for fila in guardados}
     assert idiomas == {"spa", "cat", "glg", "eus", "por"}
     assert len(guardados) == 5
+    nombre_preferido = next(fila for fila in guardados if fila["language"] == "spa")
+    assert nombre_preferido["source"] == "Fuente A"
+    assert nombre_preferido["preferred"] is True
 
 
 @responses.activate
 def test_enriquecer_guarda_y_no_repite_antes_de_30_dias(repo, sesion):
     responses.add(responses.GET, _IUCN, json={"code": "LC", "category": "LEAST_CONCERN"}, status=200)
-    responses.add_callback(responses.GET, _NOMBRES, callback=_pagina_vernaculos)
+    responses.add(responses.GET, _NOMBRES, json=_info_con_vernaculos(), status=200)
     cliente = ClienteGbif()
     assert repo.enriquecer_taxon(_CLAVE, cliente) is True
     sesion.flush()
@@ -188,7 +184,7 @@ def test_enriquecer_guarda_y_no_repite_antes_de_30_dias(repo, sesion):
     assert taxon.iucn_categoria == "LC"
 
     responses.add(responses.GET, _IUCN, json={"code": "CR"}, status=200)
-    responses.add(responses.GET, _NOMBRES, json={"endOfRecords": True, "results": []}, status=200)
+    responses.add(responses.GET, _NOMBRES, json={"taxonID": str(_CLAVE), "vernacularNames": []}, status=200)
     assert repo.enriquecer_taxon(_CLAVE, cliente, forzar=True) is True
     assert taxon.iucn_categoria == "CR"
     assert taxon.nombre_comun_es is None

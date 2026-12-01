@@ -9,7 +9,7 @@ import responses
 from sqlalchemy import create_engine, inspect
 from sqlalchemy.pool import StaticPool
 
-from gbif_cliente import GBIF_API
+from gbif_cliente import GBIF_API, GBIF_BACKBONE_DATASET_KEY, GBIF_TAXON_API
 from kpis.filtros import FiltroKpi
 from kpis.tendencias import (
     FACET_LIMIT,
@@ -288,8 +288,18 @@ def test_serie_corta_no_calcula_pendiente(sesion):
 def test_la_segunda_ejecucion_de_esfuerzo_no_llama_a_la_red(sesion):
     responses.add(
         responses.GET,
-        f"{GBIF_API}/species/match",
-        json={"usageKey": 359, "rank": "CLASS", "scientificName": "Mammalia"},
+        f"{GBIF_TAXON_API}/search/{GBIF_BACKBONE_DATASET_KEY}",
+        json={
+            "count": 1,
+            "results": [
+                {
+                    "taxonID": "359",
+                    "scientificName": "Mammalia",
+                    "taxonRank": "CLASS",
+                    "taxonomicStatus": "ACCEPTED",
+                }
+            ],
+        },
         status=200,
     )
     for _ in range(3):

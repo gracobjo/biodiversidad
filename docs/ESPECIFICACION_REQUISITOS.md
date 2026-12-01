@@ -45,7 +45,7 @@ Fuera del alcance:
 
 | ID | Requisito |
 |---|---|
-| RF-01 | El sistema resuelve un nombre científico con `GET /v1/species/match` y usa `usageKey` como `taxonKey`. No se escribe el identificador a mano. |
+| RF-01 | El sistema busca nombres científicos exactos en el GBIF Backbone mediante `GET /v2/taxon/search/{datasetKey}` (`searchType=EXACT`, `searchContent=SCIENTIFIC`) y convierte `taxonID` en el `taxonKey` numérico de Occurrence API. |
 | RF-02 | La descarga de ocurrencias usa `GET /v1/occurrence/search`, pagina con `limit` máximo 300 y se detiene con `endOfRecords` o con el máximo configurado. |
 | RF-03 | La sesión HTTP reintenta 429 y errores 5xx. En la red de la Junta, la verificación TLS usa el almacén de Windows (`truststore`) porque el proxy Netskope sustituye el certificado. |
 | RF-04 | Se puede limitar por uno o varios países (código ISO de dos letras, no solo `ES` y `PT`), por un año, por un intervalo de años o por un intervalo de fechas (`2018-03-01`), y por presencia de coordenadas. En la ventana, Hasta vacío llega hasta hoy. |
@@ -76,7 +76,7 @@ Fuera del alcance:
 
 | ID | Requisito |
 |---|---|
-| RF-17 | La interfaz muestra el resultado de `/v1/species/match` y de `/v1/occurrence/search`. |
+| RF-17 | La interfaz muestra el resultado de Taxon API v2 y de `/v1/occurrence/search`. |
 | RF-18 | Permite crear y poblar la base elegida (SQLite o MySQL) con los parámetros de la ventana. En Traer datos de GBIF se ve el orden: resolver el nombre, paginar ocurrencias con coordenadas, pedir organización y dataset, y guardar. Buscar país escribe el código ISO a partir del nombre en español o en inglés (`src/paises_gbif.py`); pulsar una fila lo añade a Países. Se puede cancelar antes de escribir. La base tiene que estar iniciada: archivo SQLite creado o servidor MySQL en marcha con la base creada. |
 | RF-19 | Permite lanzar las consultas de RF-15, limitadas a la especie elegida, y exportar la tabla de esa especie a CSV, JSON y HTML. El nombre del fichero y el contenido identifican la especie. |
 | RF-20 | Con un listado de ocurrencias ya en pantalla, se puede filtrar por `country_code`, `year`, `state_province` y `specific_epithet`. País y año son exactos. Provincia y epíteto admiten un fragmento, sin distinguir mayúsculas ni tildes. Quitar el filtro restaura el listado cargado. |
@@ -108,7 +108,7 @@ Modelo de `src/` (SQLite y MySQL), una fila por clave de GBIF:
 
 | Tabla | Clave | Origen |
 |---|---|---|
-| `taxones` | `taxon_key` | `/v1/species/match` |
+| `taxones` | `taxon_key` | `/v2/taxon/search/{datasetKey}` (GBIF Backbone) |
 | `organizaciones` | `organization_key` | `/v1/organization/{key}` |
 | `datasets` | `dataset_key` | `/v1/dataset/{key}` |
 | `ocurrencias` | `occurrence_key` | `/v1/occurrence/search` |
@@ -121,7 +121,8 @@ Modelo del cuaderno multi-especie con base de datos: `taxones`, `ocurrencias`, `
 
 | Interfaz | Uso |
 |---|---|
-| `https://api.gbif.org/v1/species/match` | Resolución taxonómica. |
+| `https://api.gbif.org/v2/taxon/search/{datasetKey}` | Búsqueda taxonómica exacta dentro del GBIF Backbone. |
+| `https://api.gbif.org/v2/taxon/{datasetKey}/{taxonKey}/info` | Detalle taxonómico y nombres vernáculos. |
 | `https://api.gbif.org/v1/occurrence/search` | Ocurrencias. `limit` ≤ 300. |
 | `https://api.gbif.org/v1/organization/{key}` | Institución publicadora, solo en la ingesta de `src/`. |
 | `https://api.gbif.org/v1/dataset/{key}` | Metadatos del dataset, solo en la ingesta de `src/`. |

@@ -113,7 +113,7 @@ class PestanaDescarga:
         como = ttk.Label(
             self.marco,
             text=(
-                "Cómo se traen: el nombre se resuelve en /v1/species/match. "
+                "Cómo se traen: el nombre se resuelve con Taxon API v2, búsqueda exacta en GBIF Backbone. "
                 "Por cada país se pagina /v1/occurrence/search, solo con coordenadas y con el periodo de arriba, "
                 "hasta el máximo de registros de toda la consulta. Si GBIF anuncia más de 100.000, "
                 "hay que partir por años. Después se piden la organización y el dataset de esos registros "
@@ -334,7 +334,7 @@ class PestanaDescarga:
         self.txt_log.configure(state="disabled")
         periodo = ", ".join(f"{clave}={valor}" for clave, valor in filtro_fecha.items()) or "sin filtro de fecha"
         self.ctx.log(
-            f"Cómo se trae: /v1/species/match?name={especie}. "
+            f"Cómo se trae: Taxon API v2 resuelve exactamente «{especie}» en GBIF Backbone. "
             f"Después, por cada país, /v1/occurrence/search con taxonKey, country, hasCoordinate=true, "
             f"{periodo}, máximo {maximo:,} en total."
         )

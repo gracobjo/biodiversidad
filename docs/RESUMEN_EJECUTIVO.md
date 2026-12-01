@@ -46,7 +46,7 @@ docs/
 ### 📋 MANUAL_USUARIO.md (23 KB)
 
 **Requisitos Funcionales (RF1-RF9):**
-1. ✅ Resolución taxonómica dinámica (`/v1/species/match`)
+1. ✅ Resolución taxonómica exacta mediante Taxon API v2 y GBIF Backbone
 2. ✅ Consulta multicriterio con paginación
 3. ✅ Gestión de sesión HTTP persistente
 4. ✅ Normalización territorial GADM
@@ -97,15 +97,15 @@ docs/
 
 3. **Arquitectura:**
    ```
-   GBIF REST API (v1)
+   GBIF REST API (v1 y v2)
    ├─ Occurrence API (/v1/occurrence/search)
-   ├─ Species API (/v1/species/match)
+   ├─ Taxon API v2 (/v2/taxon/search/{datasetKey})
    └─ Registry API (datasets, organizaciones)
    ```
 
 4. **Sub-APIs Explicadas:**
    - **Occurrence API:** 20+ parámetros de filtro, paginación `offset/limit`
-   - **Species API:** Validar nombres, obtener `usageKey`, detectar sinónimos
+   - **Taxon API v2:** Buscar nombres exactos y obtener `taxonID` en el GBIF Backbone
    - **Registry API:** Metadatos de datasets y organizaciones
 
 5. **Flujo de Consulta Típico:** Paso a paso con diagramas
@@ -196,7 +196,8 @@ Estas filas no resumen la base MySQL ni las demás especies.
 **Documentación oficial GBIF:**
 - Portal general: https://www.gbif.org/developer/summary
 - Occurrence API (OpenAPI 3.1): https://techdocs.gbif.org/en/openapi/v1/occurrence
-- Species API (OpenAPI 3.1): https://techdocs.gbif.org/en/openapi/v1/species
+- Taxon API v2 (OpenAPI 3.1): https://techdocs.gbif.org/en/openapi/v2/taxon
+- Species API v1 (obsoleta): https://techdocs.gbif.org/en/openapi/v1/species
 - Darwin Core Standard: https://dwc.tdwg.org
 
 **Dentro del proyecto:**

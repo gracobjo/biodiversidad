@@ -72,7 +72,7 @@ GBIF expone **múltiples sub-APIs** organizadas en dominios funcionales:
 │          GBIF REST API (api.gbif.org)              │
 ├────────────────────────────────────────────────────┤
 │                                                    │
-│  Versión: v1 (actual)                             │
+│  Versión: v1 (Occurrence/Registry) y v2 (Taxon)  │
 │  Protocolo: HTTP/HTTPS                            │
 │  Formato: JSON (con OpenAPI 3.1)                  │
 │                                                    │
@@ -85,12 +85,10 @@ GBIF expone **múltiples sub-APIs** organizadas en dominios funcionales:
 │     └─ Registros relacionados del mismo sitio     │
 │                                                    │
 ├─── Dominio 2: SPECIES/TAXON (Taxonomía) ───────────┤
-│  ├─ /v1/species/match                             │
-│  │  └─ Validar nombre y obtener usageKey          │
-│  ├─ /v1/species/{key}                             │
-│  │  └─ Obtener info completa de una especie       │
-│  └─ /v1/species/{key}/related                     │
-│     └─ Especies relacionadas (sinónimos, etc)     │
+│  ├─ /v2/taxon/search/{datasetKey}                 │
+│  │  └─ Buscar nombres dentro de un catálogo       │
+│  └─ /v2/taxon/{datasetKey}/{taxonKey}/info        │
+│     └─ Obtener clasificación y nombres comunes    │
 │                                                    │
 ├─── Dominio 3: REGISTRY (Metadatos) ────────────────┤
 │  ├─ /v1/dataset                                   │
@@ -119,7 +117,7 @@ Una lista de **ocurrencias** (cada una es un avistamiento único) con 130+ campo
 
 | Parámetro | Tipo | Ejemplo | Descripción |
 |-----------|------|---------|-------------|
-| `taxonKey` | int | `5219173` | ID único de la especie (obtenido de Species API) |
+| `taxonKey` | int | `5219173` | ID único de GBIF (el `taxonID` del GBIF Backbone v2) |
 | `country` | str | `ES` | Código ISO 2 del país |
 | `year` | str | `2020,2026` | Rango de años (separado por coma) |
 | `hasCoordinate` | bool | `true` | Solo registros con latitud/longitud |
@@ -193,54 +191,31 @@ Una lista de **ocurrencias** (cada una es un avistamiento único) con 130+ campo
 
 ---
 
-### 2️⃣ Species API (`/v1/species/match`)
+### 2️⃣ Taxon API v2 (`/v2/taxon`)
 
-**¿Qué es?**  
-Validador taxonómico. Convierte nombres científicos en identificadores únicos (`usageKey` o `taxonKey`).
+La anterior Species API v1 está obsoleta. La aplicación busca nombres exactos en el
+GBIF Backbone (NUB), usando el `datasetKey`
+`d7dddbf4-2cf0-4f39-9b2a-bb099caae36c`:
 
-**¿Por qué es crítico?**  
-En GBIF, cada especie tiene un ID único. No puedes buscar por nombre de texto libre en Occurrence API; necesitas el `taxonKey`. Además, elimina ambigüedades:
-- ¿*Canis lupus* o *Canis lupus lupus*?
-- ¿Especie actual o sinónimo deprecado?
-
-**Parámetros:**
-
-| Parámetro | Tipo | Ejemplo | Descripción |
-|-----------|------|---------|-------------|
-| `name` | str | `Canis lupus` | Nombre científico |
-| `kingdom` | str | `Animalia` | Reino (opcional, desambigua homónimos) |
-| `strict` | bool | `true` | Si `true`, exige coincidencia exacta |
-
-**Respuesta:**
-```json
-{
-  "usageKey": 5219173,
-  "scientificName": "Canis lupus Linnaeus, 1758",
-  "canonicalName": "Canis lupus",
-  "rank": "SPECIES",
-  "status": "ACCEPTED",
-  "confidence": 100,
-  "matchType": "EXACT",
-  "kingdom": "Animalia",
-  "phylum": "Chordata",
-  "class": "Mammalia",
-  "order": "Carnivora",
-  "family": "Canidae",
-  "genus": "Canis",
-  "species": "Canis lupus"
-}
+```text
+GET https://api.gbif.org/v2/taxon/search/{datasetKey}
+    ?q=Canis%20lupus&searchType=EXACT&searchContent=SCIENTIFIC
 ```
 
-**Significado de campos:**
-- `usageKey` = el ID que necesitas para buscar en Occurrence API.
-- `matchType`:
-  - `EXACT` = coincidencia perfecta. ✅ Usar sin dudas.
-  - `FUZZY` = "parecido pero no exacto". ⚠️ Revisa.
-  - `HIGHERRANK` = match en género, no especie. ⚠️ No es lo que buscas.
-- `status`:
-  - `ACCEPTED` = especie vigente.
-  - `SYNONYM` = es un sinónimo, pero GBIF lo mapea a la aceptada.
-  - `DOUBTFUL` = cuestionable.
+La respuesta contiene `results`; cada taxón incluye `taxonID` (cadena),
+`scientificName`, `taxonRank` y `taxonomicStatus`. En este catálogo, el cliente
+convierte `taxonID` a entero y lo pasa como `taxonKey` a Occurrence API v1.
+Para obtener clasificación y nombres vernáculos se usa:
+
+```text
+GET https://api.gbif.org/v2/taxon/{datasetKey}/{taxonKey}/info
+```
+
+La búsqueda exacta no hace correcciones aproximadas. Si no hay coincidencia,
+la aplicación no inventa una clave; si hay más de una coincidencia exacta sin
+una única aceptada, pide desambiguación. Las categorías globales UICN siguen
+consultándose en `/v1/species/{taxonKey}/iucnRedListCategory`, ya que Taxon API v2
+no ofrece un equivalente directo.
 
 ---
 
@@ -277,8 +252,8 @@ USUARIO: "Quiero todos los lobos en España de 2020 a 2026"
 PASO 1: Resolver taxonómicamente
   ┌─────────────────────────────────────────┐
   │ INPUT: "Canis lupus"                    │
-  │ ENDPOINT: /v1/species/match             │
-  │ OUTPUT: usageKey = 5219173              │
+  │ ENDPOINT: /v2/taxon/search/{datasetKey} │
+  │ OUTPUT: taxonID = 5219173               │
   └─────────────────────────────────────────┘
             ↓
             
@@ -416,13 +391,19 @@ Algunos registros pueden tener:
 
 **Flujo:**
 ```python
-# 1. Validar especie
-species_api.match("Saccharosydne ocenica")  # → usageKey=12345
+# 1. Buscar el nombre exacto en GBIF Backbone (Taxon API v2)
+taxon = taxon_api.search(
+    datasetKey="d7dddbf4-2cf0-4f39-9b2a-bb099caae36c",
+    q="Saccharosydne ocenica",
+    searchType="EXACT",
+    searchContent="SCIENTIFIC",
+)
+taxon_key = int(taxon["taxonID"])
 
 # 2. Buscar en Brasil, Colombia, Perú
 for country in ["BR", "CO", "PE"]:
     results = occurrence_api.search(
-        taxonKey=12345,
+        taxonKey=taxon_key,
         country=country,
         year="2010,2026"
     )

@@ -72,8 +72,8 @@ Esta documentación está diseñada para:
   - Automatizar descargas, consultas dinámicas, pipelines ETL, validación taxonómica, herramientas interactivas, educación
   
 - **Arquitectura del API** con diagrama de sub-APIs
-  - Occurrence API (búsqueda de registros)
-  - Species API (validación taxonómica)
+  - Occurrence API v1 (búsqueda de registros)
+  - Taxon API v2 (búsqueda exacta y detalle taxonómico)
   - Registry API (metadatos)
   
 - **Sub-APIs explicadas en detalle:**
@@ -289,7 +289,8 @@ Especies sensibles tienen coordenadas alteradas (±27.6 km). Campo `informationW
 - 🌐 Portal: https://www.gbif.org
 - 👨‍💻 Developers: https://www.gbif.org/developer/summary
 - 📊 Occurrence API (OpenAPI): https://techdocs.gbif.org/en/openapi/v1/occurrence
-- 📊 Species API (OpenAPI): https://techdocs.gbif.org/en/openapi/v1/species
+- 📊 Taxon API v2 (OpenAPI): https://techdocs.gbif.org/en/openapi/v2/taxon
+- 📊 Species API v1 (obsoleta): https://techdocs.gbif.org/en/openapi/v1/species
 - 📚 Darwin Core: https://dwc.tdwg.org
 
 ---

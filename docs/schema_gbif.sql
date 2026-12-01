@@ -4,7 +4,7 @@ CREATE DATABASE IF NOT EXISTS gbif_biodiversidad
 
 USE gbif_biodiversidad;
 
--- 1. Tabla de Taxones (Endpoint: /v1/species/match y /v1/species/{key})
+-- 1. Taxones (Taxon API v2 search/info; categoría UICN global: Species API v1)
 CREATE TABLE IF NOT EXISTS taxones (
     taxon_key INT PRIMARY KEY,
     scientific_name VARCHAR(255) NOT NULL,
@@ -25,7 +25,7 @@ CREATE TABLE IF NOT EXISTS taxones (
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 ) ENGINE=InnoDB;
 
--- 1b. Nombres comunes (Endpoint: /v1/species/{key}/vernacularNames)
+-- 1b. Nombres comunes (incluidos en Taxon API v2 /info)
 CREATE TABLE IF NOT EXISTS nombres_vernaculos (
     id INT AUTO_INCREMENT PRIMARY KEY,
     taxon_key INT NOT NULL,

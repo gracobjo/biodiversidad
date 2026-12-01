@@ -531,7 +531,7 @@ class BiodiversidadRepository:
         La fila del taxonKey guarda el taxonomicStatus del registro (SYNONYM en
         Canis familiaris). La de speciesKey se crea como ACCEPTED y SPECIES, y
         solo si esa clave no está ya en el lote ni en la base. Una ficha que
-        vino de species/match no se pisa.
+        vino de la búsqueda taxonómica del GBIF Backbone no se pisa.
         """
         propuestas: dict[int, dict[str, Any]] = {}
         for registro in registros:
