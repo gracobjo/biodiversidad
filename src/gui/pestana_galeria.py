@@ -30,6 +30,17 @@ TAMANO_PAGINA = 48
 COLUMNAS = 6
 
 
+def _cargar_imagen_tk(ruta: Path, factor: int = 1) -> Any:
+    """Tk no lee JPEG de forma nativa: se decodifica con Pillow."""
+    from PIL import Image, ImageTk
+
+    with Image.open(ruta) as original:
+        imagen = original.convert("RGB")
+    if factor > 1:
+        imagen = imagen.resize((imagen.width * factor, imagen.height * factor))
+    return ImageTk.PhotoImage(imagen)
+
+
 class PestanaGaleria:
     titulo = "Galería"
 
@@ -296,7 +307,7 @@ class PestanaGaleria:
             hijo.destroy()
         if ruta and ruta.exists():
             try:
-                img = tk.PhotoImage(file=str(ruta))
+                img = _cargar_imagen_tk(ruta)
                 self._fotos_tk.append(img)
                 ttk.Button(marco, image=img, command=lambda it=item: self._detalle(it)).pack()
             except tk.TclError:
@@ -330,12 +341,7 @@ class PestanaGaleria:
             pass
         if ruta and ruta.exists():
             try:
-                img = tk.PhotoImage(file=str(ruta))
-                # Amplía un poco la miniatura para la ficha (PhotoImage zoom entero).
-                try:
-                    img = img.zoom(2, 2)
-                except tk.TclError:
-                    pass
+                img = _cargar_imagen_tk(ruta, factor=2)
                 self._fotos_tk.append(img)
                 ttk.Label(ventana, image=img).pack(pady=8)
             except tk.TclError:
