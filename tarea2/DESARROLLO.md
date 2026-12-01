@@ -165,6 +165,7 @@ Las pruebas usan SQLite en memoria y sesiones aisladas:
 - Comprueban que una base anterior recibe `review_status` sin perder sus filas.
 
 No consultan la red ni utilizan `data/tarea2.sqlite`.
+La descripción prueba por prueba y los comandos para ejecutarlas están en [PRUEBAS.md](PRUEBAS.md).
 
 ## 6. Cómo se corresponden ORM, base y CRUD
 

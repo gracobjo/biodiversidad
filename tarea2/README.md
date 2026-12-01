@@ -36,6 +36,7 @@ python -m unittest discover -s tests -v
 ```
 
 Las pruebas usan SQLite en memoria y respuestas HTTP simuladas; no necesitan Internet ni modifican la base de uso.
+Para ver qué verifica cada prueba y cómo ejecutar una sola, consulta [PRUEBAS.md](PRUEBAS.md).
 
 ## Flujo de uso
 
