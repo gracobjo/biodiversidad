@@ -6,7 +6,8 @@
     DB_URL=sqlite:///datos/gbif_biodiversidad.sqlite
 
 Si no hay `DB_URL`, la URL de MySQL se construye con `DB_HOST`, `DB_PORT`,
-`DB_USER`, `DB_PASSWORD` y `DB_NAME`. Una ruta SQLite relativa se resuelve
+`DB_USER`, `DB_PASSWORD` y `DB_NAME`. Si tampoco hay ninguna de ellas, se usa
+SQLite en `datos/gbif_biodiversidad.sqlite`. Una ruta SQLite relativa se resuelve
 desde la raíz del proyecto, no desde el directorio de trabajo.
 """
 
@@ -21,6 +22,8 @@ from sqlalchemy.engine.url import make_url
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(BASE_DIR / ".env")
+
+SQLITE_POR_DEFECTO = "sqlite:///datos/gbif_biodiversidad.sqlite"
 
 DB_CONFIG: dict[str, str | int] = {
     "host": os.getenv("DB_HOST", "localhost"),
@@ -64,6 +67,9 @@ def url_base_datos() -> str:
     """`DB_URL` si existe; si no, la URL de MySQL construida con las piezas."""
     explicita = os.getenv("DB_URL", "").strip()
     if not explicita:
+        piezas_mysql = ("DB_HOST", "DB_PORT", "DB_USER", "DB_PASSWORD", "DB_NAME")
+        if not any(os.getenv(clave, "").strip() for clave in piezas_mysql):
+            return _resolver_sqlite(SQLITE_POR_DEFECTO)
         return url_mysql()
     if explicita.startswith("sqlite:"):
         return _resolver_sqlite(explicita)

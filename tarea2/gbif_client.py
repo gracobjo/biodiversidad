@@ -2,7 +2,17 @@ from __future__ import annotations
 
 from typing import Any
 
+import os
+
 import requests
+
+try:
+    # Usa el almacén de certificados del sistema (útil tras proxies corporativos).
+    import truststore
+
+    truststore.inject_into_ssl()
+except ImportError:
+    pass
 
 
 GBIF_API = "https://api.gbif.org/v1"
@@ -20,6 +30,9 @@ class GBIFClient:
         self.http.headers.update(
             {"User-Agent": "Tarea2-Biodiversidad/1.0", "Accept": "application/json"}
         )
+        ca_bundle = os.environ.get("GBIF_CA_BUNDLE")
+        if ca_bundle:
+            self.http.verify = ca_bundle
         self.timeout = timeout
 
     def _get_json(self, url: str, params: dict[str, Any]) -> dict[str, Any]:

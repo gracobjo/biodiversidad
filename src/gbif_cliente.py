@@ -10,8 +10,12 @@ import unicodedata
 from concurrent.futures import ThreadPoolExecutor
 
 import requests
+import truststore
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
+
+# Usa el almacén de certificados del sistema (proxies corporativos con CA propia).
+truststore.inject_into_ssl()
 
 GBIF_API = "https://api.gbif.org/v1"
 GBIF_TAXON_API = "https://api.gbif.org/v2/taxon"
