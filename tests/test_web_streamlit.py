@@ -9,6 +9,7 @@ from pathlib import Path
 
 import pytest
 from sqlalchemy import create_engine, func, select
+from sqlalchemy.exc import DBAPIError
 from sqlalchemy.orm import Session, sessionmaker
 from streamlit.testing.v1 import AppTest
 
@@ -321,26 +322,31 @@ def test_url_especie_lince_472_mysql_y_exportado(tmp_path, monkeypatch):
     from herramientas.exportar_sqlite import _claves_ocurrencias, _filtro_seleccion
 
     configurar_engine(url_base_datos())
-    with get_session() as session:
-        tax = session.scalar(
-            select(Taxon).where(
-                (Taxon.canonical_name == "Lynx pardinus") | (Taxon.scientific_name == "Lynx pardinus")
+    try:
+        with get_session() as session:
+            tax = session.scalar(
+                select(Taxon).where(
+                    (Taxon.canonical_name == "Lynx pardinus") | (Taxon.scientific_name == "Lynx pardinus")
+                )
             )
-        )
-        if tax is None:
-            pytest.skip("No hay Lynx pardinus en la base configurada por .env")
-        filtro = _filtro_seleccion(
-            session,
-            especie="Lynx pardinus",
-            grupo=None,
-            paises_txt="ES,PT",
-            comunidad="",
-            desde="2015",
-            hasta="2025",
-        )
-        n = len(_claves_ocurrencias(session, filtro))
-        if n != 472:
-            pytest.skip(f"Se esperaban 472 registros de lince; hay {n}")
+            if tax is None:
+                pytest.skip("No hay Lynx pardinus en la base configurada por .env")
+            filtro = _filtro_seleccion(
+                session,
+                especie="Lynx pardinus",
+                grupo=None,
+                paises_txt="ES,PT",
+                comunidad="",
+                desde="2015",
+                hasta="2025",
+            )
+            n = len(_claves_ocurrencias(session, filtro))
+            if n != 472:
+                pytest.skip(f"Se esperaban 472 registros de lince; hay {n}")
+    except DBAPIError as exc:
+        if getattr(exc.orig, "errno", None) != 2003:
+            raise
+        pytest.skip("No hay una base MySQL accesible en la URL configurada por .env")
 
     destino = tmp_path / "lince_pub.sqlite"
     resultado = exportar(destino, [filtro], sesion_origen=get_session())
