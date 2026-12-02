@@ -85,10 +85,10 @@ def _figura(alto: float = 4.8) -> Figure:
     return Figure(figsize=(8.4, alto), layout="constrained")
 
 
-def _vacia(figura: Figure, titulo: str) -> Figure:
+def _vacia(figura: Figure, titulo: str, mensaje: str = "Sin registros") -> Figure:
     eje = figura.add_subplot(1, 1, 1)
     eje.set_title(titulo)
-    eje.text(0.5, 0.5, "Sin registros", ha="center", va="center", transform=eje.transAxes)
+    eje.text(0.5, 0.5, mensaje, ha="center", va="center", transform=eje.transAxes)
     eje.set_axis_off()
     return figura
 
@@ -473,36 +473,38 @@ def _diversidad(session: Session, filtro: FiltroKpi) -> list[tuple[str, Figure]]
 
 def _riqueza_chao(unidades) -> Figure:
     figura = _figura(max(3.6, 0.42 * len(unidades) + 1.2))
-    con_chao = [fila for fila in unidades if fila.chao1 is not None]
-    if not con_chao:
+    if not unidades:
         return _vacia(figura, "Riqueza observada y Chao1")
     eje = figura.add_subplot(1, 1, 1)
     eje.set_title("Riqueza observada y Chao1")
-    posiciones = list(range(len(con_chao)))
-    riqueza = [fila.riqueza for fila in con_chao]
-    estimado = [float(fila.chao1) for fila in con_chao]
+    posiciones = list(range(len(unidades)))
+    con_chao = [(pos, fila) for pos, fila in enumerate(unidades) if fila.chao1 is not None]
     izquierda = []
     derecha = []
-    for fila in con_chao:
+    for _, fila in con_chao:
         if fila.chao1_inf is None or fila.chao1_sup is None:
             izquierda.append(0.0)
             derecha.append(0.0)
             continue
         izquierda.append(max(0.0, float(fila.chao1) - fila.chao1_inf))
         derecha.append(max(0.0, fila.chao1_sup - float(fila.chao1)))
-    eje.barh([pos + 0.18 for pos in posiciones], riqueza, height=0.36, color=_COLOR, label="S observada")
-    eje.barh(
-        [pos - 0.18 for pos in posiciones],
-        estimado,
-        height=0.36,
-        xerr=[izquierda, derecha],
-        color=_COLORES[1],
-        label="Chao1",
-        capsize=3,
-        ecolor="#333333",
-    )
+    eje.barh([pos + 0.18 for pos in posiciones], [fila.riqueza for fila in unidades], height=0.36, color=_COLOR, label="S observada")
+    if con_chao:
+        eje.barh(
+            [pos - 0.18 for pos, _ in con_chao],
+            [float(fila.chao1) for _, fila in con_chao],
+            height=0.36,
+            xerr=[izquierda, derecha],
+            color=_COLORES[1],
+            label="Chao1",
+            capsize=3,
+            ecolor="#333333",
+        )
     eje.set_yticks(list(posiciones))
-    eje.set_yticklabels([fila.unidad for fila in con_chao])
+    eje.set_yticklabels([
+        fila.unidad if fila.chao1 is not None else f"{fila.unidad} (Chao1 no calculado)"
+        for fila in unidades
+    ])
     eje.invert_yaxis()
     eje.set_xlabel("Especies")
     _leyenda_si_hay(eje)
@@ -512,9 +514,11 @@ def _riqueza_chao(unidades) -> Figure:
 
 def _curvas(unidades) -> Figure:
     figura = _figura(4.8)
+    if not any(fila.curva is not None and len(fila.curva.media) >= 2 for fila in unidades):
+        mensaje = "Datos insuficientes para calcular curvas de acumulación" if unidades else "Sin registros"
+        return _vacia(figura, "Curva de acumulación", mensaje)
     eje = figura.add_subplot(1, 1, 1)
     eje.set_title("Curva de acumulación (media y 95 %)")
-    pintadas = 0
     for indice, fila in enumerate(unidades):
         if fila.curva is None or len(fila.curva.media) < 2:
             continue
@@ -527,9 +531,6 @@ def _curvas(unidades) -> Figure:
             color=color,
             alpha=0.15,
         )
-        pintadas += 1
-    if pintadas == 0:
-        return _vacia(figura, "Curva de acumulación")
     eje.set_xlabel("Registros")
     eje.set_ylabel("Especies acumuladas")
     _leyenda_si_hay(eje)

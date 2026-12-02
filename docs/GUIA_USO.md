@@ -109,6 +109,8 @@ Para los números y gráficos. Eliges un tema a la izquierda, los filtros (terri
 | Espacial | EOO, AOO y celdas de 10 km, con referencia al criterio B de la UICN. |
 | Tendencias y fenología | Serie anual corregida por esfuerzo, Theil-Sen y Mann-Kendall, meses de actividad. |
 
+En Diversidad, el gráfico muestra la riqueza observada de hasta ocho comunidades incluso cuando no se cumplen los mínimos para calcular Chao1; en ese caso indica «Chao1 no calculado». Si tampoco se pueden calcular curvas de acumulación, el panel lo indica como datos insuficientes.
+
 Casillas útiles: *Separar lobo y perro* (parte *Canis lupus* por el epíteto), *Excluir especies domésticas* (marcada por defecto en Diversidad), periodos A y B para comparar. *Contraer datos* esconde la tabla para ver solo el gráfico. Abajo hay dos botones:
 
 - *Exportar cuadrícula:* un GeoJSON de las celdas de 10 km para abrir en QGIS.

@@ -22,6 +22,7 @@ from kpis.diversidad import (
     varianza_chao1,
 )
 from kpis.filtros import FiltroKpi
+from kpis.grafico import _diversidad
 import importlib
 
 from models import Base, Ingesta, Ocurrencia, Taxon
@@ -250,6 +251,41 @@ def test_por_debajo_del_umbral_no_hay_indices(sesion, monkeypatch):
     assert unidad.muestreo == "datos insuficientes"
     assert unidad.chao1 is None
     assert unidad.shannon is None
+
+
+@pytest.mark.parametrize(("taxon_keys", "riqueza"), [((1,), 1), ((1, 2, 3), 3)])
+def test_grafico_muestra_riqueza_sin_chao1(sesion, monkeypatch, taxon_keys, riqueza):
+    monkeypatch.setenv("DIVERSIDAD_MIN_REGISTROS", "50")
+    monkeypatch.setenv("DIVERSIDAD_MIN_ESPECIES", "3")
+    _especies(sesion)
+    paneles = dict(_diversidad(sesion, FiltroKpi(taxon_keys=taxon_keys)))
+    eje = paneles["Riqueza y Chao1"].axes[0]
+    assert [barra.get_width() for barra in eje.patches] == [riqueza]
+    assert "Galicia" in eje.get_yticklabels()[0].get_text()
+    assert "Chao1 no calculado" in eje.get_yticklabels()[0].get_text()
+    eje_curva = paneles["Curvas de acumulación"].axes[0]
+    assert len(paneles["Curvas de acumulación"].axes) == 1
+    assert "datos insuficientes" in eje_curva.texts[0].get_text().lower()
+
+
+def test_grafico_muestra_unidades_con_y_sin_chao1(sesion, monkeypatch):
+    monkeypatch.setenv("DIVERSIDAD_MIN_REGISTROS", "10")
+    monkeypatch.setenv("DIVERSIDAD_MIN_ESPECIES", "3")
+    _especies(sesion)
+    for indice in range(4):
+        sesion.add(_occ(400 + indice, 1, "Madrid", comunidad="Madrid"))
+    sesion.flush()
+    eje = dict(_diversidad(sesion, FiltroKpi()))["Riqueza y Chao1"].axes[0]
+    assert [barra.get_width() for barra in eje.patches] == pytest.approx([3, 1, 3])
+    etiquetas = [etiqueta.get_text() for etiqueta in eje.get_yticklabels()]
+    assert etiquetas == ["Galicia", "Madrid (Chao1 no calculado)"]
+
+
+def test_graficos_de_diversidad_sin_unidades(sesion):
+    paneles = dict(_diversidad(sesion, FiltroKpi()))
+    for figura in paneles.values():
+        assert len(figura.axes) == 1
+        assert figura.axes[0].texts[0].get_text() == "Sin registros"
 
 
 def test_la_lista_a_mano_deja_la_curva_en_blanco(sesion):
