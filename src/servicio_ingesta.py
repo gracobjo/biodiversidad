@@ -16,6 +16,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable
 
+import numpy as np
 import pandas as pd
 import requests
 
@@ -44,7 +45,7 @@ CancelFn = Callable[[], bool]
 # en ambos extremos (techdocs: rangos «lower,upper»); el corte superior usa nextafter.
 CAJAS_LATITUD: dict[str, tuple[float, float]] = {
     "ES": (27.6, 43.85),
-    "PT": (32.0, 42.2),
+    "PT": (29.9, 42.2),
     "FR": (41.3, 51.2),
     "AD": (42.4, 42.7),
     "GI": (36.1, 36.2),
@@ -66,6 +67,11 @@ def hay_credenciales_gbif() -> bool:
         and os.getenv("GBIF_PASSWORD", "").strip()
         and os.getenv("GBIF_EMAIL", "").strip()
     )
+
+
+def _rango_lat(lo: float, hi: float) -> str:
+    """Rango «lo,hi» sin notación científica, que GBIF rechaza (p. ej. 5e-324)."""
+    return f"{np.format_float_positional(lo, trim='-')},{np.format_float_positional(hi, trim='-')}"
 
 
 def caja_latitud_pais(pais: str) -> tuple[float, float]:
@@ -92,7 +98,7 @@ class Trozo:
         elif self.year:
             filtros["year"] = str(self.year)
         if self.lat_min is not None and self.lat_max is not None:
-            filtros["decimalLatitude"] = f"{self.lat_min},{self.lat_max}"
+            filtros["decimalLatitude"] = _rango_lat(self.lat_min, self.lat_max)
         return filtros
 
     def a_dict(self) -> dict[str, Any]:
@@ -397,7 +403,7 @@ def _partir_latitud_anio(
         base["gadmGid"] = gadm_gid
 
     def _contar(lo: float, hi: float) -> int:
-        params = {**base, "decimalLatitude": f"{lo},{hi}"}
+        params = {**base, "decimalLatitude": _rango_lat(lo, hi)}
         r = sesion_http.get(f"{GBIF_API}/occurrence/search", params=params, timeout=60)
         r.raise_for_status()
         return int(r.json().get("count") or 0)
@@ -427,6 +433,8 @@ def _partir_latitud_anio(
                 Trozo(pais=pais, year=anio, lat_min=lo, lat_max=hi, total=n, estado="pendiente")
             ]
         mid = (lo + hi) / 2.0
+        if abs(mid) < 1e-9:
+            mid = 1e-9  # nextafter(0) daría 5e-324, que GBIF no acepta
         mid_arriba = math.nextafter(mid, math.inf)
         izq = _recursivo(lo, mid, None, False)
         der = _recursivo(mid_arriba, hi, None, False)
