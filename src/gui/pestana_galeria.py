@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
+import logging
 import webbrowser
 from pathlib import Path
 from typing import Any
 
 import tkinter as tk
 from tkinter import messagebox, ttk
+
+from PIL import Image, ImageTk
 
 from galeria_imagenes import (
     autor_media,
@@ -28,17 +31,14 @@ from repository import BiodiversidadRepository
 
 TAMANO_PAGINA = 48
 COLUMNAS = 6
+logger = logging.getLogger(__name__)
 
 
-def _cargar_imagen_tk(ruta: Path, factor: int = 1) -> Any:
-    """Tk no lee JPEG de forma nativa: se decodifica con Pillow."""
-    from PIL import Image, ImageTk
-
-    with Image.open(ruta) as original:
-        imagen = original.convert("RGB")
-    if factor > 1:
-        imagen = imagen.resize((imagen.width * factor, imagen.height * factor))
-    return ImageTk.PhotoImage(imagen)
+def _imagen_tk(ruta: Path, master: tk.Misc, *, escala: int = 1) -> ImageTk.PhotoImage:
+    with Image.open(ruta) as imagen:
+        if escala != 1:
+            imagen = imagen.resize((imagen.width * escala, imagen.height * escala), Image.Resampling.LANCZOS)
+        return ImageTk.PhotoImage(imagen, master=master)
 
 
 class PestanaGaleria:
@@ -50,7 +50,7 @@ class PestanaGaleria:
         self.tarea = TareaEnSegundoPlano(ctx)
         self._fotos: list[dict[str, Any]] = []
         self._pagina = 0
-        self._fotos_tk: list[tk.PhotoImage] = []
+        self._fotos_tk: list[ImageTk.PhotoImage] = []
         self._construir()
         self.ctx.suscribir("catalogo_listo", lambda **_: self._rellenar_especies())
 
@@ -325,10 +325,11 @@ class PestanaGaleria:
             hijo.destroy()
         if ruta and ruta.exists():
             try:
-                img = _cargar_imagen_tk(ruta)
+                img = _imagen_tk(ruta, marco)
                 self._fotos_tk.append(img)
                 ttk.Button(marco, image=img, command=lambda it=item: self._detalle(it)).pack()
-            except tk.TclError:
+            except (OSError, tk.TclError):
+                logger.exception("No se pudo mostrar la miniatura %s", ruta)
                 ttk.Label(marco, text="(sin preview)").pack()
         else:
             ttk.Label(marco, text="(error)").pack()
@@ -355,15 +356,16 @@ class PestanaGaleria:
         ruta = None
         try:
             ruta = cargar_miniatura(int(occ.occurrence_key), media["identifier"])
-        except Exception:
-            pass
+        except RuntimeError as exc:
+            messagebox.showerror("Galería", str(exc), parent=ventana)
         if ruta and ruta.exists():
             try:
-                img = _cargar_imagen_tk(ruta, factor=2)
+                img = _imagen_tk(ruta, ventana, escala=2)
                 self._fotos_tk.append(img)
                 ttk.Label(ventana, image=img).pack(pady=8)
-            except tk.TclError:
-                pass
+            except (OSError, tk.TclError):
+                logger.exception("No se pudo mostrar la imagen de detalle %s", ruta)
+                ttk.Label(ventana, text="No se pudo mostrar la imagen.").pack(pady=8)
         ttk.Label(
             ventana,
             text=f"Autor: {autor}\nLicencia: {licencia}",
