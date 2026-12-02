@@ -121,6 +121,7 @@ class PestanaGaleria:
         self.btn_cargar.pack(side="left")
         self.btn_cancelar = ttk.Button(barra, text="Cancelar", command=self.tarea.cancelacion.set, state="disabled")
         self.btn_cancelar.pack(side="left", padx=(8, 0))
+        ttk.Button(barra, text="Quitar filtros", command=self.quitar_filtros).pack(side="left", padx=(8, 0))
         self.btn_ant = ttk.Button(barra, text="Anterior", command=lambda: self._paginar(-1), state="disabled")
         self.btn_ant.pack(side="left", padx=(16, 0))
         self.btn_sig = ttk.Button(barra, text="Siguiente", command=lambda: self._paginar(1), state="disabled")
@@ -183,6 +184,23 @@ class PestanaGaleria:
         if self.var_especie.get() not in nombres:
             self.var_especie.set("Todas las especies")
         pintar_etiqueta_uicn(self.lbl_uicn, self.ctx.estado.iucn_por_etiqueta.get(self.var_especie.get()))
+
+    def quitar_filtros(self) -> None:
+        self.var_especie.set("Todas las especies")
+        self.var_pais.set("ES + PT" if "ES + PT" in self.cb_pais["values"] else self.cb_pais["values"][0])
+        self.var_desde.set("2015")
+        self.var_hasta.set("2025")
+        self.var_comunidad.set("Todas las comunidades")
+        for var in (
+            self.var_solo_lobo,
+            self.var_excluir_graves,
+            self.var_excluir_duplicados,
+            self.var_solo_amenazadas,
+            self.var_excluir_domesticas,
+        ):
+            var.set(False)
+        self.var_excluir_retirados.set(True)
+        pintar_etiqueta_uicn(self.lbl_uicn, None)
 
     def _rellenar_especies(self) -> None:
         self.aplicar_especies()
