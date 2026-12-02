@@ -66,7 +66,7 @@ Es la aplicación completa: la única que descarga datos de GBIF y escribe en la
 uv run python app_tkinter.py
 ```
 
-Arriba se ve a qué base está conectada (sin la contraseña) y cuántas ocurrencias y datasets tiene; *Actualizar conteos* lo refresca. Las descargas corren en segundo plano, así que la ventana no se congela y se pueden cancelar. Hay cuatro pestañas.
+Arriba se ve a qué base está conectada (sin la contraseña) y cuántas ocurrencias y datasets tiene. *Actualizar conteos* vuelve a consultar los totales de taxones, organizaciones, datasets y ocurrencias, y recarga los catálogos de especies, países y territorios usados por los filtros; no descarga ni modifica ocurrencias. Mientras trabaja, muestra el estado de actualización y, al terminar, la hora del último refresco. Si falla, avisa del error. Las descargas corren en segundo plano, así que la ventana no se congela y se pueden cancelar. Hay cuatro pestañas.
 
 ### Traer datos de GBIF
 
@@ -110,6 +110,12 @@ Para los números y gráficos. Eliges un tema a la izquierda, los filtros (terri
 | Tendencias y fenología | Serie anual corregida por esfuerzo, Theil-Sen y Mann-Kendall, meses de actividad. |
 
 En Diversidad, el gráfico muestra la riqueza observada de hasta ocho comunidades incluso cuando no se cumplen los mínimos para calcular Chao1; en ese caso indica «Chao1 no calculado». Si tampoco se pueden calcular curvas de acumulación, el panel lo indica como datos insuficientes.
+
+En **Riqueza y Chao1**, el eje horizontal cuenta especies: las barras verdes (*S observada*) son las especies distintas registradas y las doradas (*Chao1*) estiman cuántas podría haber, incluidas las no detectadas. Los bigotes de Chao1 muestran su intervalo de confianza del 95 %. El estimador usa cuántas localidades distintas (día y coordenadas redondeadas) aportan las especies raras; por eso no equivale a contar individuos. Si no se alcanza el mínimo de 50 registros y 3 especies, se conserva la riqueza observada, pero Chao1 no se calcula.
+
+En **Curvas de acumulación**, el eje horizontal es el número de registros y el vertical, las especies distintas acumuladas. La línea es la media de 50 órdenes aleatorios de los registros y la banda sombreada, su intervalo del 95 %. Una curva que se aplana indica que, en esos datos, añadir registros aporta pocas especies nuevas; no demuestra que estén registradas todas las especies del territorio.
+
+En los filtros, los campos quedan agrupados por territorio, familia y fechas. En la lista de especies puedes usar *Seleccionar todas* para comparar toda la familia o *Limpiar selección* para volver a incluirla completa automáticamente; el contador indica cuántas están marcadas. Para comparar solo algunas, marca sus casillas.
 
 Casillas útiles: *Separar lobo y perro* (parte *Canis lupus* por el epíteto), *Excluir especies domésticas* (marcada por defecto en Diversidad), periodos A y B para comparar. *Contraer datos* esconde la tabla para ver solo el gráfico. Abajo hay dos botones:
 

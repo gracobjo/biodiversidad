@@ -127,7 +127,7 @@ class PestanaIndicadores:
             self.btn_mas_filtros.config(text="Mostrar exclusiones y periodos ▾")
             self._exclusiones_visibles = False
         else:
-            self._marco_exclusiones_kpi.grid(row=4, column=0, columnspan=9, sticky="ew", pady=(4, 0))
+            self._marco_exclusiones_kpi.grid(row=3, column=0, columnspan=6, sticky="ew", pady=(4, 0))
             self.btn_mas_filtros.config(text="Ocultar exclusiones y periodos ▴")
             self._exclusiones_visibles = True
         self.ctx.ventana.after(40, self._ajustar_tamano_grafico)
@@ -167,6 +167,11 @@ class PestanaIndicadores:
     def _limpiar_especies_kpi(self) -> None:
         for variable in self._vars_especies_kpi.values():
             variable.set(False)
+        self._actualizar_filtro_lobo_kpi()
+
+    def _marcar_todas_especies_kpi(self) -> None:
+        for variable in self._vars_especies_kpi.values():
+            variable.set(True)
         self._actualizar_filtro_lobo_kpi()
 
     def _ajustar_scroll_especies(self, _evento=None) -> None:
@@ -271,11 +276,14 @@ class PestanaIndicadores:
     def _actualizar_filtro_lobo_kpi(self) -> None:
         nombres = self._especies_marcadas()
         if filtro_lobo_visible(nombres, self.var_familia_kpi.get(), self.ctx.estado.mapa_taxones):
-            self.chk_lobo_kpi.grid()
+            self.chk_lobo_kpi.pack(anchor="w", pady=(4, 0))
         else:
             self.var_lobo_kpi.set(False)
-            self.chk_lobo_kpi.grid_remove()
-        self.lbl_marcas_kpi.config(text=texto_marcas(len(self._especies_marcadas())))
+            self.chk_lobo_kpi.pack_forget()
+        cantidad = len(nombres)
+        total = len(self._vars_especies_kpi)
+        texto = f"{texto_marcas(cantidad)} de {total}" if cantidad else f"Sin selección: entran todas ({total})"
+        self.lbl_marcas_kpi.config(text=texto)
 
     def al_mostrar(self, activa: bool) -> None:
         if self._kpi_visto or not activa:

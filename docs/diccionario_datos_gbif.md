@@ -122,3 +122,36 @@ Además de la muestra JSON del cuaderno 01, la base persistente (MySQL o SQLite)
 | **`migraciones_aplicadas`** | tabla | Scripts de `migraciones/` ya anotados en esa base. |
 
 Índices territoriales: `(comunidad_gadm, provincia_gadm)` y `municipio_gadm` (migración `009_indices_gadm.py`).
+
+## 9. Métricas espaciales derivadas (no son campos de GBIF)
+
+La pestaña **Espacial** calcula estas medidas a partir de las coordenadas de los registros y de los filtros aplicados. No son valores suministrados por GBIF ni una evaluación oficial de la UICN.
+
+| Término | Significado y cálculo |
+| :--- | :--- |
+| **EOO** (*Extent of Occurrence*, extensión de presencia) | Área del polígono convexo más pequeño que contiene los puntos de presencia. Puede abarcar zonas sin registros entre puntos alejados. El proyecto calcula el área en una proyección de áreas iguales. |
+| **AOO** (*Area of Occupancy*, área de ocupación) | Área de las celdas de **2 × 2 km** que contienen al menos un registro; cada celda ocupada cuenta una sola vez (4 km²). |
+| **Celdas de 10 km** | Recuento separado de las celdas de **10 × 10 km** con registros. Este número se muestra junto a EOO y AOO, pero no se usa para calcular el AOO. |
+| **Criterio B** | Referencia aproximada a los umbrales de EOO y AOO del criterio B de la UICN. No constituye una categoría ni una evaluación oficial: una evaluación formal considera también otros criterios y evidencias. |
+
+### Cómo se calculan
+
+1. Se limita el conjunto por los filtros seleccionados (especie, territorio y fechas). Se aplican las exclusiones activadas de especies domésticas, problemas graves, duplicados y coordenadas atípicas. Los registros sin latitud o longitud se descartan siempre.
+2. Las coordenadas se proyectan a metros en una proyección de áreas iguales: EPSG:3035 (ETRS89-LAEA Europa) si todos los puntos están en su ámbito europeo; si no, se usa una LAEA centrada en el promedio de las coordenadas del conjunto.
+3. **EOO:** se calcula la envolvente convexa de los puntos y se convierte su área de m² a km² (se divide entre 1.000.000). Si no hay al menos tres puntos que formen un polígono con área, no se obtiene EOO.
+4. **AOO:** cada punto cae en una celda de 2 × 2 km de la cuadrícula proyectada. Se cuentan los códigos de celda distintos y se multiplica el total por 4 km². Por ejemplo, 2.146 celdas ocupadas dan 8.584 km².
+5. **Celdas de 10 km:** se cuentan, por separado, los códigos distintos de la cuadrícula de 10 × 10 km; no se usan en la fórmula del AOO.
+
+La casilla de exclusión por incertidumbre aplica umbrales distintos a cada medida: **5.000 m para EOO y celdas de 10 km**, y **2.000 m para AOO**. Se pueden cambiar con `ESPACIAL_MAX_INCERTIDUMBRE_10KM_M` y `ESPACIAL_MAX_INCERTIDUMBRE_M`, respectivamente. Si la casilla está desactivada, esos umbrales no eliminan registros. En filtros que mezclan península e islas, la envolvente puede cruzar el mar.
+
+### Referencia aproximada al criterio B
+
+La aplicación compara cada área con estos umbrales (km²):
+
+| Referencia | EOO inferior a | AOO inferior a |
+| :--- | ---: | ---: |
+| CR | 100 | 10 |
+| EN | 5.000 | 500 |
+| VU | 20.000 | 2.000 |
+
+La etiqueta muestra la categoría más alta cuyo umbral cruza **EOO o AOO**. «Por encima de VU» significa que ninguna de las áreas disponibles queda por debajo de su umbral VU. Es solo una comparación de áreas: el criterio B también requiere otras condiciones y esta salida no reemplaza una evaluación oficial de la UICN.

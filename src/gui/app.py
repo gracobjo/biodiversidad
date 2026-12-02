@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 import threading
+from datetime import datetime
 from typing import Any, Callable
 
 import tkinter as tk
-from tkinter import ttk
+from tkinter import messagebox, ttk
 
 from database import get_engine, get_session
 from gui.comun import etiqueta_conectada, etiqueta_conectando, etiqueta_especie, etiqueta_sin_conexion
@@ -105,7 +106,10 @@ class BiodiversidadApp(tk.Tk):
             font=("Segoe UI", 10, "bold"),
         )
         self.lbl_estado_bd.pack(side="left")
-        ttk.Button(barra_top, text="Actualizar conteos", command=self.refrescar_resumen_bd).pack(side="right")
+        self.btn_actualizar_conteos = ttk.Button(
+            barra_top, text="Actualizar conteos", command=self._actualizar_conteos_manual
+        )
+        self.btn_actualizar_conteos.pack(side="right")
 
         self.notebook = ttk.Notebook(self)
         self.notebook.pack(fill="both", expand=True, padx=12, pady=(0, 12))
@@ -146,7 +150,12 @@ class BiodiversidadApp(tk.Tk):
     def _tras_descarga(self) -> None:
         self.refrescar_resumen_bd(luego_consultar=True)
 
-    def refrescar_resumen_bd(self, luego_consultar: bool = False) -> None:
+    def _actualizar_conteos_manual(self) -> None:
+        self.btn_actualizar_conteos.configure(state="disabled")
+        self.lbl_estado_bd.config(text="Actualizando conteos y listas de filtros…")
+        self.refrescar_resumen_bd(mostrar_resultado=True)
+
+    def refrescar_resumen_bd(self, luego_consultar: bool = False, mostrar_resultado: bool = False) -> None:
         """Lee la base fuera del hilo de la ventana para no congelarla."""
 
         def trabajo() -> None:
@@ -170,12 +179,26 @@ class BiodiversidadApp(tk.Tk):
                         provincias_es_pt,
                         provincias,
                         luego_consultar,
+                        mostrar_resultado,
                     )
                 )
-            except Exception:
-                self.ctx.en_principal(self._marcar_sin_conexion)
+            except Exception as exc:
+                self.ctx.en_principal(
+                    lambda error=exc: self._fallo_refresco_resumen(mostrar_resultado, error)
+                )
 
         threading.Thread(target=trabajo, daemon=True).start()
+
+    def _fallo_refresco_resumen(self, mostrar_resultado: bool, error: Exception) -> None:
+        self._marcar_sin_conexion()
+        if mostrar_resultado:
+            self.btn_actualizar_conteos.configure(state="normal")
+            messagebox.showerror(
+                "Actualizar conteos",
+                "No se pudieron actualizar los conteos ni las listas de filtros "
+                f"({type(error).__name__}). Comprueba la conexión y los permisos de la base de datos.",
+                parent=self,
+            )
 
     def _marcar_sin_conexion(self) -> None:
         self.ctx.estado.bd_ok = False
@@ -192,6 +215,7 @@ class BiodiversidadApp(tk.Tk):
         provincias_es_pt: list[str],
         provincias: list[str],
         luego_consultar: bool,
+        mostrar_resultado: bool,
     ) -> None:
         self.ctx.estado.paises_en_bd = paises
         opciones_pais = ["Todos", "ES + PT", *sorted(paises)]
@@ -222,9 +246,14 @@ class BiodiversidadApp(tk.Tk):
         self.galeria.aplicar_especies()
         self.ctx.estado.bd_ok = True
         url = get_engine().url.render_as_string(hide_password=True)
+        texto_estado = etiqueta_conectada(url, conteos["ocurrencias"], conteos["datasets"])
+        if mostrar_resultado:
+            texto_estado += f" · Actualizado {datetime.now().strftime('%H:%M:%S')}"
         self.lbl_estado_bd.config(
-            text=etiqueta_conectada(url, conteos["ocurrencias"], conteos["datasets"])
+            text=texto_estado
         )
+        if mostrar_resultado:
+            self.btn_actualizar_conteos.configure(state="normal")
         self.descarga.cargar_gadm_async()
         if luego_consultar:
             self.consultar.ejecutar_consulta()
