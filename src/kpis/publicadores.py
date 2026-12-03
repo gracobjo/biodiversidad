@@ -152,3 +152,46 @@ def top_registradores(session: Session, filtro: FiltroKpi | None = None, limite:
     filas = session.execute(consulta).all()
     total = session.scalar(aplicar(select(func.count()).select_from(Ocurrencia), session, filtro)) or 0
     return [Registrador(str(fila.nombre), int(fila.total), porcentaje(int(fila.total), total)) for fila in filas]
+
+
+@dataclass(frozen=True)
+class LicenciaRegistro:
+    licencia: str
+    registros: int
+    porcentaje: float
+
+
+def por_licencia(session: Session, filtro: FiltroKpi | None = None) -> list[LicenciaRegistro]:
+    """Registros del filtro agrupados por el código corto de licencia."""
+    expresion = func.coalesce(Ocurrencia.licencia, "DESCONOCIDA")
+    consulta = aplicar(
+        select(expresion.label("licencia"), func.count(Ocurrencia.occurrence_key).label("total"))
+        .group_by(expresion)
+        .order_by(func.count(Ocurrencia.occurrence_key).desc()),
+        session,
+        filtro,
+    )
+    filas = session.execute(consulta).all()
+    total = sum(int(fila.total) for fila in filas)
+    return [
+        LicenciaRegistro(str(fila.licencia), int(fila.total), porcentaje(int(fila.total), total))
+        for fila in filas
+    ]
+
+
+def texto_exclusion_licencia(session: Session, filtro: FiltroKpi | None = None) -> str:
+    """Frase de cuántos quita uso=comercial, sobre el mismo resto de filtros."""
+    from dataclasses import replace
+
+    from licencias import texto_excluidos
+
+    filtro = filtro or FiltroKpi()
+    if filtro.uso != "comercial":
+        return ""
+    cuentas = {fila.licencia: fila.registros for fila in por_licencia(session, replace(filtro, uso="todo"))}
+    nc = cuentas.get("CC-BY-NC", 0)
+    desconocida = cuentas.get("DESCONOCIDA", 0)
+    otra = sum(n for codigo, n in cuentas.items() if codigo not in {"CC0", "CC-BY", "CC-BY-NC", "DESCONOCIDA"})
+    if nc + desconocida + otra == 0:
+        return ""
+    return texto_excluidos(nc, desconocida, otra)

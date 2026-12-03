@@ -820,6 +820,7 @@ class BiodiversidadRepository:
         clase: str | None = None,
         excluir_domesticas: bool = False,
         excluir_retirados: bool = True,
+        uso: str = "todo",
     ) -> list[Any]:
         filtros: list[Any] = []
         if excluir_retirados:
@@ -881,6 +882,10 @@ class BiodiversidadRepository:
             from kpis.catalogo_domesticas import clausula_nombre_domestico
 
             filtros.append(~or_(clausula_perro(), clausula_nombre_domestico()))
+        if uso == "comercial":
+            from licencias import COMERCIALES
+
+            filtros.append(Ocurrencia.licencia.in_(tuple(COMERCIALES)))
         return filtros
 
     def contar_ocurrencias(
@@ -903,6 +908,7 @@ class BiodiversidadRepository:
         taxon_keys: Sequence[int] | None = None,
         familia: str | None = None,
         clase: str | None = None,
+        uso: str = "todo",
     ) -> int:
         """Cuenta las filas del mismo filtro que buscar_ocurrencias, sin el límite de pantalla."""
         filtros = self._filtros_ocurrencias(
@@ -924,6 +930,7 @@ class BiodiversidadRepository:
             clase=clase,
             excluir_domesticas=excluir_domesticas,
             excluir_retirados=excluir_retirados,
+            uso=uso,
         )
         consulta = select(func.count()).select_from(Ocurrencia)
         if filtros:
@@ -952,6 +959,7 @@ class BiodiversidadRepository:
         familia: str | None = None,
         clase: str | None = None,
         offset: int = 0,
+        uso: str = "todo",
     ) -> Sequence[Ocurrencia]:
         """
         Ordena solo las claves. MySQL falla con el error 1038 si el ORDER BY
@@ -976,6 +984,7 @@ class BiodiversidadRepository:
             clase=clase,
             excluir_domesticas=excluir_domesticas,
             excluir_retirados=excluir_retirados,
+            uso=uso,
         )
         if comunidad:
             orden = (

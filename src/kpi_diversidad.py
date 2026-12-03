@@ -16,6 +16,7 @@ if str(_SRC) not in sys.path:
 from database import get_session
 from kpis.diversidad import NOTA_REGISTROS, por_unidad, texto_chao
 from kpis.filtros import FiltroKpi
+from licencias import anadir_argumento_uso
 
 
 def _entero(texto: str | None) -> int | None:
@@ -46,6 +47,7 @@ def main() -> None:
     parser.add_argument("--excluir-duplicados", action="store_true")
     parser.add_argument("--solo-amenazadas", action="store_true")
     parser.add_argument("--umbral", type=float, default=0.01, help="Pendiente del último 10 % por debajo de la cual el muestreo es suficiente.")
+    anadir_argumento_uso(parser)
     args = parser.parse_args()
     paises = tuple(parte.strip().upper() for parte in args.pais.split(",") if parte.strip()) or None
     claves = tuple(int(parte) for parte in args.especies.split(",") if parte.strip()) or None
@@ -63,6 +65,7 @@ def main() -> None:
         excluir_graves=args.excluir_graves,
         excluir_duplicados=args.excluir_duplicados,
         solo_amenazadas=args.solo_amenazadas,
+        uso=args.uso,
     )
     with get_session() as session:
         resultado = por_unidad(session, filtro, args.unidad, umbral=args.umbral)

@@ -194,6 +194,14 @@ def barra_lateral() -> FiltroKpi:
             value=_qp_bool("retirados", True),
             help="Viene marcada: oculta registros que GBIF ya ha retirado.",
         )
+        uso_comercial = st.checkbox(
+            "Solo uso comercial (CC0 y CC BY)",
+            value=_qp_bool("comercial"),
+            help=(
+                "Deja fuera CC BY-NC, otras licencias y las desconocidas. "
+                "Lo que no se puede comprobar no se trata como uso comercial."
+            ),
+        )
         st.caption("Solo lectura. Las descargas se hacen en la ventana de escritorio o con la consola.")
 
     controles = ControlesIndicador(
@@ -211,6 +219,7 @@ def barra_lateral() -> FiltroKpi:
         solo_amenazadas=solo_amenazadas,
         excluir_domesticas=excluir_domesticas,
         excluir_retirados=excluir_retirados,
+        uso="comercial" if uso_comercial else "todo",
     )
     try:
         filtro = filtro_kpi(controles)
@@ -255,6 +264,7 @@ def barra_lateral() -> FiltroKpi:
             "amenazadas": "1" if solo_amenazadas else "0",
             "domesticas": "1" if excluir_domesticas else "0",
             "retirados": "1" if excluir_retirados else "0",
+            "comercial": "1" if uso_comercial else "0",
         }
     )
     st.session_state["filtro_web"] = filtro
@@ -288,6 +298,7 @@ def kwargs_ocurrencias(filtro: FiltroKpi) -> dict[str, Any]:
         "solo_amenazadas": filtro.solo_amenazadas,
         "excluir_domesticas": filtro.excluir_domesticas,
         "excluir_retirados": filtro.excluir_retirados,
+        "uso": filtro.uso,
     }
 
 

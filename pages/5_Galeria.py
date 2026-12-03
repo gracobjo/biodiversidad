@@ -39,8 +39,11 @@ st.title("Galería")
 filtro = barra_lateral()
 clave = clave_cache(filtro)
 kwargs = kwargs_ocurrencias(filtro)
-fotos = fotos_galeria(clave, kwargs, limite=300)
-st.caption(f"{len(fotos)} fotos en la muestra del filtro.")
+fotos, omitidas_nc = fotos_galeria(clave, kwargs, limite=300)
+nota = f"{len(fotos)} fotos en la muestra del filtro."
+if omitidas_nc:
+    nota += f" Fotos omitidas por licencia CC BY-NC: {omitidas_nc}."
+st.caption(nota)
 
 tamano = 48
 paginas = max(1, (len(fotos) + tamano - 1) // tamano)

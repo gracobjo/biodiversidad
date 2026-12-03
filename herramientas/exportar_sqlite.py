@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import sys
+from dataclasses import replace
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -20,6 +21,7 @@ from sqlalchemy import create_engine, or_, select
 from sqlalchemy.orm import Session, sessionmaker
 
 from database import get_session
+from licencias import anadir_argumento_uso
 from gui.comun import intervalo, paises_seleccionados
 from herramientas.migrar import listar_scripts
 from kpis.filtros import FiltroKpi, aplicar
@@ -286,6 +288,7 @@ def main() -> None:
     parser.add_argument("--desde", action="append", default=[], help="Año o fecha inicio (por selección).")
     parser.add_argument("--hasta", action="append", default=[], help="Año o fecha fin (por selección).")
     parser.add_argument("--salida", required=True, help="Ruta del SQLite de destino.")
+    anadir_argumento_uso(parser)
     # Validación de --salida / --help; el agrupado real usa el orden de sys.argv.
     args = parser.parse_args()
     bloques = montar_selecciones_argv(sys.argv[1:])
@@ -302,6 +305,7 @@ def main() -> None:
             )
             for esp, grp, paises, com, desde, hasta in bloques
         ]
+        filtros = [replace(filtro, uso=args.uso) for filtro in filtros]
     resultado = exportar(Path(args.salida), filtros)
     mb = float(resultado["bytes"]) / (1024 * 1024)
     print(

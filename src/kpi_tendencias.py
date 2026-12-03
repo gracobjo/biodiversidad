@@ -15,6 +15,7 @@ if str(_SRC) not in sys.path:
 
 from database import get_session
 from kpis.filtros import FiltroKpi
+from licencias import anadir_argumento_uso
 from kpis.tendencias import NOTA_ANIO_CURSO, por_tendencia
 
 
@@ -44,6 +45,7 @@ def main() -> None:
         default="",
         help="UUIDs de dataset separados por comas; se quitan de la especie y del esfuerzo.",
     )
+    anadir_argumento_uso(parser)
     args = parser.parse_args()
     paises = tuple(parte.strip().upper() for parte in args.pais.split(",") if parte.strip()) or None
     claves = tuple(int(parte) for parte in args.especie.split(",") if parte.strip()) or None
@@ -64,6 +66,7 @@ def main() -> None:
         solo_peninsula=bool(args.solo_peninsula),
         excluir_datasets=excluidos,
         separar_lobo_perro=True,
+        uso=args.uso,
     )
     with get_session() as session:
         resultado = por_tendencia(session, filtro)

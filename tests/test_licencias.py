@@ -8,12 +8,17 @@ from pathlib import Path
 
 import pandas as pd
 import pytest
-from sqlalchemy import create_engine, text
+from sqlalchemy import create_engine, func, select, text
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 
+from datetime import datetime
+
+from galeria_imagenes import foto_permitida
+from kpis.filtros import FiltroKpi, aplicar
+from kpis.publicadores import texto_exclusion_licencia
 from licencias import normalizar_licencia
-from models import Ocurrencia
+from models import Ocurrencia, Taxon
 from repository import BiodiversidadRepository
 from servicio_ingesta import filas_dwca_a_registros, filas_simple_csv_a_registros
 
@@ -171,3 +176,75 @@ def test_dwca_y_simple_csv_guardan_la_licencia(sesion: Session):
     assert sesion.get(Ocurrencia, 502).licencia == "CC-BY-NC"
     assert sesion.get(Ocurrencia, 503).licencia == "CC0"
     assert sesion.get(Ocurrencia, 502).raw_json["license"].endswith("/by-nc/4.0/")
+
+
+def _contar(sesion: Session, filtro: FiltroKpi) -> int:
+    return sesion.scalar(aplicar(select(func.count()).select_from(Ocurrencia), sesion, filtro)) or 0
+
+
+def _cargar_mezcla(sesion: Session) -> None:
+    sesion.add(
+        Taxon(
+            taxon_key=2435261,
+            scientific_name="Lynx pardinus",
+            canonical_name="Lynx pardinus",
+            taxon_rank="SPECIES",
+            taxonomic_status="ACCEPTED",
+            iucn_categoria="VU",
+        )
+    )
+    sesion.flush()
+    BiodiversidadRepository(sesion).upsert_ocurrencias(
+        [
+            {"key": 1, "speciesKey": 2435261, "taxonKey": 2435261, "year": 2020, "countryCode": "ES", "license": "CC BY 4.0", "scientificName": "Lynx pardinus"},
+            {"key": 2, "speciesKey": 2435261, "taxonKey": 2435261, "year": 2020, "countryCode": "ES", "license": "http://creativecommons.org/publicdomain/zero/1.0/legalcode", "scientificName": "Lynx pardinus"},
+            {"key": 3, "speciesKey": 2435261, "taxonKey": 2435261, "year": 2020, "countryCode": "ES", "license": "http://creativecommons.org/licenses/by-nc/4.0/", "scientificName": "Lynx pardinus"},
+            {"key": 4, "speciesKey": 2435261, "taxonKey": 2435261, "year": 2020, "countryCode": "ES", "license": "copyright", "scientificName": "Lynx pardinus"},
+            {"key": 5, "speciesKey": 2435261, "taxonKey": 2435261, "year": 2020, "countryCode": "ES", "scientificName": "Lynx pardinus"},
+            {"key": 6, "speciesKey": 2435261, "taxonKey": 2435261, "year": 2010, "countryCode": "ES", "license": "CC0", "scientificName": "Lynx pardinus"},
+            {"key": 7, "speciesKey": 2435261, "taxonKey": 2435261, "year": 2020, "countryCode": "ES", "license": "CC BY 4.0", "specificEpithet": "familiaris", "scientificName": "Canis familiaris"},
+            {"key": 8, "speciesKey": 2435261, "taxonKey": 2435261, "year": 2020, "countryCode": "ES", "license": "CC BY 4.0", "issues": ["ZERO_COORDINATE"], "scientificName": "Lynx pardinus"},
+            {"key": 9, "speciesKey": 2435261, "taxonKey": 2435261, "year": 2020, "countryCode": "ES", "license": "CC BY-NC 4.0", "scientificName": "Lynx pardinus"},
+        ]
+    )
+    sesion.flush()
+    sesion.get(Ocurrencia, 9).retirado_en = datetime(2026, 1, 1)
+    sesion.flush()
+
+
+def test_uso_comercial_deja_solo_cc0_y_cc_by_y_desglosa(sesion: Session):
+    _cargar_mezcla(sesion)
+    base = FiltroKpi(paises=("ES",), anio_min=2020, anio_max=2020, excluir_retirados=False)
+    assert _contar(sesion, base) == 8
+    comercial = FiltroKpi(paises=("ES",), anio_min=2020, anio_max=2020, excluir_retirados=False, uso="comercial")
+    assert _contar(sesion, comercial) == 4
+    assert texto_exclusion_licencia(sesion, comercial) == (
+        "Excluidos por licencia: 4 (CC BY-NC: 2, desconocida: 1, otra: 1)"
+    )
+    assert texto_exclusion_licencia(sesion, base) == ""
+
+
+def test_uso_comercial_se_combina_con_el_resto_de_filtros(sesion: Session):
+    _cargar_mezcla(sesion)
+    filtro = FiltroKpi(
+        paises=("ES",),
+        anio_min=2020,
+        anio_max=2020,
+        excluir_retirados=True,
+        excluir_domesticas=True,
+        excluir_graves=True,
+        solo_amenazadas=True,
+        uso="comercial",
+    )
+    assert _contar(sesion, filtro) == 2
+    assert texto_exclusion_licencia(sesion, filtro) == (
+        "Excluidos por licencia: 3 (CC BY-NC: 1, desconocida: 1, otra: 1)"
+    )
+    assert _contar(sesion, FiltroKpi(paises=("ES",), anio_min=2020, anio_max=2020, uso="todo")) == 7
+
+
+def test_foto_cc_by_nc_no_se_muestra_en_uso_comercial():
+    url = "http://creativecommons.org/licenses/by-nc/4.0/"
+    assert foto_permitida(url, "todo") is True
+    assert foto_permitida(url, "comercial") is False
+    assert foto_permitida("http://creativecommons.org/licenses/by/4.0/", "comercial") is True

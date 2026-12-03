@@ -77,6 +77,17 @@ def autor_media(item: dict[str, Any]) -> str:
     )
 
 
+def foto_permitida(licencia: str | None, uso: str = "todo") -> bool:
+    """La regla de incrustar no cambia. En uso comercial, CC BY-NC tampoco se muestra."""
+    if not licencia_incrustable(licencia):
+        return False
+    if uso == "comercial":
+        from licencias import normalizar_licencia
+
+        return normalizar_licencia(licencia) in {"CC0", "CC-BY"}
+    return True
+
+
 def licencia_media(item: dict[str, Any]) -> str:
     return (item.get("license") or item.get("licence") or "").strip() or "Licencia no indicada"
 

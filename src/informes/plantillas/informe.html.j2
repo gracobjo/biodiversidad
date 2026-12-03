@@ -313,6 +313,9 @@ dl.vars dd { margin: 0 0 4px; color: var(--muted); font-size: 0.9rem; }
 <section class="seccion" id="fotos">
   <h2>Fotos</h2>
   <p>Solo se incrustan hasta 6 fotos con licencia CC0, CC BY o CC BY-NC. El resto queda enlazado.</p>
+  {% if fotos_omitidas_nc %}
+  <p class="aviso">Fotos omitidas por licencia CC BY-NC: {{ fotos_omitidas_nc }}.</p>
+  {% endif %}
   <div class="fotos">
   {% for f in fotos_ok %}
     <figure class="foto">

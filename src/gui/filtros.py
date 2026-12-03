@@ -203,6 +203,18 @@ def montar_filtros_indicador(pestana: Any) -> None:
         variable=pestana.var_excluir_retirados_kpi,
         command=pestana._marcar_exclusiones,
     ).grid(row=2, column=2, sticky="w", pady=(2, 0))
+    pestana.var_uso_comercial_kpi = tk.BooleanVar(value=False)
+    ttk.Checkbutton(
+        avanzado,
+        text="Solo uso comercial (CC0 y CC BY)",
+        variable=pestana.var_uso_comercial_kpi,
+        command=pestana._marcar_exclusiones,
+    ).grid(row=4, column=0, columnspan=3, sticky="w", pady=(2, 0))
+    ttk.Label(
+        avanzado,
+        text="Deja fuera CC BY-NC, otras licencias y las desconocidas.",
+        wraplength=640,
+    ).grid(row=5, column=0, columnspan=3, sticky="w")
 
     pestana.var_solo_peninsula_kpi = tk.BooleanVar(value=True)
     ttk.Checkbutton(

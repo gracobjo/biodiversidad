@@ -155,6 +155,7 @@ class PestanaIndicadores:
             excluir_incertidumbre=self.var_excluir_incertidumbre_kpi.get(),
             solo_peninsula=self.var_solo_peninsula_kpi.get(),
             excluir_retirados=self.var_excluir_retirados_kpi.get(),
+            uso="comercial" if self.var_uso_comercial_kpi.get() else "todo",
             periodo_a_desde=self.var_periodo_a_desde.get(),
             periodo_a_hasta=self.var_periodo_a_hasta.get(),
             periodo_b_desde=self.var_periodo_b_desde.get(),

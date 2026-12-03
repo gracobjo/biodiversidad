@@ -16,6 +16,7 @@ from kpis.publicadores import (
     pais_publicador_y_pais_avistamiento,
     por_dataset,
     por_organizacion,
+    texto_exclusion_licencia,
     top_registradores,
 )
 from kpis.taxonomia import (
@@ -111,6 +112,9 @@ def filas_indicador(tema: str, session: Session, filtro: FiltroKpi | None = None
     if tema not in constructores:
         raise ValueError(f"No existe el indicador «{tema}».")
     nodos, estado = constructores[tema](session, filtro)
+    aviso_licencia = texto_exclusion_licencia(session, filtro)
+    if aviso_licencia:
+        estado = f"{estado} {aviso_licencia}"
     comparacion = _nodo_comparacion(session, filtro)
     if comparacion is not None:
         nodos = [comparacion, *nodos]
