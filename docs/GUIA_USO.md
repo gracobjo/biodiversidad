@@ -84,7 +84,7 @@ Para llenar la base.
 Para ver los registros uno a uno.
 
 - Filtros: especie, país, fechas (**Desde** / **Hasta**), **comunidad**, **provincia** (GADM, cascada al elegir comunidad) y **localidad** (campo `locality` de GBIF: eliges de la lista o escribes un trozo del nombre).
-- Casillas: *Excluir perro doméstico*, *Solo amenazadas*, *Excluir problemas graves*, *Excluir duplicados probables*, domésticas y retirados.
+- Casillas: *Excluir perro doméstico*, *Solo amenazadas*, *Excluir problemas graves*, *Excluir duplicados probables*, domésticas, retirados y *Solo uso comercial (CC0 y CC BY)*. Esa última viene desmarcada. Si se marca, desaparecen los registros CC BY-NC, con otra licencia o sin licencia conocida, y el contador dice cuántos ha quitado.
 - *Máximo en tabla* limita cuántas filas se muestran (por defecto 200); el total del filtro aparece aunque no quepan todas.
 - Pulsa *Consultar*. La tabla sale ordenada del año más reciente al más antiguo; pulsar una cabecera cambia el orden. *Buscar en la tabla* filtra el texto ya cargado sin volver a la base.
 - Al elegir una fila aparece su ficha a la derecha, con los problemas de calidad traducidos y su gravedad. *Abrir ficha en GBIF* abre el navegador.
@@ -173,7 +173,7 @@ Usa la base que diga `DB_URL` en tu `.env` (la misma que la ventana). Si existe 
 
 ### Las páginas
 
-En la barra lateral izquierda están los filtros y la lista de páginas. **Desde** y **Hasta** aceptan un año (`2015`) o una fecha (`2015-03-01`). La provincia se elige después de la comunidad. **Excluir retirados** viene marcada. En un móvil la barra empieza cerrada.
+En la barra lateral izquierda están los filtros y la lista de páginas. **Desde** y **Hasta** aceptan un año (`2015`) o una fecha (`2015-03-01`). La provincia se elige después de la comunidad. **Excluir retirados** viene marcada. **Solo uso comercial (CC0 y CC BY)** viene desmarcada; si se marca, el enlace lleva `comercial=1`. En un móvil la barra empieza cerrada.
 
 | Página | Qué enseña |
 | --- | --- |
