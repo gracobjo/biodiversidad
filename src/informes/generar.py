@@ -36,7 +36,7 @@ from informes.figuras import paneles_base64
 from kpis.diversidad import por_unidad
 from kpis.espacial import por_especie as espacial_por_especie
 from kpis.filtros import FiltroKpi, aplicar
-from kpis.publicadores import por_dataset, por_organizacion
+from kpis.publicadores import por_dataset, por_licencia, por_organizacion, texto_exclusion_licencia
 from kpis.tendencias import por_tendencia
 from models import Ocurrencia, Taxon
 from repository import BiodiversidadRepository
@@ -299,6 +299,12 @@ def generar_informe(
 
     datasets = por_dataset(session, filtro, limite=10)
     organizaciones = por_organizacion(session, filtro)[:10]
+    licencias = por_licencia(session, filtro)
+    frase_comercial = (
+        "Datos de GBIF con licencia CC0 o CC BY; se cita a los publicadores como exige la licencia"
+        if filtro.uso == "comercial"
+        else ""
+    )
 
     slug = (ficha.get("cientifico") or filtro.familia or filtro.clase or "informe").replace(" ", "_")
     destino = destino or (CARPETA_SALIDAS / f"informe_{slug}_{date.today().isoformat()}.html")
@@ -313,6 +319,9 @@ def generar_informe(
         ficha=ficha,
         nota_uicn="La categoría UICN es la global, no la del Catálogo Español de Especies Amenazadas.",
         calidad=calidad,
+        licencias=licencias,
+        frase_comercial=frase_comercial,
+        aviso_licencia=texto_exclusion_licencia(session, filtro),
         mapa_srcdoc=mapa,
         espacial=espacial,
         tendencias=tendencias,

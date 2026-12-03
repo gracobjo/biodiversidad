@@ -243,6 +243,41 @@ def test_uso_comercial_se_combina_con_el_resto_de_filtros(sesion: Session):
     assert _contar(sesion, FiltroKpi(paises=("ES",), anio_min=2020, anio_max=2020, uso="todo")) == 7
 
 
+def test_publicadores_incluye_la_tabla_de_licencias(sesion: Session):
+    from kpis.vista import filas_indicador
+
+    _cargar_mezcla(sesion)
+    nodos, estado = filas_indicador(
+        "publicadores",
+        sesion,
+        FiltroKpi(paises=("ES",), anio_min=2020, anio_max=2020, excluir_retirados=False, uso="comercial"),
+    )
+    titulos = [nodo.titulo for nodo in nodos]
+    assert "Licencia de los registros" in titulos
+    assert "Excluidos por licencia:" in estado
+
+
+def test_informe_comercial_cita_la_licencia_y_la_tabla(sesion: Session, tmp_path):
+    from unittest.mock import patch
+
+    from informes.generar import generar_informe
+
+    _cargar_mezcla(sesion)
+    destino = tmp_path / "informe.html"
+    with patch("informes.generar.paneles_base64", return_value=[]):
+        with patch("informes.generar._mapa_srcdoc", return_value=""):
+            with patch("informes.generar.cargar_miniatura", side_effect=RuntimeError("sin red")):
+                generar_informe(
+                    sesion,
+                    FiltroKpi(paises=("ES",), anio_min=2020, anio_max=2020, uso="comercial"),
+                    destino=destino,
+                )
+    html = destino.read_text(encoding="utf-8")
+    assert html.count("Licencia de los registros") >= 2
+    assert "Datos de GBIF con licencia CC0 o CC BY; se cita a los publicadores como exige la licencia" in html
+    assert "CC-BY" in html
+
+
 def test_foto_cc_by_nc_no_se_muestra_en_uso_comercial():
     url = "http://creativecommons.org/licenses/by-nc/4.0/"
     assert foto_permitida(url, "todo") is True
