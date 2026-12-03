@@ -11,7 +11,9 @@ Sirve para **ver las especies** antes de elegir cuáles bajar. Un ranking único
 - Magnoliopsida y Liliopsida
 - Aves
 
-La misma lista la muestra la interfaz, en el botón **Especies con coordenadas**.
+> **Nota.** El fragmento de código de más abajo importa `ingesta_gbif_sqlite`, que ya no existe. La lista vigente está en Traer datos de GBIF (*Cargar especies disponibles*) y en `notebooks/gbif_especies_por_clase_es_pt.ipynb`.
+
+La misma lista la muestra Traer datos de GBIF, en *Cargar especies disponibles*.
 
 El entorno virtual es la carpeta `.venv`. El kernel del cuaderno es **Python (biodiversidad)** (intérprete `.venv\Scripts\python.exe`). Si una celda se queda en `[*]` y no imprime el intérprete, interrumpe la ejecución y vuelve a lanzarla con ese kernel. Si una clase no responde, se omite y la celda termina con el resto.
 

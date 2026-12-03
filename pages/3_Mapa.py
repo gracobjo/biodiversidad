@@ -17,8 +17,6 @@ from web.datos import tabla_mapa
 from web.sesion import preparar
 from web.filtros import barra_lateral, clave_cache, kwargs_ocurrencias
 
-st.set_page_config(page_title="Mapa", layout="wide")
-
 preparar()
 st.title("Mapa")
 
@@ -35,9 +33,9 @@ else:
     except ValueError as exc:
         st.error(str(exc))
     else:
-        nota = f"{pintados:,} puntos en el mapa"
+        nota = f"Mapa del filtro: {pintados:,} puntos agrupados. Se pueden encender el calor, la extensión y las celdas de 10 km."
         if recortado:
-            nota += " (recortado al máximo de la Fase 6)."
+            nota += " Como máximo se dibujan 2.500 puntos."
         st.caption(nota)
         st_folium(mapa, width=None, height=640, returned_objects=[])
 

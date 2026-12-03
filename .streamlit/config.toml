@@ -1,0 +1,3 @@
+[client]
+# Oculta el botón Deploy (inglés) de la barra de desarrollo.
+toolbarMode = "viewer"

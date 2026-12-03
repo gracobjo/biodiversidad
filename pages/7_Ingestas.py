@@ -16,8 +16,6 @@ from models import Ingesta
 from servicio_ingesta import listar_ingestas
 from web.sesion import preparar, sesion_bd
 
-st.set_page_config(page_title="Ingestas", layout="wide")
-
 preparar()
 st.title("Ingestas")
 st.caption("Historial de descargas. Solo lectura: no se lanza ninguna ingesta desde la web.")

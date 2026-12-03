@@ -106,10 +106,17 @@ class BiodiversidadApp(tk.Tk):
             font=("Segoe UI", 10, "bold"),
         )
         self.lbl_estado_bd.pack(side="left")
+        grupo_botones = ttk.Frame(barra_top)
         self.btn_actualizar_conteos = ttk.Button(
-            barra_top, text="Actualizar conteos", command=self._actualizar_conteos_manual
+            grupo_botones, text="Actualizar conteos", command=self._actualizar_conteos_manual
         )
-        self.btn_actualizar_conteos.pack(side="right")
+        self.btn_salir = ttk.Button(grupo_botones, text="SALIR", command=self._salir)
+        self.btn_actualizar_conteos.pack(side="left")
+        self.btn_salir.pack(side="left", padx=(8, 0))
+        grupo_botones.update_idletasks()
+        # El centro de «Actualizar conteos» queda en el centro de la barra; SALIR va a su derecha.
+        desplazamiento = (self.btn_salir.winfo_reqwidth() + 8) // 2
+        grupo_botones.place(relx=0.5, rely=0.5, anchor="center", x=desplazamiento)
 
         self.notebook = ttk.Notebook(self)
         self.notebook.pack(fill="both", expand=True, padx=12, pady=(0, 12))
@@ -149,6 +156,9 @@ class BiodiversidadApp(tk.Tk):
 
     def _tras_descarga(self) -> None:
         self.refrescar_resumen_bd(luego_consultar=True)
+
+    def _salir(self) -> None:
+        self.destroy()
 
     def _actualizar_conteos_manual(self) -> None:
         self.btn_actualizar_conteos.configure(state="disabled")

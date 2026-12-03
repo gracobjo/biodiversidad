@@ -111,8 +111,10 @@ def barra_lateral() -> FiltroKpi:
     if qp_grupo and qp_grupo in familias and familia_qp in ("", "Todas las familias"):
         familia_qp = qp_grupo
 
+    ayuda_fecha = "Año (2015) o fecha (2015-03-01). Vacío no pone límite."
     with st.sidebar:
-        st.header("Filtros")
+        # Párrafo, no encabezado: el título de la página (h1) debe ir primero.
+        st.markdown("**Filtros**")
         pais = st.selectbox(
             "País",
             opciones_pais,
@@ -120,8 +122,18 @@ def barra_lateral() -> FiltroKpi:
             if _qp_get("pais", "ES + PT") in opciones_pais
             else 1,
         )
-        desde = st.text_input("Desde", value=_qp_get("desde", ""))
-        hasta = st.text_input("Hasta", value=_qp_get("hasta", ""))
+        desde = st.text_input(
+            "Desde",
+            value=_qp_get("desde", ""),
+            placeholder="2015 o 2015-03-01",
+            help=ayuda_fecha,
+        )
+        hasta = st.text_input(
+            "Hasta",
+            value=_qp_get("hasta", ""),
+            placeholder="2015 o 2015-03-01",
+            help=ayuda_fecha,
+        )
         comunidad = st.selectbox(
             "Comunidad",
             ["Todas las comunidades", *comunidades],
@@ -135,12 +147,16 @@ def barra_lateral() -> FiltroKpi:
         else:
             provincias = provincias_web(comunidad)
         qp_prov = _qp_get("provincia")
+        sin_comunidad = comunidad == "Todas las comunidades"
         provincia = st.selectbox(
             "Provincia",
             ["Todas las provincias", *provincias],
             index=0 if qp_prov not in provincias else provincias.index(qp_prov) + 1,
-            disabled=comunidad == "Todas las comunidades",
+            disabled=sin_comunidad,
+            help="Elige antes una comunidad." if sin_comunidad else None,
         )
+        if sin_comunidad:
+            st.caption("Elige una comunidad para ver sus provincias.")
         familia = st.selectbox(
             "Familia",
             familias,
@@ -153,12 +169,32 @@ def barra_lateral() -> FiltroKpi:
                 nombres_esp = [*nombres_esp, et]
         pre = [n for n in pre_etiquetas if n in nombres_esp]
         especies = st.multiselect("Especies", nombres_esp, default=pre)
-        excluir_graves = st.checkbox("Excluir problemas graves", value=_qp_bool("graves"))
-        excluir_duplicados = st.checkbox("Excluir duplicados probables", value=_qp_bool("duplicados"))
-        solo_amenazadas = st.checkbox("Solo amenazadas (CR, EN, VU)", value=_qp_bool("amenazadas"))
-        excluir_domesticas = st.checkbox("Excluir especies domésticas", value=_qp_bool("domesticas"))
-        excluir_retirados = st.checkbox("Excluir retirados", value=_qp_bool("retirados", True))
-        st.caption("Solo lectura: las ingestas siguen en la GUI Tkinter y en la CLI.")
+        excluir_graves = st.checkbox(
+            "Excluir problemas graves",
+            value=_qp_bool("graves"),
+            help="Coordenada inválida, país que no cuadra o fecha inválida.",
+        )
+        excluir_duplicados = st.checkbox(
+            "Excluir duplicados probables",
+            value=_qp_bool("duplicados"),
+            help="Mismo taxón, mismo día y mismo lugar, publicados en datasets distintos.",
+        )
+        solo_amenazadas = st.checkbox(
+            "Solo amenazadas (CR, EN, VU)",
+            value=_qp_bool("amenazadas"),
+            help="Categoría global de la UICN, no la del Catálogo Español.",
+        )
+        excluir_domesticas = st.checkbox(
+            "Excluir especies domésticas",
+            value=_qp_bool("domesticas"),
+            help="Persona, ganado y mascotas. El jabalí se queda.",
+        )
+        excluir_retirados = st.checkbox(
+            "Excluir retirados",
+            value=_qp_bool("retirados", True),
+            help="Viene marcada: oculta registros que GBIF ya ha retirado.",
+        )
+        st.caption("Solo lectura. Las descargas se hacen en la ventana de escritorio o con la consola.")
 
     controles = ControlesIndicador(
         pais=pais,

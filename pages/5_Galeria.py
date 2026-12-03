@@ -16,7 +16,22 @@ from web.datos import fotos_galeria
 from web.sesion import preparar
 from web.filtros import barra_lateral, clave_cache, kwargs_ocurrencias
 
-st.set_page_config(page_title="Galería", layout="wide")
+
+def _licencia_corta(texto: str | None) -> str:
+    bajo = (texto or "").lower()
+    for codigo, etiqueta in (
+        ("by-nc-nd", "CC BY-NC-ND"),
+        ("by-nc-sa", "CC BY-NC-SA"),
+        ("by-nc", "CC BY-NC"),
+        ("by-nd", "CC BY-ND"),
+        ("by-sa", "CC BY-SA"),
+        ("cc0", "CC0"),
+        ("/by/", "CC BY"),
+    ):
+        if codigo in bajo:
+            return etiqueta
+    return texto or "licencia no indicada"
+
 
 preparar()
 st.title("Galería")
@@ -25,21 +40,26 @@ filtro = barra_lateral()
 clave = clave_cache(filtro)
 kwargs = kwargs_ocurrencias(filtro)
 fotos = fotos_galeria(clave, kwargs, limite=300)
-st.caption(f"{len(fotos)} fotos StillImage en la muestra del filtro.")
+st.caption(f"{len(fotos)} fotos en la muestra del filtro.")
 
 tamano = 48
 paginas = max(1, (len(fotos) + tamano - 1) // tamano)
 pagina = st.number_input("Página", min_value=1, max_value=paginas, value=1, step=1)
 lote = fotos[(pagina - 1) * tamano : pagina * tamano]
 
-cols = st.columns(6)
-for i, item in enumerate(lote):
-    with cols[i % 6]:
+rejilla = st.container(horizontal=True, wrap=True)
+for item in lote:
+    nombre = item["nombre"] or "registro sin nombre"
+    autor = item["autor"] or "autor no indicado"
+    with rejilla, st.container(width=220, border=True):
         try:
             ruta = cargar_miniatura(item["key"], item["identifier"])
-            st.image(str(ruta), use_container_width=True)
+            st.image(str(ruta), width="stretch", alt=f"Foto de {nombre}, {autor}")
         except Exception:
-            st.write("(sin miniatura)")
-        st.caption(f"{item['nombre'] or ''}\n{item['autor']} · {item['licencia']}")
-        st.markdown(f"[GBIF]({item['gbif_url']}) · [original]({item['identifier']})")
+            st.caption(f"Miniatura no disponible de {nombre}")
+        st.caption(f"{nombre}\n{autor} · {_licencia_corta(item['licencia'])}")
+        st.markdown(
+            f"[Ficha de {nombre} en GBIF]({item['gbif_url']}) · "
+            f"[Foto original de {nombre}]({item['identifier']})"
+        )
 

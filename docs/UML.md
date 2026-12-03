@@ -89,4 +89,26 @@ sequenceDiagram
   SI-->>UI: ResumenIngesta (DOI, trozos, conteos)
 ```
 
-Pipeline narrado: [documentacion_del_pipeline.md](./documentacion_del_pipeline.md).
+Pipeline narrado: [documentacion_del_pipeline.md](./documentacion_del_pipeline.md). Los casos CU-08 a CU-15 de [CASOS_DE_USO.md](./CASOS_DE_USO.md) y los RF de [ESPECIFICACION_REQUISITOS.md](./ESPECIFICACION_REQUISITOS.md) describen esta ventana, no la de la 0.1.
+
+## 5. Proporción del informe
+
+La proporción no sale de las ocurrencias ya guardadas. Hace falta el denominador de la clase.
+
+```mermaid
+sequenceDiagram
+  participant U as Usuario
+  participant E as herramientas.esfuerzo
+  participant GBIF as API GBIF
+  participant DB as esfuerzo_referencia
+  participant I as Informe
+
+  U->>E: --clase Mammalia --paises ES,PT
+  E->>GBIF: facetas month por año
+  E->>DB: totales de la clase
+  U->>I: Generar informe
+  I->>DB: lee el denominador
+  I-->>U: gráfico de proporción
+```
+
+Si esa tabla está vacía para el filtro, el informe dibuja los registros por año y el título dice que no es la proporción.

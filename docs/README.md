@@ -6,10 +6,15 @@ Bienvenido a la documentación completa del proyecto de exploración de biodiver
 
 ## 🗂️ Estructura de Documentación
 
-### 1. **[MANUAL_USUARIO.md](./MANUAL_USUARIO.md)** 👤
-**Para:** Usuarios finales, investigadores, analistas de datos.
+### 0. **[GUIA_USO.md](./GUIA_USO.md)** 
+**Para:** quien va a usar la aplicación ahora.
 
-**Contenido:** las secciones 1 a 4 describen los cuadernos 01 y 04. La especificación vigente de toda la aplicación (cualquier especie, país y periodo, SQLite, MySQL, las dos ventanas y los indicadores) está en [ESPECIFICACION_REQUISITOS.md](./ESPECIFICACION_REQUISITOS.md) (RF-01 a RF-22) y en [CASOS_DE_USO.md](./CASOS_DE_USO.md) (CU-01 a CU-15).
+**Contenido:** instalación, ventana Tkinter (incluido *SALIR*), consola, esfuerzo antes de la proporción, informe, Streamlit y problemas frecuentes. Empieza por aquí. El arranque corto está en [INICIO_RAPIDO.md](./INICIO_RAPIDO.md).
+
+### 1. **[MANUAL_USUARIO.md](./MANUAL_USUARIO.md)** 👤
+**Para:** quien lee los cuadernos 01 y 04 o el detalle denso de la GUI.
+
+**Contenido:** las secciones 1 a 4 describen los cuadernos 01 y 04. La especificación vigente (una sola ventana, `app_tkinter.py`, SQLite o MySQL) está en [ESPECIFICACION_REQUISITOS.md](./ESPECIFICACION_REQUISITOS.md) (RF-01 a RF-22) y en [CASOS_DE_USO.md](./CASOS_DE_USO.md) (CU-01 a CU-15). Si el manual y la guía discrepan, manda [GUIA_USO.md](./GUIA_USO.md).
 
 - ✅ **Requisitos del cuaderno de exploración:** 9 RF (resolución taxonómica, consulta multicriterio, sesión HTTP, normalización territorial, etc.)
 - ✅ **Requisitos no funcionales de ese cuaderno:** 8 FNF (rendimiento, confiabilidad, escalabilidad, reproducibilidad, interoperabilidad, usabilidad, seguridad, mantenibilidad)
@@ -83,18 +88,17 @@ Quince casos, del cuaderno de mortalidad al catálogo por clases, la carga SQLit
 ### 7. **[UML.md](./UML.md)**
 Casos de uso, componentes, la ventana ORM (`app_tkinter.py`, `BiodiversidadRepository` y las entidades de `models.py`), los indicadores de `src/kpis/`, secuencias de ingesta y de filtrado, actividad y los dos modelos entidad-relación.
 
-### 8. Pipelines
-- [documentacion_del_pipeline_gbif_y_sqlite.md](./documentacion_del_pipeline_gbif_y_sqlite.md)
-- [documentacion_del_pipeline_gbif_y_mysql_8.md](./documentacion_del_pipeline_gbif_y_mysql_8.md). La sección 4.9 describe los indicadores de `src/kpis/`, la pestaña Indicadores (tabla y gráfico) y los lanzadores `src/kpi_*.py`. La sección 5.3 describe el cuaderno que explica el ORM y consulta MySQL.
+### 8. Pipeline
+- [documentacion_del_pipeline.md](./documentacion_del_pipeline.md): ingesta, KPIs, informe y publicación. Los dos documentos separados de SQLite y de MySQL de la 0.1 ya no están.
 
 ---
 
 ## 🚀 Rutas de Lectura Recomendadas
 
 ### 🎯 Si eres **usuario final/investigador:**
-1. Comienza con **MANUAL_USUARIO.md** (secciones 1-3: RF, FNF, CU)
-2. Lee "Guía de inicio rápido" (sección 5)
-3. Consulta "Troubleshooting" según necesites
+1. Comienza con **GUIA_USO.md**
+2. Si vas a los cuadernos, sigue con **MANUAL_USUARIO.md** (secciones de los cuadernos 01 y 04) y **CUADERNOS.md**
+3. Consulta el troubleshooting de la guía según necesites
 
 **Tiempo:** ~20 minutos
 
@@ -203,6 +207,7 @@ Si encuentras:
 | 1.5 | 2026-11-27 | La ventana abre Traer datos, Consultar e Indicadores. El indicador se ve también en gráfico y la tabla se puede contraer |
 | 1.6 | 2026-11-28 | Indicadores compara varias especies de una familia, en una comunidad y provincia. Traer datos busca el país por su nombre. Las listas usan el nombre canónico, sin la cita del autor |
 | 1.7 | 2026-11-28 | El cuaderno `consultas_orm_mysql.ipynb` explica el mapeo ORM y consulta MySQL sin escribir ni llamar a GBIF |
+| 1.8 | 2026-12-03 | La guía de uso es el punto de entrada. Requisitos y casos dejan de citar `interfaz_gbif.py` y los scripts de ingesta retirados. El índice ya no enlaza los pipelines SQLite/MySQL de la 0.1 |
 
 ---
 
@@ -214,7 +219,7 @@ Si encuentras:
 
 ---
 
-**Última actualización:** 2026-11-28  
+**Última actualización:** 2026-12-03  
 **Ubicación:** `docs/` (esta carpeta)
 
 ---
@@ -223,7 +228,7 @@ Si encuentras:
 
 ¿Listo para empezar? Sigue estos pasos:
 
-1. **Comprende la aplicación:** Lee el [README de la raíz](../readme.md). Las secciones 1-3 de [MANUAL_USUARIO.md](./MANUAL_USUARIO.md) son la muestra del cuaderno 01 (*Canis lupus* en España)
+1. **Comprende la aplicación:** Lee [GUIA_USO.md](./GUIA_USO.md) y el [README de la raíz](../readme.md). Las secciones 1-3 de [MANUAL_USUARIO.md](./MANUAL_USUARIO.md) son la muestra del cuaderno 01 (*Canis lupus* en España)
 2. **Entiende la API:** Lee [GUIA_API_GBIF.md](./GUIA_API_GBIF.md) secciones 1-3
 3. **Ejecuta el código:** Abre `notebooks/exploracion_01_canis_lupus_espana_mortalidad.ipynb`. La guía de todos los cuadernos es [CUADERNOS.md](./CUADERNOS.md).
 4. **Explora los datos:** Abre `registros_biodiversidad_gbif.csv` en Excel/pandas

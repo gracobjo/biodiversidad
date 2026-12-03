@@ -16,8 +16,6 @@ from web.datos import catalogo_web, metricas_resumen
 from web.sesion import preparar
 from web.filtros import barra_lateral, clave_cache, kwargs_ocurrencias
 
-st.set_page_config(page_title="Resumen", layout="wide")
-
 preparar()
 st.title("Resumen")
 st.caption(destino_en_uso())

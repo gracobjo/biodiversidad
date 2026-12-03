@@ -37,7 +37,8 @@ servicio_ingesta  ──►  BiodiversidadRepository  ──►  MySQL / SQLite
 - Repositorio: `buscar_ocurrencias` / `contar_ocurrencias` (filtra `species_key` o `taxon_key`, respeta `retirado_en`).
 - Fachada pandas para cuadernos: `consulta_gbif.cargar_ocurrencias`.
 - Indicadores: `src/kpis/` y lanzadores `src/kpi_*.py`.
-- Informe: `src/informes/generar.py` (GUI y web).
+- Proporción del informe: antes, `uv run python -m herramientas.esfuerzo --clase Mammalia --paises ES,PT`. Sin esa tabla, el gráfico es la serie de registros por año.
+- Informe: `src/informes/generar.py` (GUI y web). El HTML explica cada variable. En Windows el PDF se imprime desde el navegador.
 
 ## Publicación web
 

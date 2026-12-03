@@ -342,8 +342,10 @@ def _espacial(session: Session, filtro: FiltroKpi) -> list[tuple[str, Figure]]:
 
 def _tendencias(session: Session, filtro: FiltroKpi) -> list[tuple[str, Figure]]:
     resultado = por_tendencia(session, filtro)
+    tiene_proporcion = any(punto.proporcion is not None for punto in resultado.serie)
+    titulo = "Proporción normalizada" if tiene_proporcion else "Serie anual"
     return [
-        ("Proporción normalizada", _linea_tendencia(resultado)),
+        (titulo, _linea_tendencia(resultado)),
         ("Fenología mensual", _barras_fenologia(resultado)),
     ]
 
@@ -352,49 +354,76 @@ def _linea_tendencia(resultado) -> Figure:
     figura = _figura(4.8)
     serie = list(resultado.serie)
     if not serie:
-        return _vacia(figura, "Proporción especie / grupo de referencia")
+        return _vacia(
+            figura,
+            "Proporción especie / grupo de referencia",
+            "Sin serie anual.\nFalta el esfuerzo de referencia\n(herramientas.esfuerzo).",
+        )
+    usa_proporcion = any(punto.proporcion is not None for punto in serie)
     eje = figura.add_subplot(1, 1, 1)
-    eje.set_title("Proporción especie / grupo de referencia")
-    cerrados = [punto for punto in serie if not punto.en_curso and punto.proporcion is not None]
+    if usa_proporcion:
+        eje.set_title("Proporción especie / grupo de referencia")
+        etiqueta = "Proporción"
+        eje_y = "Proporción"
+
+        def valor(punto) -> float:
+            return float(punto.proporcion)
+    else:
+        eje.set_title("Registros por año\n(sin esfuerzo de referencia: no es la proporción)")
+        etiqueta = "Registros"
+        eje_y = "Registros"
+
+        def valor(punto) -> float:
+            return float(punto.registros)
+
+    cerrados = [punto for punto in serie if not punto.en_curso and (punto.proporcion is not None or not usa_proporcion)]
     if cerrados:
         eje.plot(
             [punto.anio for punto in cerrados],
-            [punto.proporcion for punto in cerrados],
+            [valor(punto) for punto in cerrados],
             color=_COLOR,
             marker="o",
-            label="Proporción",
+            label=etiqueta,
         )
         no_fiables = [punto for punto in cerrados if not punto.fiable]
         if no_fiables:
             eje.scatter(
                 [punto.anio for punto in no_fiables],
-                [punto.proporcion for punto in no_fiables],
+                [valor(punto) for punto in no_fiables],
                 color=_COLORES[3],
                 marker="x",
                 s=60,
                 zorder=4,
                 label="No fiable",
             )
-    en_curso = [punto for punto in serie if punto.en_curso and punto.proporcion is not None]
+    en_curso = [punto for punto in serie if punto.en_curso and (punto.proporcion is not None or not usa_proporcion)]
     if en_curso:
         eje.scatter(
             [punto.anio for punto in en_curso],
-            [punto.proporcion for punto in en_curso],
+            [valor(punto) for punto in en_curso],
             color=_COLORES[1],
             marker="D",
             s=50,
             zorder=3,
             label="Año en curso",
         )
-    t = resultado.tendencia_normalizada
+    t = resultado.tendencia_normalizada if usa_proporcion else resultado.tendencia_bruta
     if t is not None and len(cerrados) >= 2:
         anios = [punto.anio for punto in cerrados]
         x0, x1 = min(anios), max(anios)
         y0 = t.intercepto + t.pendiente * x0
         y1 = t.intercepto + t.pendiente * x1
         eje.plot([x0, x1], [y0, y1], color=_COLORES[2], linestyle="--", label=f"Theil-Sen (p={t.p_valor:.3f})")
+    anios_eje = sorted({punto.anio for punto in serie})
+    eje.set_xlim(min(anios_eje) - 0.5, max(anios_eje) + 0.5)
+    eje.set_xticks(anios_eje)
+    eje.tick_params(axis="x", labelrotation=0 if len(anios_eje) <= 8 else 35, labelsize=8)
+    dibujados = cerrados + en_curso
+    if dibujados:
+        techo = max(valor(punto) for punto in dibujados)
+        eje.set_ylim(0, techo * 1.25 if techo > 0 else 1)
     eje.set_xlabel("Año")
-    eje.set_ylabel("Proporción")
+    eje.set_ylabel(eje_y)
     eje.grid(axis="y", linestyle=":", alpha=0.6)
     _leyenda_si_hay(eje)
     return figura

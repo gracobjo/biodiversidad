@@ -66,7 +66,7 @@ Es la aplicación completa: la única que descarga datos de GBIF y escribe en la
 uv run python app_tkinter.py
 ```
 
-Arriba se ve a qué base está conectada (sin la contraseña) y cuántas ocurrencias y datasets tiene. *Actualizar conteos* vuelve a consultar los totales de taxones, organizaciones, datasets y ocurrencias, y recarga los catálogos de especies, países y territorios usados por los filtros; no descarga ni modifica ocurrencias. Mientras trabaja, muestra el estado de actualización y, al terminar, la hora del último refresco. Si falla, avisa del error. Las descargas corren en segundo plano, así que la ventana no se congela y se pueden cancelar. Hay cuatro pestañas.
+Arriba se ve a qué base está conectada (sin la contraseña) y cuántas ocurrencias y datasets tiene. *Actualizar conteos* vuelve a consultar los totales de taxones, organizaciones, datasets y ocurrencias, y recarga los catálogos de especies, países y territorios usados por los filtros; no descarga ni modifica ocurrencias. *SALIR*, justo a su derecha, cierra la ventana. Mientras *Actualizar conteos* trabaja, muestra el estado de actualización y, al terminar, la hora del último refresco. Si falla, avisa del error. Las descargas corren en segundo plano, así que la ventana no se congela y se pueden cancelar. Hay cuatro pestañas.
 
 ### Traer datos de GBIF
 
@@ -107,7 +107,7 @@ Para los números y gráficos. Eliges un tema a la izquierda, los filtros (terri
 | Quién publica | Datasets y organizaciones que aportan los datos. |
 | Diversidad | Riqueza, Chao1 con intervalo, Shannon, Pielou y Simpson por comunidad o celda. |
 | Espacial | EOO, AOO y celdas de 10 km, con referencia al criterio B de la UICN. |
-| Tendencias y fenología | Serie anual corregida por esfuerzo, Theil-Sen y Mann-Kendall, meses de actividad. |
+| Tendencias y fenología | Serie anual. Si ya corriste `herramientas.esfuerzo`, también la proporción respecto a la clase; si no, el gráfico muestra los registros por año. Theil-Sen, Mann-Kendall y meses de actividad. |
 
 En Diversidad, el gráfico muestra la riqueza observada de hasta ocho comunidades incluso cuando no se cumplen los mínimos para calcular Chao1; en ese caso indica «Chao1 no calculado». Si tampoco se pueden calcular curvas de acumulación, el panel lo indica como datos insuficientes.
 
@@ -120,7 +120,7 @@ En los filtros, los campos quedan agrupados por territorio, familia y fechas. En
 Casillas útiles: *Separar lobo y perro* (parte *Canis lupus* por el epíteto), *Excluir especies domésticas* (marcada por defecto en Diversidad), periodos A y B para comparar. *Contraer datos* esconde la tabla para ver solo el gráfico. Abajo hay dos botones:
 
 - *Exportar cuadrícula:* un GeoJSON de las celdas de 10 km para abrir en QGIS.
-- *Generar informe:* un HTML único con resumen, calidad, mapa, espacial, tendencias, publicadores, fotos y la cita de los datos. Para PDF, ábrelo en el navegador e imprime a PDF.
+- *Generar informe:* un HTML único con resumen, calidad, mapa, espacial, tendencias, publicadores, fotos y la cita de los datos. Bajo cada sección hay una nota de qué significa cada variable. Para PDF, ábrelo en el navegador e imprime a PDF. La proporción del informe solo sale si antes ejecutaste `herramientas.esfuerzo` para esa clase y esos países; si no, ese gráfico es la serie de registros por año.
 
 ### Galería
 
@@ -137,7 +137,7 @@ Todo lo que hace la ventana se puede hacer también desde PowerShell, útil para
 | `descargar` | Descarga normal (hasta `DESCARGA_MAX`). | `…descargar --especie "Lynx pardinus" --paises ES,PT --desde 2015 --hasta 2025` |
 | `ingestar` | Descarga masiva: parte por año o latitud, incremental o Download API. | `…ingestar --especie Mammalia --paises ES --desde 2024 --hasta 2024 --solo-estimar` |
 | `eliminar_ocurrencia` | Elimina una ocurrencia de la base local por su clave GBIF. | `…eliminar_ocurrencia --clave 123456789 --si` |
-| `esfuerzo` | Guarda el esfuerzo de muestreo de una clase, necesario para las tendencias. | `…esfuerzo --clase Mammalia --paises ES,PT --desde 2015 --hasta 2025` |
+| `esfuerzo` | Guarda el esfuerzo de muestreo de una clase. Hace falta **antes** de generar un informe si quieres la proporción, no la serie bruta. `--clase` es obligatorio. | `…esfuerzo --clase Mammalia --paises ES,PT --desde 2015 --hasta 2025` |
 | `informe` | Genera el informe HTML. | `…informe --especie "Lynx pardinus" --paises ES,PT --desde 2015 --hasta 2025 --comparar 2015-2019,2020-2025` |
 | `enriquecer_taxones` | Pide a GBIF nombres comunes y categoría UICN de las especies guardadas. | `…enriquecer_taxones` |
 | `reparar_taxones` | Rellena fichas de taxón que falten (`--simular` para ver sin escribir). | `…reparar_taxones --simular` |
@@ -173,12 +173,13 @@ Usa la base que diga `DB_URL` en tu `.env` (la misma que la ventana). Si existe 
 
 ### Las páginas
 
-En la barra lateral izquierda están los filtros (especie o grupo, países, comunidad, provincia, fechas y las casillas de graves, duplicados, amenazadas, domésticas y retirados) y la lista de páginas:
+En la barra lateral izquierda están los filtros y la lista de páginas. **Desde** y **Hasta** aceptan un año (`2015`) o una fecha (`2015-03-01`). La provincia se elige después de la comunidad. **Excluir retirados** viene marcada. En un móvil la barra empieza cerrada.
 
 | Página | Qué enseña |
 | --- | --- |
+| Inicio | Cifras del filtro y de la base. |
 | Resumen | Cifras principales del filtro: registros, especies, años, comunidades. |
-| Consultar | Tabla de registros paginada (Anterior / Siguiente), con descarga en CSV. |
+| Consultar | Tabla de registros paginada, con descarga en CSV. |
 | Mapa | El mismo mapa de la ventana: puntos, calor, EOO y celdas. |
 | Indicadores | Los temas de la pestaña Indicadores, con tabla y gráfico. |
 | Galería | Fotos de los registros con licencia y autor. |
@@ -234,7 +235,7 @@ Unos veinte minutos para ver casi todo de principio a fin.
    ```
 
 3. **Mira los registros.** Pestaña *Consultar*, mismo filtro; opcionalmente acota provincia o localidad. Marca *Excluir problemas graves* y *Excluir duplicados probables*. Elige una fila y lee su ficha; luego *Ver mapa* y enciende las capas de calor y de celdas.
-4. **Indicadores.** Tema *Espacial*: verás el EOO y el AOO y cuántos registros se han quitado por coordenadas generalizadas (iNaturalist difumina el lince a unos 28 km por ser especie sensible). Tema *Tendencias y fenología*: serie anual corregida por esfuerzo, pendiente y meses de más actividad. Prueba los periodos A 2015–2019 y B 2020–2025.
+4. **Indicadores.** Tema *Espacial*: verás el EOO y el AOO y cuántos registros se han quitado por coordenadas generalizadas (iNaturalist difumina el lince a unos 28 km por ser especie sensible). Tema *Tendencias y fenología*: si el paso 2 terminó bien, la serie es la proporción respecto a Mammalia; si no, verás los registros por año. Prueba los periodos A 2015–2019 y B 2020–2025.
 5. **Fotos.** Pestaña *Galería* → *Cargar fotos*.
 6. **Informe.** En Indicadores, *Generar informe*; se abre un HTML con todo lo anterior y la forma de citar los datos.
 7. **Web.** `uv run streamlit run app_web.py`, elige el lince en la barra lateral y recorre Resumen, Mapa e Indicadores. Copia la URL: lleva el filtro dentro.
@@ -249,7 +250,7 @@ Los datos de GBIF son registros de presencia, no censos. La aplicación lo recue
 - **Categoría UICN:** es la global, no la del Catálogo Español de Especies Amenazadas. El conejo sale EN a escala mundial aunque aquí sea abundante.
 - **EOO y AOO:** son una aproximación con datos de presencia, no una evaluación oficial. Si el filtro mezcla península e islas, el EOO incluye mar.
 - **Coordenadas generalizadas:** registros que el publicador difumina a propósito por ser especie sensible. Se quitan de las medidas espaciales y la tabla dice cuántos.
-- **Tendencias:** hacen falta al menos 6 años cerrados. El año en curso queda fuera y los dos últimos pueden estar incompletos por el retraso con que llegan los datos a GBIF. Sin esfuerzo de referencia, la serie es bruta y lo avisa.
+- **Tendencias:** hacen falta al menos 6 años cerrados. El año en curso queda fuera y los dos últimos pueden estar incompletos por el retraso con que llegan los datos a GBIF. Sin esfuerzo de referencia, el gráfico es la serie bruta (registros por año) y el título lo dice. La proporción especie / grupo de referencia aparece en el informe generado **después** de `herramientas.esfuerzo --clase …`. Un informe ya escrito no cambia solo.
 - **Lobo y perro:** *Canis lupus* incluye al perro en GBIF. Usa *Separar lobo y perro* / *Excluir perro doméstico*; en la muestra inicial de 600 registros, 307 eran perros (51,2 %).
 - **Domésticas:** en Diversidad se excluyen por defecto (persona, gato, vaca, oveja, cabra, caballo, asno, cerdo y perro). El jabalí se queda.
 
@@ -267,6 +268,8 @@ Si usas los datos fuera de la aplicación, cítalos: la página Ingestas y el in
 | GBIF anuncia más de 100 000 registros | Usa `ingestar` con `--solo-estimar` para ver el plan y después `--download-api`. |
 | Error de certificados al llamar a GBIF | Instala con `uv sync --system-certs`. |
 | El informe no sale en PDF | Es normal en Windows (falta GTK para WeasyPrint): abre el HTML en el navegador e imprime a PDF. |
+| El gráfico de proporción está vacío o entre 0 y 1 | Falta el esfuerzo, o el informe es anterior al arreglo. Ejecuta `uv run python -m herramientas.esfuerzo --clase Mammalia --paises ES,PT` y genera el informe otra vez. Sin `--clase` el script no arranca. |
+| `herramientas.esfuerzo` pide `--clase` | Indica la clase del grupo, por ejemplo `--clase Mammalia`. El país por defecto es solo `ES`; para el mismo ámbito del informe añade `--paises ES,PT`. |
 | Las fotos tardan | La primera vez se descargan; después salen de `datos/cache_imagenes/`. |
 | Faltan nombres comunes o categoría UICN | `uv run python -m herramientas.enriquecer_taxones`. |
 | La ventana Tkinter no responde al abrir | Espera a que termine el refresco en segundo plano, o comprueba que no falten migraciones. |

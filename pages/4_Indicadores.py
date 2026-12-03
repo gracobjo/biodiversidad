@@ -17,8 +17,6 @@ from web.sesion import preparar
 from web.filtros import barra_lateral
 from web.sesion import sesion_bd
 
-st.set_page_config(page_title="Indicadores", layout="wide")
-
 preparar()
 st.title("Indicadores")
 
@@ -53,9 +51,9 @@ for nodo in nodos:
             }
         )
 if filas_tabla:
-    st.dataframe(filas_tabla, use_container_width=True, hide_index=True)
+    st.dataframe(filas_tabla, width="stretch", hide_index=True, alt="Tabla de indicadores del tema")
 
 for titulo, figura in paneles:
     st.subheader(titulo)
-    st.pyplot(figura, clear_figure=True)
+    st.pyplot(figura, clear_figure=True, alt=f"Gráfico: {titulo}")
 

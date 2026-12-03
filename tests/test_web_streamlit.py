@@ -23,6 +23,7 @@ _RAIZ = Path(__file__).resolve().parents[1]
 _FIXTURA = Path(__file__).parent / "fixtures" / "gbif_muestra.json"
 _PAGINAS = [
     _RAIZ / "app_web.py",
+    _RAIZ / "pages" / "0_Inicio.py",
     _RAIZ / "pages" / "1_Resumen.py",
     _RAIZ / "pages" / "2_Consultar.py",
     _RAIZ / "pages" / "3_Mapa.py",

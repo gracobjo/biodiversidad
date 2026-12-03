@@ -39,8 +39,8 @@ Comprobación opcional: `uv run pytest -q` → 169 pruebas en verde (sin red ni 
 
 ## Documentación viva vs histórica
 
-Actualizados con la app: [GUIA_USO.md](./GUIA_USO.md), este archivo, [UML.md](./UML.md), [CUADERNOS.md](./CUADERNOS.md), [documentacion_del_pipeline.md](./documentacion_del_pipeline.md), el README raíz y [CHANGELOG.md](../CHANGELOG.md).
+Actualizados con la app: [GUIA_USO.md](./GUIA_USO.md), este archivo, [UML.md](./UML.md), [ESPECIFICACION_REQUISITOS.md](./ESPECIFICACION_REQUISITOS.md), [CASOS_DE_USO.md](./CASOS_DE_USO.md), [CUADERNOS.md](./CUADERNOS.md), [documentacion_del_pipeline.md](./documentacion_del_pipeline.md), el README raíz y [CHANGELOG.md](../CHANGELOG.md).
 
-[MANUAL_USUARIO.md](./MANUAL_USUARIO.md) mezcla requisitos de la 0.1 y notas de la GUI actual; para el día a día manda la guía de uso.
+[MANUAL_USUARIO.md](./MANUAL_USUARIO.md) mezcla la muestra de los cuadernos 01 y 04 con notas de la GUI actual; para el día a día manda la guía de uso.
 
-Con aviso **versión 0.1**: especificación de requisitos, casos de uso, visión general y resumen ejecutivo.
+[VISION_GENERAL.md](./VISION_GENERAL.md) y [RESUMEN_EJECUTIVO.md](./RESUMEN_EJECUTIVO.md) resumen el proyecto; si discrepan de la guía, manda la guía. En `docs/exportaciones/`, `ingesta_gbif_mysql.md` es una traza de la ingesta antigua (`volcarEndpoints`, retirado).

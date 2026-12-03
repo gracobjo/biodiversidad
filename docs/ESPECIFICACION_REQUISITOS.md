@@ -1,8 +1,8 @@
-> **Documento de la versión 0.1; puede no reflejar la aplicación actual.**
+> **v0.2.** La ventana de escritorio es solo `app_tkinter.py`. `interfaz_gbif.py`, `src/ingesta_gbif_sqlite.py`, `src/volcarEndpoints.py` y `src/prueba_lectura_sqlite.py` se retiraron. La guía de uso es [GUIA_USO.md](./GUIA_USO.md).
 
 # Especificación de requisitos
 
-Sistema de consulta, ingesta y análisis de ocurrencias de biodiversidad a partir de la API pública de GBIF. Cubre los cuadernos de `notebooks/`, el código de `src/` y dos ventanas en la raíz: `app_tkinter.py` (MySQL con SQLAlchemy ORM) e `interfaz_gbif.py` (API, SQLite, MySQL y exportación).
+Sistema de consulta, ingesta y análisis de ocurrencias de biodiversidad a partir de la API pública de GBIF. Cubre los cuadernos de `notebooks/`, el código de `src/` y la ventana `app_tkinter.py` (SQLite o MySQL, según `DB_URL`). El cuadro Streamlit (`app_web.py`) es de solo lectura.
 
 Los casos de uso están en [CASOS_DE_USO.md](./CASOS_DE_USO.md). Los diagramas están en [UML.md](./UML.md). El manual operativo sigue en [MANUAL_USUARIO.md](./MANUAL_USUARIO.md).
 
@@ -66,8 +66,8 @@ Fuera del alcance:
 
 | ID | Requisito |
 |---|---|
-| RF-12 | Se puede crear `datos/gbif_biodiversidad.sqlite` ejecutando `docs/schema_gbif_sqlite.sql`. Volver a ejecutarlo no borra datos. |
-| RF-13 | Se puede crear el mismo modelo en MySQL 8 con `docs/schema_gbif.sql`. |
+| RF-12 | `uv run python -m herramientas.crear_bd` crea las tablas del ORM en la base de `DB_URL` (SQLite o MySQL). Volver a ejecutarlo no borra datos. `docs/schema_gbif_sqlite.sql` y `docs/schema_gbif.sql` documentan el mismo modelo. |
+| RF-13 | El mismo modelo sirve en MySQL 8 si `DB_URL` apunta a ese servidor. |
 | RF-14 | La ingesta de `src/` inserta taxón, organizaciones (`/v1/organization/{key}`), datasets (`/v1/dataset/{key}`) y ocurrencias, en ese orden, con upsert por clave primaria. |
 | RF-15 | Las consultas de análisis (resumen, ocurrencias, territorio, ranking de datasets y campos JSON) funcionan contra SQLite y contra MySQL sin llamar a la API. `notebooks/consultas_orm_mysql.ipynb` explica el mapeo de `src/models.py` y lanza esas consultas sobre MySQL con `get_session()`. No escribe en la base. |
 | RF-16 | El cuaderno `gbif_multiespecie_es_pt_sqlite_mysql.ipynb` puede guardar el lote multi-especie en `salidas_gbif_multiespecie/biodiversidad_gbif.db` y, si se activa, en MySQL. Ese esquema es distinto del de RF-12. |
@@ -77,16 +77,16 @@ Fuera del alcance:
 | ID | Requisito |
 |---|---|
 | RF-17 | La interfaz muestra el resultado de Taxon API v2 y de `/v1/occurrence/search`. |
-| RF-18 | Permite crear y poblar la base elegida (SQLite o MySQL) con los parámetros de la ventana. En Traer datos de GBIF se ve el orden: resolver el nombre, paginar ocurrencias con coordenadas, pedir organización y dataset, y guardar. Buscar país escribe el código ISO a partir del nombre en español o en inglés (`src/paises_gbif.py`); pulsar una fila lo añade a Países. Se puede cancelar antes de escribir. La base tiene que estar iniciada: archivo SQLite creado o servidor MySQL en marcha con la base creada. |
+| RF-18 | La pestaña Traer datos de GBIF resuelve el nombre, pagina ocurrencias con coordenadas, pide organización y dataset, y guarda. Buscar país escribe el código ISO a partir del nombre en español o en inglés (`src/paises_gbif.py`); pulsar una fila lo añade a Países. Se puede cancelar antes de escribir. La base tiene que existir (`herramientas.crear_bd` y `herramientas.migrar`). *SALIR*, a la derecha de *Actualizar conteos*, cierra la ventana. |
 | RF-19 | Permite lanzar las consultas de RF-15, limitadas a la especie elegida, y exportar la tabla de esa especie a CSV, JSON y HTML. El nombre del fichero y el contenido identifican la especie. |
-| RF-20 | Con un listado de ocurrencias ya en pantalla, se puede filtrar por `country_code`, `year`, `state_province` y `specific_epithet`. País y año son exactos. Provincia y epíteto admiten un fragmento, sin distinguir mayúsculas ni tildes. Quitar el filtro restaura el listado cargado. |
+| RF-20 | Consultar filtra en la base por especie, país, fechas, comunidad, provincia y localidad, y por las casillas de calidad. *Buscar en la tabla* recorta el texto ya cargado sin otra consulta. |
 | RF-21 | El catálogo de especies con coordenadas muestra cinco especies de Mammalia, Squamata, Amphibia, Insecta, Magnoliopsida, Liliopsida y Aves, con clase y familia, aunque no sean las más registradas del país. En Traer datos de GBIF, Cargar especies disponibles usa los países y el periodo de esa pestaña; pulsar una fila deja ese nombre como especie a descargar. |
 
 ### Indicadores de la base MySQL
 
 | ID | Requisito |
 |---|---|
-| RF-22 | Sobre MySQL ya cargada, `src/kpis/` calcula volumen, territorio GADM, cobertura de campos, evidencia y vitalidad, lobo frente a perro, fotografía, hábitat, incertidumbre de la coordenada y publicadores. La ventana abre por este orden Traer datos de GBIF, Consultar e Indicadores. La pestaña Indicadores muestra la tabla y, debajo, un gráfico del mismo recuento (`src/kpis/grafico.py`): al abrirla calcula el volumen de toda la base. País, fechas, comunidad, provincia, familia y las especies marcadas aplican el recorte de RF-04. Las listas usan el nombre canónico, sin la cita del autor. Si no hay ninguna casilla marcada, entran todas las especies de la familia elegida; Quitar selección las desmarca. Con dos o más especies, la tabla y el gráfico abren por la comparación entre ellas. Si el tema tiene varios gráficos, se muestra uno cada vez. La tabla se puede contraer y la división con el gráfico se puede arrastrar. En el gráfico, territorio enseña las 12 primeras filas de cada nivel y publicadores las 8 primeras; la tabla conserva el listado más largo. Los mismos temas se imprimen, sin gráfico, desde `src/` con `kpi_volumen.py`, `kpi_territorio.py`, `kpi_cobertura.py`, `kpi_evidencia.py`, `kpi_taxonomia.py`, `kpi_calidad.py` o `kpi_publicadores.py`. Sin filtro miden toda la base. Un conteo de ocurrencias mide esfuerzo de publicación, no abundancia. Estas consultas no están en SQLite. |
+| RF-22 | Sobre la base de `DB_URL` (MySQL o SQLite), `src/kpis/` calcula volumen, territorio GADM, cobertura de campos, evidencia y vitalidad, lobo frente a perro, fotografía, hábitat, incertidumbre de la coordenada, publicadores, diversidad, espacial y tendencias. La ventana abre Traer datos de GBIF, Consultar, Indicadores y Galería. Indicadores muestra la tabla y un gráfico del mismo recuento (`src/kpis/grafico.py`). País, fechas, comunidad, provincia, familia y las especies marcadas aplican el recorte de RF-04. Las listas usan el nombre canónico, sin la cita del autor. Si no hay ninguna casilla marcada, entran todas las especies de la familia elegida. Con dos o más especies, la tabla y el gráfico abren por la comparación entre ellas. Si el tema tiene varios gráficos, se muestra uno cada vez. La tabla se puede contraer. Los mismos temas se imprimen, sin gráfico, con `uv run python src/kpi_*.py`. Un conteo de ocurrencias mide esfuerzo de publicación, no abundancia. La proporción normalizada del informe exige antes `uv run python -m herramientas.esfuerzo --clase CLASE` (el argumento `--clase` es obligatorio). Sin esa tabla, el gráfico del informe dibuja los registros por año y lo dice en el título; no deja los ejes en 0–1. El HTML del informe explica, bajo cada sección, qué es cada variable. |
 
 ## 4. Requisitos no funcionales
 
@@ -126,7 +126,7 @@ Modelo del cuaderno multi-especie con base de datos: `taxones`, `ocurrencias`, `
 | `https://api.gbif.org/v1/occurrence/search` | Ocurrencias. `limit` ≤ 300. |
 | `https://api.gbif.org/v1/organization/{key}` | Institución publicadora, solo en la ingesta de `src/`. |
 | `https://api.gbif.org/v1/dataset/{key}` | Metadatos del dataset, solo en la ingesta de `src/`. |
-| MySQL 8, host y credenciales de `.env` (`app_tkinter.py`, cuadernos, `interfaz_gbif.py` y `src/kpi_*.py`) | Destino opcional. La sesión la abre `src/database.get_session`. |
+| MySQL 8 o SQLite, vía `DB_URL` en `.env` (`app_tkinter.py`, `app_web.py`, cuadernos y `src/kpi_*.py`) | Destino. La sesión la abre `src/database.get_session`. |
 | Sistema de archivos | `datos/`, `salidas_gbif_multiespecie/`, `notebooks/`. |
 
 ## 7. Restricciones
@@ -138,6 +138,6 @@ Modelo del cuaderno multi-especie con base de datos: `taxones`, `ocurrencias`, `
 - En la red corporativa, sin `truststore`, la descarga falla con `CERTIFICATE_VERIFY_FAILED`.
 - MySQL solo funciona si el servidor acepta la conexión. SQLite no necesita servidor.
 
-## 8. Criterios de aceptación de la ingesta de referencia
+## 8. Criterios de aceptación
 
-Con *Canis lupus*, ES y PT, años 2000–2026, solo con coordenadas y máximo 1.000 por país, `datos/gbif_biodiversidad.sqlite` queda con 1 taxón, las organizaciones y datasets distintos de ese lote, y 2.000 ocurrencias. `src/prueba_lectura_sqlite.py` imprime esos conteos y las cinco consultas sin error.
+`uv run pytest -q` comprueba el repositorio y los indicadores sobre SQLite en memoria, sin red, sin MySQL y sin `.env`. El criterio histórico de 2.000 ocurrencias de *Canis lupus* (ES y PT, máximo 1.000 por país) ya no se comprueba con `src/prueba_lectura_sqlite.py`: ese script no existe.

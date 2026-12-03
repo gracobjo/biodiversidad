@@ -16,8 +16,6 @@ from web.datos import contar_filtrado, pagina_ocurrencias
 from web.filtros import barra_lateral, clave_cache, kwargs_ocurrencias
 from web.sesion import preparar
 
-st.set_page_config(page_title="Consultar", layout="wide")
-
 preparar()
 st.title("Consultar")
 
@@ -33,12 +31,12 @@ offset = (pagina - 1) * tamano
 
 filas = pagina_ocurrencias(clave, kwargs, tamano, offset)
 df = pd.DataFrame(filas)
-st.caption(f"{total:,} registros · página {pagina}/{paginas} · offset {offset}")
+st.caption(f"{total:,} registros · página {pagina} de {paginas} · desde el registro {offset + 1}")
 
 if df.empty:
     st.warning("No hay registros con este filtro.")
 else:
-    st.dataframe(df, use_container_width=True, hide_index=True)
+    st.dataframe(df, width="stretch", hide_index=True, alt="Ocurrencias de esta página")
     csv = df.to_csv(index=False).encode("utf-8")
     st.download_button(
         "Descargar CSV de esta página",

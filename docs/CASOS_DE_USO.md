@@ -1,4 +1,4 @@
-> **Documento de la versión 0.1; puede no reflejar la aplicación actual.**
+> **v0.2.** CU-01 a CU-07 siguen siendo los cuadernos. CU-08 en adelante describen la aplicación actual (`app_tkinter.py`, `herramientas.*`). Ya no existen `interfaz_gbif.py`, `ingesta_gbif_sqlite.py`, `volcarEndpoints.py` ni `prueba_lectura_sqlite.py`.
 
 # Casos de uso
 
@@ -17,14 +17,14 @@ Actores: persona investigadora, persona analista, persona ingeniera de datos. La
 | CU-05 | Acotar por altitud | Investigadora | RF-04 | cuaderno 03 |
 | CU-06 | Comparar varias especies | Investigadora | RF-11 | `gbif_multiespecie_es_pt.ipynb` |
 | CU-07 | Guardar el lote multi-especie | Ingeniera | RF-16 | `gbif_multiespecie_es_pt_sqlite_mysql.ipynb` |
-| CU-08 | Crear y poblar SQLite del pipeline | Ingeniera | RF-12, RF-14 | `src/` o interfaz |
-| CU-09 | Crear y poblar MySQL del pipeline | Ingeniera | RF-13, RF-14 | cuaderno de ingesta o interfaz |
-| CU-10 | Analizar sin red | Analista | RF-15 | `analisis_offline_gbif.ipynb`, `consultas_orm_mysql.ipynb`, `prueba_lectura_sqlite.py` o interfaz |
-| CU-11 | Filtrar ocurrencias ya vistas | Analista | RF-20 | interfaz, barra sobre la tabla |
-| CU-12 | Exportar tabla y mapa | Investigadora | RF-09, RF-10, RF-19 | interfaz o celda de exportación del cuaderno |
+| CU-08 | Crear y poblar la base local | Ingeniera | RF-12, RF-14 | `herramientas.crear_bd`, `migrar`, Traer datos o `herramientas.descargar` |
+| CU-09 | Poblar MySQL | Ingeniera | RF-13, RF-14 | el mismo flujo, con `DB_URL` de MySQL |
+| CU-10 | Analizar sin red | Analista | RF-15 | Consultar, Indicadores, `consultas_orm_mysql.ipynb` o `analisis_offline_gbif.ipynb` |
+| CU-11 | Filtrar ocurrencias ya guardadas | Analista | RF-20 | pestaña Consultar |
+| CU-12 | Exportar tabla y mapa | Investigadora | RF-09, RF-10, RF-19 | Consultar, o el informe de Indicadores |
 | CU-13 | Validar calidad de la muestra | Analista | RF-05, RF-07 | cuadernos de exploración y diccionario de datos |
-| CU-14 | Ver especies de varias clases | Investigadora | RF-21 | interfaz, Traer datos de `app_tkinter.py` o `gbif_especies_por_clase_es_pt.ipynb` |
-| CU-15 | Medir indicadores de MySQL | Analista | RF-22 | pestaña Indicadores de `app_tkinter.py`, o `src/kpi_*.py` |
+| CU-14 | Ver especies de varias clases | Investigadora | RF-21 | Traer datos de `app_tkinter.py` o `gbif_especies_por_clase_es_pt.ipynb` |
+| CU-15 | Medir indicadores y la proporción | Analista | RF-22 | Indicadores, `herramientas.esfuerzo`, `src/kpi_*.py` |
 
 ## CU-01 Explorar una especie en España
 
@@ -83,70 +83,55 @@ Actores: persona investigadora, persona analista, persona ingeniera de datos. La
 
 **Excepción.** Si MySQL no responde, el cuaderno deja SQLite escrito y registra el fallo de MySQL.
 
-## CU-08 Crear y poblar SQLite del pipeline
+## CU-08 Crear y poblar la base local
 
-**Disparador.** Hace falta la base que usan las consultas de `src/` y la interfaz.
-
-**Precondición.** La base tiene que estar iniciada: existe `datos/gbif_biodiversidad.sqlite` con el esquema aplicado. El paso 1 de este caso la inicia. Las consultas del paso 3 no se lanzan sobre el `gbif_biodiversidad.sqlite` de la raíz.
+**Disparador.** Hace falta la base que usan la ventana, los indicadores y el informe.
 
 **Flujo.**
 
-1. Desde `src/`, `python gbif_biodiversidad_sqlite.py` crea `datos/gbif_biodiversidad.sqlite`.
-2. `python ingesta_gbif_sqlite.py` descarga *Canis lupus* (ES, PT, máximo 1.000 por país) y vuelca taxón, organizaciones, datasets y ocurrencias.
-3. `python prueba_lectura_sqlite.py` comprueba conteos y consultas.
+1. Copia `.env.example` a `.env` y deja `DB_URL` (por ejemplo `sqlite:///datos/gbif_biodiversidad.sqlite`, o una URL de MySQL).
+2. `uv run python -m herramientas.crear_bd` crea las tablas. `uv run python -m herramientas.migrar` aplica las migraciones.
+3. En Traer datos de GBIF (`uv run python app_tkinter.py`) o con `uv run python -m herramientas.descargar` se bajan especie, países y periodo. La ingesta escribe taxón, organizaciones, datasets y ocurrencias.
 
-**Alternativa en la interfaz.** Pestaña Base de datos, motor SQLite, botones Crear y Poblar. Los parámetros editables están en la parte superior de la ventana.
+**Excepción.** Certificado autofirmado: `src/gbif_cliente.py` activa `truststore` antes de llamar a GBIF. Si el error vuelve, instala con `uv sync --system-certs`.
 
-**Excepción.** Certificado autofirmado: la ingesta ya activa `truststore`. Si el error vuelve, el intérprete no tiene ese paquete.
+## CU-09 Poblar MySQL
 
-## CU-09 Crear y poblar MySQL del pipeline
+**Precondición.** El servidor MySQL 8 está en marcha y `DB_URL` (o `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD` y `DB_NAME`) apunta a esa base.
 
-**Precondición.** La base tiene que estar iniciada: el servidor MySQL 8 está en marcha, la base `gbif_biodiversidad` existe y `.env` tiene `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD` y `DB_NAME`. `src/db_config.py` solo lee ese archivo.
+**Flujo.** El de CU-08. No hay una segunda ventana ni un botón Crear y Poblar aparte de Traer datos. `notebooks/ingesta_gbif_mysql.ipynb` llama al mismo servicio de ingesta.
 
-**Flujo.**
-
-1. Aplica `docs/schema_gbif.sql`.
-2. Ejecuta `notebooks/ingesta_gbif_mysql.ipynb`, la pestaña Traer datos de GBIF de `python app_tkinter.py`, o en `interfaz_gbif.py` elige MySQL y pulsa Crear y Poblar. Las tres vías terminan en el repositorio ORM. En Traer datos, la aplicación resuelve el nombre con Taxon API v2 en GBIF Backbone (búsqueda exacta) y consulta `/v1/occurrence/search` por país con coordenadas y periodo; luego recupera organización y dataset y escribe en MySQL. El cuaderno de ingesta conserva la Species API v1. Buscar país encuentra el código de dos letras por el nombre (Alemania, France o DE) y pulsar la fila lo añade a Países. Cargar especies disponibles lista hasta cinco especies de cada clase para esos países y esas fechas; pulsar una fila rellena Especie. Cancelar antes de guardar no escribe.
-3. Ejecuta `notebooks/analisis_offline_gbif.ipynb`, la pestaña Consultar de `app_tkinter.py` o las consultas de `interfaz_gbif.py`. En Consultar se puede elegir cualquier país ya guardado, un año concreto o un intervalo de fechas.
-
-**Excepción.** Si la conexión es rechazada, no se escribe nada. SQLite sigue siendo utilizable.
+**Excepción.** Si la conexión es rechazada, no se escribe nada.
 
 ## CU-10 Analizar sin red
 
-**Precondición.** CU-08 o CU-09 ya cargaron datos.
+**Precondición.** CU-08 ya cargó datos.
 
 **Flujo.**
 
-1. Abre la interfaz, `analisis_offline_gbif.ipynb`, `consultas_orm_mysql.ipynb` o `prueba_lectura_sqlite.py`. El cuaderno de consultas ORM enseña el mapeo y lee MySQL; no escribe.
-2. Pide el resumen, las ocurrencias, el territorio, los datasets o los campos JSON.
-3. No se abre ninguna conexión con `api.gbif.org`.
+1. Abre Consultar o Indicadores, o `notebooks/consultas_orm_mysql.ipynb` / `notebooks/analisis_offline_gbif.ipynb`.
+2. Pide el listado, el territorio, los indicadores o los campos de `raw_json`.
+3. Esas lecturas no llaman a `api.gbif.org`. Generar el mapa o la galería sí puede pedir teselas o fotos.
 
-## CU-11 Filtrar ocurrencias ya vistas
+## CU-11 Filtrar ocurrencias ya guardadas
 
-**Precondición.** La tabla de la interfaz es un listado de ocurrencias (Ver ocurrencias o Ocurrencias).
+**Precondición.** Hay ocurrencias en la base.
 
 **Flujo.**
 
-1. Rellena solo los campos que importan: `country_code`, `year`, `state_province`, `specific_epithet`.
-2. Pulsa Filtrar o Intro.
-3. La tabla, el estado y la exportación pasan a mostrar el subconjunto.
-4. Quitar filtro vacía los cuatro campos y devuelve el listado cargado, sin otra descarga.
-
-**Ejemplo comprobado** sobre las 2.000 ocurrencias de referencia: `ES`, año `2025` y epíteto `lupus` dejan 257 filas; añadiendo provincia `Leon` quedan 19 (León y Castilla y León).
+1. En Consultar rellena especie, país, Desde, Hasta, comunidad, provincia o localidad, y las casillas que interesen.
+2. Pulsa Consultar. La tabla sale del año más reciente al más antiguo.
+3. *Buscar en la tabla* recorta el texto ya cargado. Cambiar los filtros y pulsar Consultar vuelve a leer la base.
 
 ## CU-12 Exportar tabla y mapa
 
-**Precondición.** Hay una tabla visible. Para el mapa, esa tabla tiene latitud y longitud.
+**Precondición.** Consultar ha mostrado filas. Para el mapa, esas filas tienen latitud y longitud.
 
 **Flujo.**
 
-1. La especie del cuadro superior es la que se exporta. Si la tabla es de otra especie, la interfaz pide repetir la consulta.
-2. Pestaña Exportar.
-3. Elige CSV, JSON o Mapa HTML. El nombre propuesto incluye la especie, por ejemplo `turdus_merula.csv`.
-4. Confirma la ruta. Por defecto se ofrece `salidas_gbif_multiespecie/`.
-5. El CSV lleva la columna `especie`, el JSON el campo `especie` y el mapa un recuadro con el nombre. El mapa se abre en el navegador.
-
-**Excepción.** Si la tabla es un resumen territorial, el mapa avisa de que no hay coordenadas.
+1. *Exportar CSV* o *Exportar JSON* guarda el filtro visible.
+2. *Ver mapa* abre un HTML de Folium.
+3. En Indicadores, *Generar informe* escribe un HTML en `salidas_gbif_multiespecie/`. En Windows, el PDF se obtiene imprimiendo ese HTML desde el navegador (WeasyPrint suele faltar por GTK).
 
 ## CU-13 Validar calidad de la muestra
 
@@ -166,27 +151,33 @@ Actores: persona investigadora, persona analista, persona ingeniera de datos. La
 
 **Flujo.**
 
-1. En `interfaz_gbif.py` pulsa Especies con coordenadas, en Traer datos de GBIF de `app_tkinter.py` pulsa Cargar especies disponibles, o abre `notebooks/gbif_especies_por_clase_es_pt.ipynb` y ejecuta las celdas. En Traer datos el listado usa los países y el periodo ya escritos.
+1. En Traer datos de GBIF pulsa *Cargar especies disponibles*, o abre `notebooks/gbif_especies_por_clase_es_pt.ipynb` y ejecuta las celdas. En Traer datos el listado usa los países y el periodo ya escritos.
 2. La tabla muestra cinco especies por clase, con clase, familia y ocurrencias con coordenadas. Si una clase no responde, se omite y el listado sigue.
-3. Al pulsar una fila de `interfaz_gbif.py`, el nombre pasa al cuadro superior. Limpiar devuelve *Canis lupus*. En Traer datos, pulsar una fila rellena el campo Especie de esa pestaña.
-4. Ver taxón, Ver ocurrencias, Poblar, las consultas y la exportación usan esa especie.
+3. Pulsar una fila rellena el campo Especie de esa pestaña.
+4. Descargar de GBIF, Consultar y el informe usan esa especie.
 
 **Postcondición.** El cuaderno, al terminar, guarda `salidas_gbif_multiespecie/especies_por_clase_es_pt.csv`. No descarga ocurrencias.
 
-## CU-15 Medir indicadores de MySQL
+## CU-15 Medir indicadores y la proporción
 
-**Disparador.** Hay que saber cómo está repartida la base ya cargada: por país y año, por territorio, por campo informado, por evidencia, por taxón, por calidad de la coordenada o por quien publica.
+**Disparador.** Hay que saber cómo está repartida la base ya cargada, o si la proporción de una especie respecto a su clase cambia con los años.
 
-**Precondición.** CU-09 ya cargó datos. MySQL 8 está en marcha y `.env` apunta a `gbif_biodiversidad`.
+**Precondición.** CU-08 ya cargó datos. Sirve SQLite y MySQL: manda `DB_URL`.
 
 **Flujo.**
 
-1. Abre `python app_tkinter.py`. La primera pestaña es Traer datos de GBIF; después Consultar e Indicadores. Entra en Indicadores. La pestaña calcula el volumen de toda la base y dibuja el gráfico por país. Los nombres de especie se leen sin la cita del autor.
-2. Elige otro tema en la lista, o acota con país, Desde, Hasta, comunidad, provincia y familia, marca una o varias especies y pulsa Calcular. El mismo valor en Desde y Hasta deja solo ese año o ese día. Quitar selección desmarca las casillas: entran todas las de la familia. Si hay dos o más, la tabla y el gráfico empiezan por la comparación entre especies. Si el tema tiene varios gráficos, elige cuál ver. Contraer datos oculta la tabla; la división entre tabla y gráfico se puede arrastrar.
-3. No se abre ninguna conexión con `api.gbif.org` y no se escribe en MySQL.
+1. Abre `uv run python app_tkinter.py`. Las pestañas son Traer datos de GBIF, Consultar, Indicadores y Galería. *SALIR* cierra la ventana.
+2. En Indicadores elige el tema, acota país, fechas, comunidad, provincia y familia, marca especies y pulsa Calcular. Si hay dos o más, la comparación abre la tabla y el gráfico. Contraer datos oculta la tabla.
+3. Esas lecturas no llaman a `api.gbif.org`.
 
-**Alternativa.** Con el entorno activado, desde la raíz, `python src\kpi_volumen.py` (y el mismo patrón para el resto de `kpi_*.py`) imprime el tema en la consola. El recorte se escribe con `FiltroKpi` dentro del script, como en la sección 4.9 de [documentacion_del_pipeline_gbif_y_mysql_8.md](./documentacion_del_pipeline_gbif_y_mysql_8.md).
+**Proporción en el informe.** El gráfico «Proporción especie / grupo de referencia» necesita el denominador de la clase. Sin él, el informe dibuja los registros por año y el título lo dice. Para la proporción, antes de *Generar informe*:
 
-**Postcondición.** El resultado queda en la tabla y en el gráfico de la pestaña, o en la consola si se usó el script. La consola no dibuja. El porcentaje de un ranking recortado (municipios, datasets con límite, registradores) se lee sobre el total filtrado. El gráfico de territorio muestra 12 filas por nivel y el de publicadores 8; la tabla no se recorta igual. La comparación por especie usa como total la suma de las especies comparadas.
+```powershell
+uv run python -m herramientas.esfuerzo --clase Mammalia --paises ES,PT
+```
+
+`--clase` es obligatorio. Sin `--desde` y `--hasta` se consultan los últimos 20 años. Luego hay que generar el informe otra vez: el HTML ya escrito no se actualiza solo. El informe explica bajo cada apartado qué significa cada variable.
+
+**Alternativa.** `uv run python src/kpi_volumen.py` (y el mismo patrón para el resto de `src/kpi_*.py`) imprime el tema en la consola, sin gráfico. El flujo está en [documentacion_del_pipeline.md](./documentacion_del_pipeline.md).
 
 **Lectura.** Un conteo de ocurrencias es esfuerzo de publicación. La suma de `individual_count` no es un censo. «Sin dato» entra en los porcentajes de vitalidad, sexo y fase vital.
