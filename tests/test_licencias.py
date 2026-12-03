@@ -278,6 +278,34 @@ def test_informe_comercial_cita_la_licencia_y_la_tabla(sesion: Session, tmp_path
     assert "CC-BY" in html
 
 
+def test_exportar_sqlite_uso_comercial(sesion: Session, tmp_path):
+    from contextlib import contextmanager
+
+    from herramientas.exportar_sqlite import exportar
+
+    _cargar_mezcla(sesion)
+
+    @contextmanager
+    def _origen():
+        yield sesion
+
+    destino = tmp_path / "comercial.sqlite"
+    resultado = exportar(
+        destino,
+        [FiltroKpi(paises=("ES",), uso="comercial", excluir_retirados=False)],
+        sesion_origen=_origen(),
+    )
+    assert resultado["registros"] == 5
+    motor = create_engine(f"sqlite:///{destino.resolve().as_posix()}")
+    with motor.connect() as conexion:
+        codigos = {
+            fila[0]
+            for fila in conexion.execute(text("SELECT DISTINCT licencia FROM ocurrencias")).all()
+        }
+    assert codigos <= {"CC0", "CC-BY"}
+    assert "CC-BY-NC" not in codigos
+
+
 def test_foto_cc_by_nc_no_se_muestra_en_uso_comercial():
     url = "http://creativecommons.org/licenses/by-nc/4.0/"
     assert foto_permitida(url, "todo") is True
