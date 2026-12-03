@@ -9,6 +9,7 @@ from sqlalchemy.dialects.mysql import insert as mysql_insert
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.orm import Session, defer, joinedload
 
+from licencias import licencia_de_raw
 from models import Dataset, Ingesta, NombreVernaculo, Ocurrencia, Organizacion, Taxon
 
 CATEGORIAS_AMENAZADAS = ("CR", "EN", "VU")
@@ -689,7 +690,8 @@ class BiodiversidadRepository:
                 "identified_by": raw.get("identifiedBy"),
                 "catalog_number": raw.get("catalogNumber"),
                 "institution_code": raw.get("institutionCode"),
-                "license": raw.get("license"),
+                "license": raw.get("license") or raw.get("licence"),
+                "licencia": licencia_de_raw(raw),
                 "gbif_url": f"https://www.gbif.org/occurrence/{key}",
                 "issues": unir_codigos(raw),
                 "raw_json": raw,
@@ -716,6 +718,8 @@ class BiodiversidadRepository:
                     "decimal_latitude",
                     "decimal_longitude",
                     "vitality",
+                    "license",
+                    "licencia",
                     "issues",
                     "raw_json",
                     "updated_at",

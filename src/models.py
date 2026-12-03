@@ -200,6 +200,7 @@ class Ocurrencia(Base):
         Index("idx_occ_basis", "basis_of_record"),
         Index("idx_occ_coords", "decimal_latitude", "decimal_longitude"),
         Index("idx_occ_species", "species_key"),
+        Index("idx_occ_licencia", "licencia"),
         {"mysql_engine": "InnoDB", "mysql_charset": "utf8mb4", "mysql_collate": "utf8mb4_unicode_ci"},
     )
 
@@ -255,6 +256,7 @@ class Ocurrencia(Base):
     catalog_number: Mapped[Optional[str]] = mapped_column(String(150))
     institution_code: Mapped[Optional[str]] = mapped_column(String(100))
     license: Mapped[Optional[str]] = mapped_column(String(255))
+    licencia: Mapped[Optional[str]] = mapped_column(String(20))
     gbif_url: Mapped[Optional[str]] = mapped_column(String(255))
     issues: Mapped[Optional[str]] = mapped_column(Text)
     retirado_en: Mapped[Optional[datetime]] = mapped_column(DateTime)

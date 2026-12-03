@@ -601,6 +601,7 @@ def filas_simple_csv_a_registros(df: pd.DataFrame) -> list[dict[str, Any]]:
             "basisOfRecord": _texto(fila.get("basisOfRecord")),
             "datasetKey": _texto(fila.get("datasetKey")),
             "publishingOrgKey": _texto(fila.get("publishingOrgKey")),
+            "license": _texto(fila.get("license") or fila.get("licence")),
             "issues": _issues(fila.get("issue") or fila.get("issues")),
         }
         salida.append(registro)
