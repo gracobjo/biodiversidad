@@ -213,6 +213,7 @@ class ControlesConsulta:
     solo_amenazadas: bool = False
     excluir_domesticas: bool = False
     excluir_retirados: bool = True
+    uso: str = "todo"
 
 
 def parametros_consulta(controles: ControlesConsulta) -> dict[str, Any]:
@@ -243,6 +244,7 @@ def parametros_consulta(controles: ControlesConsulta) -> dict[str, Any]:
         "solo_amenazadas": controles.solo_amenazadas,
         "excluir_domesticas": controles.excluir_domesticas,
         "excluir_retirados": controles.excluir_retirados,
+        "uso": controles.uso,
         **intervalo(controles.desde, controles.hasta),
     }
 
@@ -267,6 +269,7 @@ class ControlesIndicador:
     excluir_incertidumbre: bool = False
     solo_peninsula: bool = True
     excluir_retirados: bool = True
+    uso: str = "todo"
     periodo_a_desde: str = ""
     periodo_a_hasta: str = ""
     periodo_b_desde: str = ""
@@ -309,6 +312,7 @@ def filtro_kpi(controles: ControlesIndicador) -> FiltroKpi:
         excluir_incertidumbre=controles.excluir_incertidumbre,
         solo_peninsula=controles.solo_peninsula,
         excluir_retirados=controles.excluir_retirados,
+        uso=controles.uso,
         periodo_a_desde=_anio_periodo(controles.periodo_a_desde, "Periodo A, desde"),
         periodo_a_hasta=_anio_periodo(controles.periodo_a_hasta, "Periodo A, hasta"),
         periodo_b_desde=_anio_periodo(controles.periodo_b_desde, "Periodo B, desde"),

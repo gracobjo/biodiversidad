@@ -100,17 +100,25 @@ def metricas_resumen(_clave: tuple, kwargs: dict[str, Any]) -> dict[str, Any]:
 
 
 @st.cache_data(ttl=180)
-def fotos_galeria(_clave: tuple, kwargs: dict[str, Any], limite: int = 200) -> list[dict[str, Any]]:
+def fotos_galeria(_clave: tuple, kwargs: dict[str, Any], limite: int = 200) -> tuple[list[dict[str, Any]], int]:
     with sesion_bd() as session:
-        from galeria_imagenes import autor_media, licencia_media, medias_still
+        from galeria_imagenes import autor_media, foto_permitida, licencia_media, medias_still
+        from licencias import normalizar_licencia
         from repository import BiodiversidadRepository
 
         filas = BiodiversidadRepository(session).buscar_ocurrencias(**kwargs, limite=limite)
+        uso = str(kwargs.get("uso") or "todo")
         salida: list[dict[str, Any]] = []
+        omitidas_nc = 0
         for occ in filas:
             for media in medias_still(occ.raw_json):
                 ident = media.get("identifier")
                 if not ident:
+                    continue
+                licencia = licencia_media(media)
+                if not foto_permitida(licencia, uso):
+                    if uso == "comercial" and normalizar_licencia(licencia) == "CC-BY-NC":
+                        omitidas_nc += 1
                     continue
                 salida.append(
                     {
@@ -118,11 +126,11 @@ def fotos_galeria(_clave: tuple, kwargs: dict[str, Any], limite: int = 200) -> l
                         "nombre": occ.scientific_name,
                         "identifier": ident,
                         "autor": autor_media(media),
-                        "licencia": licencia_media(media),
+                        "licencia": licencia,
                         "comunidad": occ.comunidad_gadm,
                         "fecha": occ.event_date or occ.year,
                         "gbif_url": occ.gbif_url
                         or f"https://www.gbif.org/occurrence/{occ.occurrence_key}",
                     }
                 )
-        return salida
+        return salida, omitidas_nc

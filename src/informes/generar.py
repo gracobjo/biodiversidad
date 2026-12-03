@@ -18,11 +18,12 @@ from exportacion_gbif import CARPETA_SALIDAS, exportar_mapa_html
 from galeria_imagenes import (
     autor_media,
     cargar_miniatura,
-    licencia_incrustable,
+    foto_permitida,
     licencia_media,
     medias_still,
     url_miniatura_gbif,
 )
+from licencias import normalizar_licencia
 from gui.comun import fila_exportacion
 from informes.citas import (
     citas_doi,
@@ -35,7 +36,7 @@ from informes.figuras import paneles_base64
 from kpis.diversidad import por_unidad
 from kpis.espacial import por_especie as espacial_por_especie
 from kpis.filtros import FiltroKpi, aplicar
-from kpis.publicadores import por_dataset, por_organizacion
+from kpis.publicadores import por_dataset, por_licencia, por_organizacion, texto_exclusion_licencia
 from kpis.tendencias import por_tendencia
 from models import Ocurrencia, Taxon
 from repository import BiodiversidadRepository
@@ -83,6 +84,7 @@ def _mapa_srcdoc(session: Session, filtro: FiltroKpi, especie: str | None) -> st
         solo_amenazadas=filtro.solo_amenazadas,
         excluir_domesticas=filtro.excluir_domesticas,
         excluir_retirados=filtro.excluir_retirados,
+        uso=filtro.uso,
     )
     if not ocurrencias:
         return ""
@@ -116,9 +118,11 @@ def _fotos_informe(session: Session, filtro: FiltroKpi, limite: int = 24) -> tup
         solo_amenazadas=filtro.solo_amenazadas,
         excluir_domesticas=filtro.excluir_domesticas,
         excluir_retirados=filtro.excluir_retirados,
+        uso=filtro.uso,
     )
     incrustables: list[dict] = []
     enlazadas: list[dict] = []
+    omitidas_nc = 0
     for occ in ocurrencias:
         for media in medias_still(occ.raw_json):
             item = {
@@ -130,7 +134,10 @@ def _fotos_informe(session: Session, filtro: FiltroKpi, limite: int = 24) -> tup
                 "thumb": url_miniatura_gbif(int(occ.occurrence_key), media["identifier"]),
                 "b64": None,
             }
-            if licencia_incrustable(item["licencia"]) and len(incrustables) < 6:
+            if filtro.uso == "comercial" and normalizar_licencia(item["licencia"]) == "CC-BY-NC":
+                omitidas_nc += 1
+                continue
+            if foto_permitida(item["licencia"], filtro.uso) and len(incrustables) < 6:
                 try:
                     ruta = cargar_miniatura(int(occ.occurrence_key), media["identifier"])
                     item["b64"] = base64.b64encode(ruta.read_bytes()).decode("ascii")
@@ -140,8 +147,8 @@ def _fotos_informe(session: Session, filtro: FiltroKpi, limite: int = 24) -> tup
             else:
                 enlazadas.append(item)
             if len(incrustables) + len(enlazadas) >= limite:
-                return incrustables, enlazadas
-    return incrustables, enlazadas
+                return incrustables, enlazadas, omitidas_nc
+    return incrustables, enlazadas, omitidas_nc
 
 
 def _resumen_taxon(session: Session, filtro: FiltroKpi) -> dict[str, Any]:
@@ -191,6 +198,7 @@ def _contar(repo: BiodiversidadRepository, filtro: FiltroKpi, **overrides) -> in
         solo_amenazadas=f.solo_amenazadas,
         excluir_domesticas=f.excluir_domesticas,
         excluir_retirados=f.excluir_retirados,
+        uso=f.uso,
     )
 
 
@@ -280,7 +288,7 @@ def generar_informe(
         figuras["diversidad"] = paneles_base64("diversidad", session, filtro)
 
     mapa = _mapa_srcdoc(session, filtro, ficha.get("cientifico"))
-    fotos_ok, fotos_link = _fotos_informe(session, filtro)
+    fotos_ok, fotos_link, fotos_omitidas_nc = _fotos_informe(session, filtro)
     ingestas = ingestas_del_filtro(session, filtro)
     dois = citas_doi(ingestas)
     csv_ruta = None
@@ -291,6 +299,12 @@ def generar_informe(
 
     datasets = por_dataset(session, filtro, limite=10)
     organizaciones = por_organizacion(session, filtro)[:10]
+    licencias = por_licencia(session, filtro)
+    frase_comercial = (
+        "Datos de GBIF con licencia CC0 o CC BY; se cita a los publicadores como exige la licencia"
+        if filtro.uso == "comercial"
+        else ""
+    )
 
     slug = (ficha.get("cientifico") or filtro.familia or filtro.clase or "informe").replace(" ", "_")
     destino = destino or (CARPETA_SALIDAS / f"informe_{slug}_{date.today().isoformat()}.html")
@@ -305,6 +319,9 @@ def generar_informe(
         ficha=ficha,
         nota_uicn="La categoría UICN es la global, no la del Catálogo Español de Especies Amenazadas.",
         calidad=calidad,
+        licencias=licencias,
+        frase_comercial=frase_comercial,
+        aviso_licencia=texto_exclusion_licencia(session, filtro),
         mapa_srcdoc=mapa,
         espacial=espacial,
         tendencias=tendencias,
@@ -314,6 +331,7 @@ def generar_informe(
         organizaciones=organizaciones,
         fotos_ok=fotos_ok,
         fotos_link=fotos_link,
+        fotos_omitidas_nc=fotos_omitidas_nc,
         citas_doi=dois,
         texto_sin_doi=None if dois else texto_sin_doi(),
         csv_derivado=csv_ruta.name if csv_ruta else None,

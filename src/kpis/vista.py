@@ -15,7 +15,9 @@ from kpis.publicadores import (
     catalogo_datasets,
     pais_publicador_y_pais_avistamiento,
     por_dataset,
+    por_licencia,
     por_organizacion,
+    texto_exclusion_licencia,
     top_registradores,
 )
 from kpis.taxonomia import (
@@ -111,6 +113,9 @@ def filas_indicador(tema: str, session: Session, filtro: FiltroKpi | None = None
     if tema not in constructores:
         raise ValueError(f"No existe el indicador «{tema}».")
     nodos, estado = constructores[tema](session, filtro)
+    aviso_licencia = texto_exclusion_licencia(session, filtro)
+    if aviso_licencia:
+        estado = f"{estado} {aviso_licencia}"
     comparacion = _nodo_comparacion(session, filtro)
     if comparacion is not None:
         nodos = [comparacion, *nodos]
@@ -396,6 +401,17 @@ def _publicadores(session: Session, filtro: FiltroKpi) -> tuple[list[NodoIndicad
                 NodoIndicador("Con licencia", registros=_n(con_licencia)),
                 NodoIndicador("Con DOI", registros=_n(con_doi)),
                 NodoIndicador("Con tipo", registros=_n(con_tipo)),
+            ),
+        ),
+        _seccion(
+            "Licencia de los registros",
+            tuple(
+                NodoIndicador(
+                    fila.licencia,
+                    registros=_n(fila.registros),
+                    porcentaje=_p(fila.porcentaje),
+                )
+                for fila in por_licencia(session, filtro)
             ),
         ),
         _seccion(

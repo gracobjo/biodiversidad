@@ -107,6 +107,7 @@ CREATE TABLE IF NOT EXISTS ocurrencias (
     catalog_number TEXT,
     institution_code TEXT,
     license TEXT,
+    licencia TEXT,
     gbif_url TEXT,
     issues TEXT,
     retirado_en TEXT,
@@ -133,6 +134,7 @@ CREATE INDEX IF NOT EXISTS idx_occ_comunidad ON ocurrencias (comunidad_gadm);
 CREATE INDEX IF NOT EXISTS idx_occ_basis ON ocurrencias (basis_of_record);
 CREATE INDEX IF NOT EXISTS idx_occ_coords ON ocurrencias (decimal_latitude, decimal_longitude);
 CREATE INDEX IF NOT EXISTS idx_occ_species ON ocurrencias (species_key);
+CREATE INDEX IF NOT EXISTS idx_occ_licencia ON ocurrencias (licencia);
 
 CREATE TABLE IF NOT EXISTS ingestas (
     id INTEGER PRIMARY KEY AUTOINCREMENT,

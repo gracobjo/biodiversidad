@@ -187,6 +187,16 @@ class PestanaConsultar:
             text="Excluir retirados",
             variable=self.var_excluir_retirados,
         ).grid(row=6, column=0, columnspan=4, sticky="w", pady=(8, 0))
+        self.var_uso_comercial = tk.BooleanVar(value=False)
+        ttk.Checkbutton(
+            filtros,
+            text="Solo uso comercial (CC0 y CC BY)",
+            variable=self.var_uso_comercial,
+        ).grid(row=7, column=0, columnspan=4, sticky="w", pady=(8, 0))
+        ttk.Label(
+            filtros,
+            text="Deja fuera CC BY-NC, otras licencias y las desconocidas.",
+        ).grid(row=7, column=4, columnspan=5, sticky="w", pady=(8, 0))
         ttk.Label(filtros, text=leyenda_uicn(), wraplength=720, justify="left").grid(
             row=6, column=4, columnspan=5, sticky="w", pady=(8, 0)
         )
@@ -279,6 +289,7 @@ class PestanaConsultar:
             solo_amenazadas=self.var_solo_amenazadas.get(),
             excluir_domesticas=self.var_excluir_domesticas.get(),
             excluir_retirados=self.var_excluir_retirados.get(),
+            uso="comercial" if self.var_uso_comercial.get() else "todo",
         )
 
     def _actualizar_filtro_lobo(self) -> None:
@@ -481,6 +492,7 @@ class PestanaConsultar:
                         solo_amenazadas=parametros["solo_amenazadas"],
                         excluir_domesticas=parametros["excluir_domesticas"],
                         excluir_retirados=parametros["excluir_retirados"],
+                        uso=parametros["uso"],
                     )
                     filas = list(
                         repo.buscar_ocurrencias(
@@ -500,8 +512,34 @@ class PestanaConsultar:
                             solo_amenazadas=parametros["solo_amenazadas"],
                             excluir_domesticas=parametros["excluir_domesticas"],
                             excluir_retirados=parametros["excluir_retirados"],
+                            uso=parametros["uso"],
                         )
                     )
+                    from kpis.filtros import FiltroKpi
+                    from kpis.publicadores import texto_exclusion_licencia
+
+                    aviso = texto_exclusion_licencia(
+                        session,
+                        FiltroKpi(
+                            paises=parametros["paises"],
+                            anio_min=parametros["anio_min"],
+                            anio_max=parametros["anio_max"],
+                            fecha_desde=parametros["fecha_desde"],
+                            fecha_hasta=parametros["fecha_hasta"],
+                            comunidad=parametros["comunidad"],
+                            provincia=parametros["provincia"],
+                            localidad=parametros["localidad"],
+                            taxon_key=parametros["taxon_key"],
+                            solo_lobo_silvestre=parametros["solo_lobo_silvestre"],
+                            excluir_graves=parametros["excluir_graves"],
+                            excluir_duplicados=parametros["excluir_duplicados"],
+                            solo_amenazadas=parametros["solo_amenazadas"],
+                            excluir_domesticas=parametros["excluir_domesticas"],
+                            excluir_retirados=parametros["excluir_retirados"],
+                            uso=parametros["uso"],
+                        ),
+                    )
+                    self._aviso_licencia = aviso
                 self.ctx.en_principal(lambda: self._aplicar_consulta(total, filas))
             except Exception as exc:
                 self.ctx.en_principal(lambda: self._fallo_consulta(exc))
@@ -545,17 +583,19 @@ class PestanaConsultar:
             paises = paises_seleccionados(self.var_pais.get())
         except ValueError:
             paises = ()
-        self.lbl_resultados.config(
-            text=texto_resultados(
-                visibles=visibles,
-                cargados=len(self._ocurrencias),
-                total=self._total_filtro,
-                hay_texto=bool(self.var_texto.get().strip()),
-                paises=paises,
-                paises_en_bd=self.ctx.estado.paises_en_bd,
-                destino=destino_en_uso(),
-            )
+        texto = texto_resultados(
+            visibles=visibles,
+            cargados=len(self._ocurrencias),
+            total=self._total_filtro,
+            hay_texto=bool(self.var_texto.get().strip()),
+            paises=paises,
+            paises_en_bd=self.ctx.estado.paises_en_bd,
+            destino=destino_en_uso(),
         )
+        aviso = getattr(self, "_aviso_licencia", "")
+        if aviso:
+            texto = f"{texto} {aviso}"
+        self.lbl_resultados.config(text=texto)
 
     def _ocurrencia_seleccionada(self) -> Ocurrencia | None:
         seleccion = self.tree.selection()

@@ -18,6 +18,7 @@ from database import get_session
 from espacial import NOTA_UICN
 from kpis.espacial import geojson_del_filtro, por_especie
 from kpis.filtros import FiltroKpi
+from licencias import anadir_argumento_uso
 
 
 def _entero(texto: str | None) -> int | None:
@@ -56,6 +57,7 @@ def main() -> None:
     parser.add_argument("--incluir-atipicas", action="store_true")
     parser.add_argument("--incluir-incertidumbre", action="store_true")
     parser.add_argument("--geojson", default="", help="Ruta donde guardar la cuadrícula de 10 km.")
+    anadir_argumento_uso(parser)
     args = parser.parse_args()
     paises = tuple(parte.strip().upper() for parte in args.pais.split(",") if parte.strip()) or None
     claves = tuple(int(parte) for parte in args.especie.split(",") if parte.strip()) or None
@@ -79,6 +81,7 @@ def main() -> None:
         periodo_a_hasta=hasta_a,
         periodo_b_desde=desde_b,
         periodo_b_hasta=hasta_b,
+        uso=args.uso,
     )
     with get_session() as session:
         resultado = por_especie(session, filtro)

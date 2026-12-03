@@ -356,6 +356,18 @@ La ficha del lobo del Inventario Español de Especies Terrestres (MITECO) se con
 
 https://www.miteco.gob.es/es/biodiversidad/temas/inventarios-nacionales/inventario-especies-terrestres/inventario-nacional-de-biodiversidad/bdn-ieet-atlas-vert-mamif-c.html
 
+## Licencias y uso comercial
+
+La licencia es de cada registro, no del proyecto. Al guardar, se normaliza el campo `license` de GBIF (búsqueda, DWCA o SIMPLE_CSV) a un código corto: `CC0`, `CC-BY`, `CC-BY-NC`, `OTRA` o `DESCONOCIDA`. El texto original sigue en `raw_json`.
+
+CC BY permite reutilizar el registro, también con fin comercial, si se cita al publicador. CC BY-NC no permite uso comercial. Una licencia vacía, `UNSPECIFIED` o `UNSUPPORTED` queda como `DESCONOCIDA` y el filtro comercial también la excluye: lo que no se puede comprobar no se trata como seguro. Esto no es asesoramiento jurídico.
+
+En Indicadores, Consultar, Galería y la barra de Streamlit, la casilla *Solo uso comercial (CC0 y CC BY)* viene desmarcada. En la web viaja como `comercial=1`. En la consola: `--uso comercial` o `--uso todo` (este último es el de siempre). La exportación para publicar acepta el mismo parámetro:
+
+```bash
+uv run python -m herramientas.exportar_sqlite --especie "Lynx pardinus" --paises ES,PT --uso comercial --salida datos/publicacion.sqlite
+```
+
 ## Cómo citar los datos
 
 Los datos de ocurrencia proceden de GBIF. Cada descarga con DOI (Download API) debe citarse con el texto que muestra la app (página Ingestas / informe), del estilo:

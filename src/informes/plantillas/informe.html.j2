@@ -123,6 +123,17 @@ dl.vars dd { margin: 0 0 4px; color: var(--muted); font-size: 0.9rem; }
       <tr><td>Incertidumbre / generalizadas</td><td>{{ calidad.incertidumbre }}</td></tr>
     </tbody>
   </table>
+  {% if aviso_licencia %}<p class="aviso">{{ aviso_licencia }}</p>{% endif %}
+  {% if frase_comercial %}<p>{{ frase_comercial }}</p>{% endif %}
+  <h3>Licencia de los registros</h3>
+  <table>
+    <thead><tr><th>Licencia</th><th>Registros</th><th>%</th></tr></thead>
+    <tbody>
+    {% for fila in licencias %}
+      <tr><td>{{ fila.licencia }}</td><td>{{ fila.registros }}</td><td>{{ fila.porcentaje }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
   {% if espacial and espacial.especies %}
   <ul class="avisos">
   {% for esp in espacial.especies %}
@@ -280,6 +291,16 @@ dl.vars dd { margin: 0 0 4px; color: var(--muted); font-size: 0.9rem; }
 <section class="seccion" id="publicadores">
   <h2>Quién publica</h2>
   <p class="que-es">De dónde salen los registros analizados. El <strong>%</strong> es la parte de esos registros, no de la población ni del país del publicador.</p>
+  {% if frase_comercial %}<p>{{ frase_comercial }}</p>{% endif %}
+  <h3>Licencia de los registros</h3>
+  <table>
+    <thead><tr><th>Licencia</th><th>Registros</th><th>%</th></tr></thead>
+    <tbody>
+    {% for fila in licencias %}
+      <tr><td>{{ fila.licencia }}</td><td>{{ fila.registros }}</td><td>{{ fila.porcentaje }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
   <dl class="vars">
     <dt>Dataset</dt>
     <dd>Conjunto de datos concreto publicado en GBIF (un proyecto, una plataforma o un estudio).</dd>
@@ -313,6 +334,9 @@ dl.vars dd { margin: 0 0 4px; color: var(--muted); font-size: 0.9rem; }
 <section class="seccion" id="fotos">
   <h2>Fotos</h2>
   <p>Solo se incrustan hasta 6 fotos con licencia CC0, CC BY o CC BY-NC. El resto queda enlazado.</p>
+  {% if fotos_omitidas_nc %}
+  <p class="aviso">Fotos omitidas por licencia CC BY-NC: {{ fotos_omitidas_nc }}.</p>
+  {% endif %}
   <div class="fotos">
   {% for f in fotos_ok %}
     <figure class="foto">

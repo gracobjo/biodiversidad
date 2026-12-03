@@ -107,6 +107,7 @@ CREATE TABLE IF NOT EXISTS ocurrencias (
     catalog_number VARCHAR(150),
     institution_code VARCHAR(100),
     license VARCHAR(255),
+    licencia VARCHAR(20),
     gbif_url VARCHAR(255),
     issues TEXT,
     retirado_en DATETIME NULL,
@@ -131,7 +132,8 @@ CREATE TABLE IF NOT EXISTS ocurrencias (
     INDEX idx_occ_comunidad (comunidad_gadm),
     INDEX idx_occ_basis (basis_of_record),
     INDEX idx_occ_coords (decimal_latitude, decimal_longitude),
-    INDEX idx_occ_species (species_key)
+    INDEX idx_occ_species (species_key),
+    INDEX idx_occ_licencia (licencia)
 ) ENGINE=InnoDB;
 
 -- Registro mínimo de cada descarga. La Fase 8 añadirá columnas.

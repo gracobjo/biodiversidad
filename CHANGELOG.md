@@ -1,5 +1,9 @@
 # Changelog
 
+## Fase 11a — Uso comercial
+
+Cada ocurrencia guarda un código corto de licencia (`CC0`, `CC-BY`, `CC-BY-NC`, `OTRA`, `DESCONOCIDA`) en la columna `licencia`. La migración 010 lo rellena desde `raw_json`, sin volver a pedir los registros a GBIF. El filtro `uso=comercial` deja solo CC0 y CC BY. La versión del paquete sigue en 0.2.0.
+
 ## 0.2.0 — Limpieza final
 
 Retira el stack SQLite manual y `interfaz_gbif.py`. Unifica la ingesta en `servicio_ingesta`, el catálogo de especies en `gbif_cliente` y documenta la app hasta la Fase 10. Índices GADM; material pesado fuera de git (release).

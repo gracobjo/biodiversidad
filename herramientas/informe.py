@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import sys
+from dataclasses import replace
 from pathlib import Path
 
 _RAIZ = Path(__file__).resolve().parent.parent
@@ -24,6 +25,8 @@ from sqlalchemy import or_, select
 from database import get_session
 from gui.comun import intervalo, paises_seleccionados
 from informes.generar import generar_informe
+from kpis.publicadores import texto_exclusion_licencia
+from licencias import anadir_argumento_uso
 from kpis.filtros import FiltroKpi
 from models import Taxon
 
@@ -162,11 +165,16 @@ def main() -> None:
         help="Dos periodos: 2015-2019,2020-2025",
     )
     parser.add_argument("--salida", default="", help="Ruta del HTML (opcional).")
+    anadir_argumento_uso(parser)
     args = parser.parse_args()
 
     comparar = _parse_comparar(args.comparar or None)
     with get_session() as session:
         filtro, titulo = _filtro_desde_args(session, args)
+        filtro = replace(filtro, uso=args.uso)
+        aviso = texto_exclusion_licencia(session, filtro)
+        if aviso:
+            print(aviso)
         destino = Path(args.salida) if args.salida else None
         resultado = generar_informe(
             session,

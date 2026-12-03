@@ -368,3 +368,14 @@ def test_url_especie_lince_472_mysql_y_exportado(tmp_path, monkeypatch):
 
     assert _apptest(url_base_datos()) == "472"
     assert _apptest(f"sqlite:///{destino.resolve().as_posix()}") == "472"
+
+
+def test_comercial_en_query_params_se_lee_y_se_escribe(sqlite_prueba):
+    _limpiar_caches()
+    at = AppTest.from_file(str(_RAIZ / "app_web.py"), default_timeout=60)
+    at.query_params["comercial"] = "1"
+    at.run()
+    assert not at.exception, at.exception
+    casilla = next(c for c in at.checkbox if "uso comercial" in c.label.lower())
+    assert casilla.value is True
+    assert at.query_params["comercial"] == "1"

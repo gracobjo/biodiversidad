@@ -111,6 +111,16 @@ class PestanaGaleria:
         ttk.Checkbutton(filtros, text="Excluir retirados", variable=self.var_excluir_retirados).grid(
             row=3, column=4, columnspan=2, sticky="w", pady=(8, 0)
         )
+        self.var_uso_comercial = tk.BooleanVar(value=False)
+        ttk.Checkbutton(
+            filtros,
+            text="Solo uso comercial (CC0 y CC BY)",
+            variable=self.var_uso_comercial,
+        ).grid(row=5, column=0, columnspan=4, sticky="w", pady=(8, 0))
+        ttk.Label(
+            filtros,
+            text="Deja fuera CC BY-NC, otras licencias y las desconocidas. Las fotos CC BY-NC tampoco se muestran.",
+        ).grid(row=6, column=0, columnspan=6, sticky="w")
         ttk.Label(filtros, text=leyenda_uicn(), wraplength=900, justify="left").grid(
             row=4, column=0, columnspan=6, sticky="w", pady=(8, 0)
         )
@@ -153,6 +163,7 @@ class PestanaGaleria:
             solo_amenazadas=self.var_solo_amenazadas.get(),
             excluir_domesticas=self.var_excluir_domesticas.get(),
             excluir_retirados=self.var_excluir_retirados.get(),
+            uso="comercial" if self.var_uso_comercial.get() else "todo",
         )
 
     def poner_paises(self, opciones: list[str]) -> None:
@@ -197,6 +208,7 @@ class PestanaGaleria:
             self.var_excluir_duplicados,
             self.var_solo_amenazadas,
             self.var_excluir_domesticas,
+            self.var_uso_comercial,
         ):
             var.set(False)
         self.var_excluir_retirados.set(True)
@@ -233,12 +245,23 @@ class PestanaGaleria:
                         solo_amenazadas=parametros["solo_amenazadas"],
                         excluir_domesticas=parametros["excluir_domesticas"],
                         excluir_retirados=parametros["excluir_retirados"],
+                        uso=parametros["uso"],
                     )
                 )
+            from galeria_imagenes import foto_permitida
+
             fotos: list[dict[str, Any]] = []
+            omitidas_nc = 0
             for occ in ocurrencias:
                 for media in medias_still(occ.raw_json):
-                    fotos.append({"occ": occ, "media": media})
+                    if foto_permitida(licencia_media(media), parametros["uso"]):
+                        fotos.append({"occ": occ, "media": media})
+                    elif parametros["uso"] == "comercial":
+                        from licencias import normalizar_licencia
+
+                        if normalizar_licencia(licencia_media(media)) == "CC-BY-NC":
+                            omitidas_nc += 1
+            self._omitidas_nc = omitidas_nc
             self._fotos = fotos
             self._pagina = 0
             self.ctx.en_principal(self._mostrar_pagina)
@@ -260,8 +283,12 @@ class PestanaGaleria:
         inicio = self._pagina * TAMANO_PAGINA
         lote = self._fotos[inicio : inicio + TAMANO_PAGINA]
         total_pag = max(1, (len(self._fotos) + TAMANO_PAGINA - 1) // TAMANO_PAGINA)
+        aviso = ""
+        omitidas = getattr(self, "_omitidas_nc", 0)
+        if omitidas:
+            aviso = f" Fotos omitidas por licencia CC BY-NC: {omitidas}."
         self.lbl_estado.configure(
-            text=f"{len(self._fotos)} fotos. Página {self._pagina + 1}/{total_pag}."
+            text=f"{len(self._fotos)} fotos. Página {self._pagina + 1}/{total_pag}.{aviso}"
         )
         self.btn_ant.configure(state="normal" if self._pagina > 0 else "disabled")
         self.btn_sig.configure(
