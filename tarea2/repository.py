@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from models import Occurrence
@@ -77,6 +77,14 @@ class OccurrenceRepository:
 
     def get(self, occurrence_key: int) -> Occurrence | None:
         return self.session.get(Occurrence, occurrence_key)
+
+    def list_scientific_names(self) -> list[str]:
+        statement = (
+            select(Occurrence.scientific_name)
+            .distinct()
+            .order_by(func.lower(Occurrence.scientific_name), Occurrence.scientific_name)
+        )
+        return list(self.session.scalars(statement))
 
     def list(
         self,

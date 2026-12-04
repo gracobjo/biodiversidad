@@ -27,6 +27,10 @@ tarea2/
 ├── requirements.txt       # Dependencias de ejecución
 ├── README.md              # Resumen, instalación y uso
 ├── DESARROLLO.md          # Esta guía para desarrolladores
+├── REQUISITOS.md          # Alcance y funciones de la consola
+├── CASOS_DE_USO.md        # Escenarios del menú
+├── UML.md                 # Componentes, secuencia y modelo local
+├── PRUEBAS.md             # Guía de pruebas
 ├── .gitignore             # Excluye entornos y base de datos local
 ├── tests/
 │   └── test_crud.py       # Pruebas de repositorio y parámetros de API
@@ -67,7 +71,7 @@ app.py ──► repository.py ──► modelo Occurrence (ORM)
              SQLite: occurrences
 ```
 
-La búsqueda taxonómica determina qué clave usar. El nombre científico es la entrada humana; la API responde con candidatos y el usuario elige uno. El `taxonID` elegido se usa como `taxonKey` en la consulta de ocurrencias. La aplicación obtiene páginas de hasta 20 resultados, con un tope de 60 por importación, y permite elegir varios registros.
+La búsqueda taxonómica determina qué clave usar. El usuario puede elegir un nombre distinto de todas las ocurrencias locales o escribir uno nuevo; si la base está vacía, lo escribe directamente. La API busca ese nombre exacto, responde con candidatos y el usuario elige uno o cancela. Los nombres guardados no forman un catálogo taxonómico completo y pueden no tener coincidencia exacta en GBIF. Puede conservar los resultados relacionados que devuelve GBIF o filtrar por el taxón aceptado exacto. En este último caso se usa `acceptedNameUsageID` del candidato si es un sinónimo, o su `taxonID` si está aceptado, y se compara con `acceptedTaxonKey` de cada ocurrencia; solo si falta y la ocurrencia está explícitamente aceptada se usa su `taxonKey`. No se incluyen registros cuya clave no se pueda comprobar. La aplicación obtiene páginas de hasta 20 resultados, con un tope de 60 por importación, y permite elegir varios registros. El filtro se aplica a esos 60 como máximo, no al total de GBIF; excluye subespecies y no verifica la identificación biológica.
 
 ## 5. Qué contiene cada archivo Python
 
@@ -78,8 +82,8 @@ Es el punto de entrada: se inicia con `python app.py`. No contiene widgets ni in
 Responsabilidades:
 
 - `main()` crea el motor, inicializa la tabla, prepara una fábrica de sesiones y presenta el menú.
-- `_choose_taxon()` pide el nombre científico, llama a la búsqueda de GBIF y muestra los candidatos.
-- `_choose_number()` valida la elección de un taxón; `_choose_multiple_numbers()` interpreta una lista de posiciones, `todos` o `0` para cancelar.
+- `_choose_taxon()` ofrece los nombres locales por número o solicita uno nuevo, llama a la búsqueda de GBIF y muestra los candidatos.
+- `_choose_number()` valida la elección de un nombre o taxón; `_choose_multiple_numbers()` interpreta una lista de posiciones, `todos` o `0` para cancelar.
 - `fetch_limited_occurrences()` pagina GBIF hasta alcanzar el total disponible o el límite `MAX_IMPORT_RECORDS`.
 - `import_occurrences()` muestra los resultados y guarda los elegidos en una sola transacción; las claves que ya existen se omiten.
 - `list_occurrences()` pregunta filtros opcionales y lista las copias locales; `show_occurrence()` muestra una por su clave.

@@ -8,6 +8,9 @@ Aplicación de consola en Python que combina dos fuentes:
 No incluye interfaz gráfica. El menú de texto permite realizar las operaciones CRUD sobre las copias guardadas localmente. Borrar una fila local no borra el registro original de GBIF.
 
 Para una explicación del flujo, de todos los archivos Python y de cómo empezar a desarrollarlo, consulta la [Guía de desarrollo](DESARROLLO.md).
+La carpeta incluye también los [requisitos](REQUISITOS.md), los
+[casos de uso](CASOS_DE_USO.md), los [diagramas](UML.md) y la
+[guía de pruebas](PRUEBAS.md), adaptados a esta aplicación de consola.
 
 ## Requisitos
 
@@ -41,13 +44,56 @@ Para ver qué verifica cada prueba y cómo ejecutar una sola, consulta [PRUEBAS.
 ## Flujo de uso
 
 1. Seleccionar **Consultar GBIF e importar varias ocurrencias**.
-2. Escribir un nombre científico, por ejemplo `Cervus elaphus`.
+2. Elegir por número un nombre científico de las ocurrencias guardadas, o
+   pulsar `0` para escribir otro, por ejemplo `Cervus elaphus`. Si la base
+   está vacía, se solicita directamente el nombre.
 3. Elegir el resultado taxonómico que se desea usar.
-4. Indicar país (por defecto `ES`) y, si se quiere, un año.
-5. Elegir uno o más registros de GBIF, o escribir `todos` para elegir los resultados recuperados.
-6. Usar el menú para buscar registros locales, editar una nota o cambiar el estado de revisión.
+4. Elegir el alcance taxonómico: **1** para los resultados relacionados de GBIF
+   o **2** para el taxón aceptado exacto; **0** cancela la importación.
+5. Indicar país (por defecto `ES`) y, si se quiere, un año.
+6. Elegir uno o más registros de GBIF, o escribir `todos` para elegir los resultados mostrados.
+7. Usar el menú para buscar registros locales, editar una nota o cambiar el estado de revisión.
 
 La aplicación pagina en grupos de 20 y limita cada importación a las primeras 60 ocurrencias. El total que comunica GBIF puede ser mayor; los resultados posteriores al tope no se ofrecen en esta versión. Las claves ya guardadas se omiten.
+
+El submenú contiene los nombres distintos de **todas** las ocurrencias locales,
+no un catálogo completo de especies. Después de elegir un nombre se consulta
+GBIF y se selecciona el taxón; `0` cancela en esa segunda lista. Los nombres
+guardados pueden no tener una coincidencia exacta en GBIF.
+
+GBIF puede incluir sinónimos y subespecies en sus resultados. Por ejemplo, en
+el Backbone usado por esta aplicación, `Canis familiaris` se acepta como
+`Canis lupus familiaris`, dentro de `Canis lupus`. En el modo 1 se muestra el
+nombre aceptado cuando es distinto del nombre de la cita. En el modo 2 se
+comparan las claves del taxón aceptado, incluidos los sinónimos, y se excluyen
+subespecies y registros sin clave comprobable. Si se selecciona un sinónimo,
+la consulta usa su clave aceptada.
+
+El filtro exacto se aplica **después** de recuperar hasta 60 registros: el
+recuento total de GBIF no está filtrado y puede haber más coincidencias exactas
+fuera de esos resultados. El filtro sigue la clasificación de GBIF y no
+verifica la identificación biológica; para incluir el lobo ibérico u otras
+subespecies, utiliza el modo 1 y revisa las citas.
+
+### Ejemplo: lobo y perro doméstico
+
+1. En el menú principal selecciona **1**. Elige `Canis lupus` en la lista
+   local o escribe ese nombre con la opción **0**. El número asignado en la
+   lista depende de los nombres guardados.
+2. Selecciona el taxón `Canis lupus` devuelto por GBIF. En **Alcance
+   taxonómico**, elige **1** para revisar también subespecies y nombres
+   relacionados, o **2** para el taxón aceptado exacto.
+3. En modo 1, una cita puede aparecer como `Canis familiaris` con nombre
+   aceptado `Canis lupus familiaris`. En modo 2 se excluye cuando GBIF asigna
+   esa clave aceptada de subespecie. Por ejemplo, esto ocurre en el
+   [registro 6252900205 de GBIF](https://www.gbif.org/occurrence/6252900205).
+4. Revisa las citas mostradas y elige sus números o `todos`. Ningún modo
+   corrige identificaciones erróneas ni garantiza distinguir animales
+   domésticos si GBIF los identifica como el taxón exacto.
+
+El filtro solo afecta a la importación actual: no modifica ni borra registros
+importados anteriormente. Para borrar una copia local existente utiliza la
+opción **6** del menú y confirma su clave GBIF.
 
 ## CRUD implementado
 

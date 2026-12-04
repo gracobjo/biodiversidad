@@ -13,16 +13,16 @@ PAGE_SIZE = 20
 MAX_IMPORT_RECORDS = 60
 
 
-def _choose_number(prompt: str, count: int) -> int | None:
+def _choose_number(prompt: str, count: int, *, zero_action: str = "cancelar") -> int | None:
     raw = input(prompt).strip()
     if raw == "0":
         return None
     try:
         choice = int(raw)
     except ValueError as exc:
-        raise ValueError("Escribe un número de la lista o 0 para cancelar.") from exc
+        raise ValueError(f"Escribe un número de la lista o 0 para {zero_action}.") from exc
     if not 1 <= choice <= count:
-        raise ValueError(f"Elige un número entre 1 y {count}, o 0 para cancelar.")
+        raise ValueError(f"Elige un número entre 1 y {count}, o 0 para {zero_action}.")
     return choice - 1
 
 
@@ -88,8 +88,26 @@ def fetch_limited_occurrences(
     return total, records
 
 
-def _choose_taxon(client: GBIFClient) -> dict[str, Any] | None:
-    scientific_name = input("Nombre científico (ejemplo: Cervus elaphus): ").strip()
+def _choose_taxon(client: GBIFClient, session_factory: sessionmaker) -> dict[str, Any] | None:
+    with session_factory() as session:
+        names = OccurrenceRepository(session).list_scientific_names()
+
+    scientific_name = None
+    if names:
+        print("\nNombres científicos guardados en la base local:")
+        for index, name in enumerate(names, start=1):
+            print(f"{index}. {name}")
+        print("0. Escribir otro nombre científico")
+        selected = _choose_number(
+            "Elige un nombre o 0 para escribir otro: ", len(names),
+            zero_action="escribir otro nombre",
+        )
+        if selected is not None:
+            scientific_name = names[selected]
+    else:
+        print("Todavía no hay nombres científicos en la base local.")
+    if scientific_name is None:
+        scientific_name = input("Nombre científico (ejemplo: Cervus elaphus): ").strip()
     candidates = client.search_taxa(scientific_name)
     if not candidates:
         print("GBIF no devolvió coincidencias exactas.")
@@ -109,15 +127,22 @@ def _choose_taxon(client: GBIFClient) -> dict[str, Any] | None:
 
 def _print_occurrence(index: int, record: dict[str, Any]) -> None:
     coords = f"{record.get('decimalLatitude')}, {record.get('decimalLongitude')}"
+    accepted_name = record.get("acceptedScientificName")
+    accepted_info = (
+        f" | nombre aceptado={accepted_name}"
+        if accepted_name and accepted_name != record.get("scientificName")
+        else ""
+    )
     print(
-        f"{index}. key={record.get('key')} | {record.get('scientificName', 'Sin nombre')} "
-        f"| {record.get('countryCode', 'sin país')} | {record.get('eventDate', 'sin fecha')} "
+        f"{index}. key={record.get('key')} | {record.get('scientificName', 'Sin nombre')}"
+        f"{accepted_info}"
+        f" | {record.get('countryCode', 'sin país')} | {record.get('eventDate', 'sin fecha')} "
         f"| coordenadas={coords}"
     )
 
 
 def import_occurrences(client: GBIFClient, session_factory: sessionmaker) -> None:
-    taxon = _choose_taxon(client)
+    taxon = _choose_taxon(client, session_factory)
     if taxon is None:
         print("Importación cancelada.")
         return
@@ -126,6 +151,28 @@ def import_occurrences(client: GBIFClient, session_factory: sessionmaker) -> Non
         taxon_key = int(taxon["taxonID"])
     except (TypeError, ValueError) as exc:
         raise ValueError("GBIF devolvió un taxonID inválido.") from exc
+
+    print("\nAlcance taxonómico:")
+    print("1. Resultados de GBIF, incluidos taxones relacionados y subespecies")
+    print("2. Solo el taxón aceptado exacto (excluye subespecies)")
+    scope = _choose_number("Elige el alcance (0 para cancelar): ", 2)
+    if scope is None:
+        print("Importación cancelada.")
+        return
+
+    accepted_key = None
+    if scope == 1:
+        accepted_id = taxon.get("acceptedNameUsageID")
+        if accepted_id is None and taxon.get("taxonomicStatus") == "ACCEPTED":
+            accepted_id = taxon_key
+        try:
+            accepted_key = int(accepted_id)
+        except (TypeError, ValueError) as exc:
+            raise ValueError(
+                "GBIF no proporcionó una clave de taxón aceptado válida para el filtro exacto."
+            ) from exc
+        if accepted_key <= 0:
+            raise ValueError("La clave del taxón aceptado debe ser positiva.")
 
     country = input("Código de país [ES]: ").strip().upper() or "ES"
     year_text = input("Año (Enter para cualquier año): ").strip()
@@ -136,7 +183,7 @@ def import_occurrences(client: GBIFClient, session_factory: sessionmaker) -> Non
 
     total, records = fetch_limited_occurrences(
         client,
-        taxon_key,
+        accepted_key if accepted_key is not None else taxon_key,
         country_code=country,
         year=year,
     )
@@ -144,6 +191,27 @@ def import_occurrences(client: GBIFClient, session_factory: sessionmaker) -> Non
         f"\nGBIF informa de {total:,} resultados; "
         f"se han recuperado {len(records):,} (máximo de esta importación: {MAX_IMPORT_RECORDS})."
     )
+    if accepted_key is not None:
+        exact_records = []
+        missing_key = 0
+        for record in records:
+            record_key = record.get("acceptedTaxonKey")
+            if record_key is None and record.get("taxonomicStatus") == "ACCEPTED":
+                record_key = record.get("taxonKey")
+            try:
+                record_key = int(record_key) if not isinstance(record_key, bool) else 0
+            except (TypeError, ValueError):
+                record_key = 0
+            if record_key <= 0:
+                missing_key += 1
+            elif record_key == accepted_key:
+                exact_records.append(record)
+        print(
+            f"Filtro exacto: {len(exact_records):,} de {len(records):,} registros recuperados; "
+            f"{missing_key:,} sin clave de taxón aceptado comprobable."
+        )
+        print("El filtro solo se aplica a los registros recuperados, no al total de GBIF.")
+        records = exact_records
     if not records:
         print("No hay ocurrencias para esos filtros.")
         return

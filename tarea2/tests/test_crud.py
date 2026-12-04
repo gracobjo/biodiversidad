@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import unittest
+from io import StringIO
 from unittest.mock import Mock, patch
 
 import requests
@@ -10,6 +11,7 @@ from sqlalchemy.pool import StaticPool
 
 from app import (
     _choose_multiple_numbers,
+    _choose_taxon,
     fetch_limited_occurrences,
     import_occurrences,
 )
@@ -115,6 +117,99 @@ class OccurrenceRepositoryTests(unittest.TestCase):
             )
         self.assertEqual([row.occurrence_key for row in filtered], [123456789])
 
+    def test_scientific_names_are_distinct_sorted_and_not_limited_to_50(self) -> None:
+        with self.session_factory.begin() as session:
+            repository = OccurrenceRepository(session)
+            for index in range(52):
+                repository.create_from_gbif(
+                    self.sample_record(key=index + 1, scientificName=f"Species {index:02}"),
+                    fallback_taxon_key=1,
+                    fallback_scientific_name="Species",
+                )
+            repository.create_from_gbif(
+                self.sample_record(key=100, scientificName="Species 00"),
+                fallback_taxon_key=1,
+                fallback_scientific_name="Species",
+            )
+        with self.session_factory() as session:
+            names = OccurrenceRepository(session).list_scientific_names()
+        self.assertEqual(names, [f"Species {index:02}" for index in range(52)])
+
+    def test_choose_taxon_uses_numbered_local_name_in_gbif_search(self) -> None:
+        with self.session_factory.begin() as session:
+            repository = OccurrenceRepository(session)
+            for key, name in [(1, "Cervus elaphus"), (2, "Canis lupus")]:
+                repository.create_from_gbif(
+                    self.sample_record(key=key, scientificName=name),
+                    fallback_taxon_key=1,
+                    fallback_scientific_name=name,
+                )
+        candidate = {"taxonID": "1", "scientificName": "Cervus elaphus"}
+        client = Mock()
+        client.search_taxa.return_value = [candidate]
+        with patch("builtins.input", side_effect=["2", "1"]), patch(
+            "sys.stdout", new_callable=StringIO
+        ) as output:
+            result = _choose_taxon(client, self.session_factory)
+        self.assertIn("1. Canis lupus\n2. Cervus elaphus", output.getvalue())
+        self.assertEqual(result, candidate)
+        client.search_taxa.assert_called_once_with("Cervus elaphus")
+
+    def test_choose_taxon_allows_manual_name_and_taxon_cancellation(self) -> None:
+        with self.session_factory.begin() as session:
+            OccurrenceRepository(session).create_from_gbif(
+                self.sample_record(), fallback_taxon_key=1,
+                fallback_scientific_name="Cervus elaphus",
+            )
+        client = Mock()
+        client.search_taxa.return_value = [{"taxonID": "1"}]
+        with patch("builtins.input", side_effect=["0", "Canis lupus", "0"]):
+            self.assertIsNone(_choose_taxon(client, self.session_factory))
+        client.search_taxa.assert_called_once_with("Canis lupus")
+
+    def test_choose_taxon_requests_manual_name_when_database_empty(self) -> None:
+        client = Mock()
+        client.search_taxa.return_value = []
+        with patch("builtins.input", return_value="Canis lupus"), patch(
+            "sys.stdout", new_callable=StringIO
+        ) as output:
+            self.assertIsNone(_choose_taxon(client, self.session_factory))
+        self.assertIn("no hay nombres científicos", output.getvalue())
+        client.search_taxa.assert_called_once_with("Canis lupus")
+
+    def test_choose_taxon_rejects_invalid_local_selection(self) -> None:
+        with self.session_factory.begin() as session:
+            OccurrenceRepository(session).create_from_gbif(
+                self.sample_record(), fallback_taxon_key=1,
+                fallback_scientific_name="Cervus elaphus",
+            )
+        for value in ("abc", "2", "-1"):
+            client = Mock()
+            with self.subTest(value=value), patch("builtins.input", return_value=value):
+                with self.assertRaisesRegex(ValueError, "0 para escribir otro nombre"):
+                    _choose_taxon(client, self.session_factory)
+            client.search_taxa.assert_not_called()
+
+    def test_import_flow_accepts_existing_local_name(self) -> None:
+        with self.session_factory.begin() as session:
+            OccurrenceRepository(session).create_from_gbif(
+                self.sample_record(), fallback_taxon_key=2440958,
+                fallback_scientific_name="Cervus elaphus",
+            )
+        client = Mock()
+        client.search_taxa.return_value = [
+            {"taxonID": "2440958", "scientificName": "Cervus elaphus"}
+        ]
+        client.search_occurrences.return_value = {
+            "count": 1,
+            "results": [self.sample_record(key=123456790)],
+        }
+        with patch("builtins.input", side_effect=["1", "1", "1", "ES", "", "1"]):
+            import_occurrences(client, self.session_factory)
+        client.search_taxa.assert_called_once_with("Cervus elaphus")
+        with self.session_factory() as session:
+            self.assertIsNotNone(OccurrenceRepository(session).get(123456790))
+
     def test_invalid_review_status_is_rejected(self) -> None:
         with self.session_factory.begin() as session:
             repository = OccurrenceRepository(session)
@@ -149,7 +244,7 @@ class OccurrenceRepositoryTests(unittest.TestCase):
                     raise AssertionError("La petición debería incluir el taxón y el país elegidos.")
                 raise GBIFAPIError("Servicio temporalmente no disponible")
 
-        with patch("builtins.input", side_effect=["Cervus elaphus", "1", "ES", "2024"]):
+        with patch("builtins.input", side_effect=["Cervus elaphus", "1", "1", "ES", "2024"]):
             with self.assertRaises(GBIFAPIError):
                 import_occurrences(FailingGBIFClient(), self.session_factory)
 
@@ -181,13 +276,92 @@ class OccurrenceRepositoryTests(unittest.TestCase):
 
         with patch(
             "builtins.input",
-            side_effect=["Cervus elaphus", "1", "ES", "", "1, 2, 3"],
+            side_effect=["Cervus elaphus", "1", "1", "ES", "", "1, 2, 3"],
         ):
             import_occurrences(FakeGBIFClient(), self.session_factory)
 
         with self.session_factory() as session:
             rows = OccurrenceRepository(session).list()
         self.assertEqual({row.occurrence_key for row in rows}, {2001, 2002, 2003})
+
+    def test_exact_taxon_import_excludes_descendants_and_unverifiable_records(self) -> None:
+        client = Mock()
+        client.search_taxa.return_value = [{
+            "taxonID": "5219173", "scientificName": "Canis lupus",
+            "taxonomicStatus": "ACCEPTED",
+        }]
+        client.search_occurrences.return_value = {
+            "count": 6,
+            "results": [
+                self.sample_record(key=1, taxonKey=5219173, acceptedTaxonKey=5219173),
+                self.sample_record(key=2, taxonKey=5219200, acceptedTaxonKey=6164210,
+                                   scientificName="Canis familiaris"),
+                self.sample_record(key=3, taxonKey=999, acceptedTaxonKey=5219173),
+                self.sample_record(key=4, taxonKey=5219173, taxonomicStatus="ACCEPTED"),
+                self.sample_record(key=5, taxonKey=5219173, taxonomicStatus="SYNONYM"),
+                self.sample_record(key=6, acceptedTaxonKey="invalid"),
+            ],
+        }
+        with patch("builtins.input", side_effect=["Canis lupus", "1", "2", "ES", "", "todos"]), \
+             patch("sys.stdout", new_callable=StringIO) as output:
+            import_occurrences(client, self.session_factory)
+        with self.session_factory() as session:
+            self.assertEqual(
+                {row.occurrence_key for row in OccurrenceRepository(session).list()},
+                {1, 3, 4},
+            )
+        self.assertIn("Filtro exacto: 3 de 6", output.getvalue())
+        self.assertIn("2 sin clave de taxón aceptado comprobable", output.getvalue())
+        self.assertNotIn("Canis familiaris", output.getvalue())
+
+    def test_related_taxon_import_shows_accepted_name_and_keeps_descendants(self) -> None:
+        client = Mock()
+        client.search_taxa.return_value = [{"taxonID": "5219173", "scientificName": "Canis lupus"}]
+        client.search_occurrences.return_value = {
+            "count": 1,
+            "results": [self.sample_record(
+                key=1, taxonKey=5219200, acceptedTaxonKey=6164210,
+                scientificName="Canis familiaris Linnaeus, 1758",
+                acceptedScientificName="Canis lupus familiaris Linnaeus, 1758",
+            )],
+        }
+        with patch("builtins.input", side_effect=["Canis lupus", "1", "1", "ES", "", "todos"]), \
+             patch("sys.stdout", new_callable=StringIO) as output:
+            import_occurrences(client, self.session_factory)
+        self.assertIn("nombre aceptado=Canis lupus familiaris Linnaeus, 1758", output.getvalue())
+        with self.session_factory() as session:
+            self.assertIsNotNone(OccurrenceRepository(session).get(1))
+
+    def test_exact_taxon_import_resolves_selected_synonym(self) -> None:
+        client = Mock()
+        client.search_taxa.return_value = [{
+            "taxonID": "5219200", "scientificName": "Canis familiaris",
+            "taxonomicStatus": "SYNONYM", "acceptedNameUsageID": "6164210",
+        }]
+        client.search_occurrences.return_value = {
+            "count": 1,
+            "results": [self.sample_record(key=1, taxonKey=5219200, acceptedTaxonKey=6164210)],
+        }
+        with patch("builtins.input", side_effect=["Canis familiaris", "1", "2", "ES", "", "1"]):
+            import_occurrences(client, self.session_factory)
+        self.assertEqual(client.search_occurrences.call_args.args[0], 6164210)
+        with self.session_factory() as session:
+            self.assertIsNotNone(OccurrenceRepository(session).get(1))
+
+    def test_exact_taxon_import_requires_resolvable_accepted_key(self) -> None:
+        client = Mock()
+        client.search_taxa.return_value = [{"taxonID": "5219200", "taxonomicStatus": "SYNONYM"}]
+        with patch("builtins.input", side_effect=["Canis familiaris", "1", "2"]):
+            with self.assertRaisesRegex(ValueError, "clave de taxón aceptado"):
+                import_occurrences(client, self.session_factory)
+        client.search_occurrences.assert_not_called()
+
+    def test_taxonomic_scope_cancellation_does_not_query_occurrences(self) -> None:
+        client = Mock()
+        client.search_taxa.return_value = [{"taxonID": "5219173"}]
+        with patch("builtins.input", side_effect=["Canis lupus", "1", "0"]):
+            import_occurrences(client, self.session_factory)
+        client.search_occurrences.assert_not_called()
 
     def test_create_rejects_duplicate_occurrence_key(self) -> None:
         with self.session_factory.begin() as session:
