@@ -8,7 +8,7 @@ Si acabas de abrir el proyecto o has perdido el hilo tras muchos cambios, la ref
 
 ```powershell
 .venv\Scripts\Activate.ps1
-uv sync --system-certs
+uv sync
 cp .env.example .env
 # Edita DB_URL=sqlite:///datos/gbif_biodiversidad.sqlite
 # o mysql+mysqlconnector://…

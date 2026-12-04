@@ -8,12 +8,13 @@ La especificación, los casos de uso y los diagramas están en documentos propio
 
 - [CUADERNOS.md](./CUADERNOS.md): qué hace cada cuaderno y cómo ejecutarlo.
 - [ESPECIFICACION_REQUISITOS.md](./ESPECIFICACION_REQUISITOS.md): requisitos funcionales y no funcionales (base 0.1 ampliada).
-- [CASOS_DE_USO.md](./CASOS_DE_USO.md): flujos CU-01 a CU-15.
+- [CASOS_DE_USO.md](./CASOS_DE_USO.md): flujos CU-01 a CU-22.
 - [UML.md](./UML.md): casos de uso, componentes, secuencia, actividad y entidad-relación.
+- [CRIBADO_MVP.md](./CRIBADO_MVP.md): catálogo legal, cribado de parcelas, mapa y exportaciones.
 
 La aplicación consulta cualquier especie, en cualquier país y en un año o un intervalo de fechas. Guarda en SQLite o en MySQL, y la ventana `app_tkinter.py` abre, por este orden, Traer datos de GBIF, Consultar, Indicadores y Galería. *Canis lupus* es la especie de partida y el caso en el que hay que separar lobo y perro; no es el límite de la aplicación.
 
-Las secciones 1 a 4 de este manual describen los cuadernos 01 (mortalidad en España) y 04 (archivo del catálogo ES+PT), con su muestra de 600 registros. Los requisitos históricos son RF-01 a RF-22 y los casos CU-01 a CU-15.
+Las secciones 1 a 4 de este manual describen los cuadernos 01 (mortalidad en España) y 04 (archivo del catálogo ES+PT), con su muestra de 600 registros. Los requisitos históricos son RF-01 a RF-22 y los casos CU-01 a CU-15; el cribado posterior se documenta en los enlaces anteriores.
 
 ## 1. Requisitos Funcionales (RF)
 
@@ -481,13 +482,13 @@ uv venv --python 3.14 .venv
 
 # Instala exactamente lo declarado en pyproject.toml (matplotlib, seaborn e ipykernel incluidos).
 # Si no sabes si el entorno ya tiene todas las librerías, vuelve a lanzarlo.
-uv sync --system-certs
+uv sync
 
 # Registrar kernel para Jupyter
 .venv\Scripts\python.exe -m ipykernel install --user --name=biodiversidad --display-name="Python (biodiversidad)"
 ```
 
-El entorno virtual es la carpeta `.venv`. El kernel **Python (biodiversidad)** es el nombre con el que Jupyter muestra el intérprete `.venv\Scripts\python.exe`. En la red de la Junta, `uv` necesita `--system-certs`. Si no, el certificado del proxy Netskope corta la descarga de paquetes.
+El entorno virtual es la carpeta `.venv`. El kernel **Python (biodiversidad)** es el nombre con el que Jupyter muestra el intérprete `.venv\Scripts\python.exe`. Para descargar paquetes, la configuración de `uv` usa el almacén de certificados del sistema; la CA del proxy debe estar instalada.
 
 ### Ejecución:
 1. Abrir `notebooks/exploracion_01_canis_lupus_espana_mortalidad.ipynb`.
@@ -639,7 +640,7 @@ with open("datos/registros_gbif_brutos.json", encoding="utf-8") as f:
 **Solución:** Revisar diagnóstico progresivo. Algún filtro está dejando 0 resultados.
 
 ### Problema: `CERTIFICATE_VERIFY_FAILED` / certificado autofirmado
-**Solución:** En esta red, Netskope intercepta HTTPS. `src/gbif_cliente.py` carga `truststore` antes de llamar a GBIF. Los cuadernos que usan `requests` directamente tienen que hacer lo mismo en la primera celda. Instala con `uv sync --system-certs`.
+**Solución:** En esta red, Netskope intercepta HTTPS. `src/gbif_cliente.py` carga `truststore` antes de llamar a GBIF. Los cuadernos que usan `requests` directamente tienen que hacer lo mismo en la primera celda; comprueba también que la CA de la red esté instalada.
 
 ### Problema: Consultar no ve la base
 **Solución:** Revisa `DB_URL` en `.env`. Crea las tablas con `uv run python -m herramientas.crear_bd` y aplica `uv run python -m herramientas.migrar`. El archivo vigente de SQLite es `datos/gbif_biodiversidad.sqlite`. En MySQL, el servidor tiene que estar arrancado.

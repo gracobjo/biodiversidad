@@ -2,7 +2,7 @@
 
 # Especificación de requisitos
 
-Sistema de consulta, ingesta y análisis de ocurrencias de biodiversidad a partir de la API pública de GBIF. Cubre los cuadernos de `notebooks/`, el código de `src/` y la ventana `app_tkinter.py` (SQLite o MySQL, según `DB_URL`). El cuadro Streamlit (`app_web.py`) es de solo lectura.
+Sistema de consulta, ingesta y análisis de ocurrencias de biodiversidad a partir de la API pública de GBIF. Cubre los cuadernos de `notebooks/`, el código de `src/` y la ventana `app_tkinter.py` (SQLite o MySQL, según `DB_URL`). El cuadro Streamlit (`app_web.py`) es de solo lectura. El cribado ambiental preliminar añade un cliente React/Leaflet y una API FastAPI independientes de esos flujos; su guía está en [CRIBADO_MVP.md](./CRIBADO_MVP.md).
 
 Los casos de uso están en [CASOS_DE_USO.md](./CASOS_DE_USO.md). Los diagramas están en [UML.md](./UML.md). El manual operativo sigue en [MANUAL_USUARIO.md](./MANUAL_USUARIO.md).
 
@@ -20,6 +20,7 @@ Dentro del alcance:
 - Calcular indicadores de la base MySQL (volumen, territorio, cobertura, evidencia, taxonomía, calidad y publicadores), sobre toda la base o acotados por país y por tiempo.
 - Filtrar un listado de ocurrencias ya cargado por país, año, provincia y epíteto.
 - Repetir la descarga para un catálogo corto de especies y compararlas en un mapa.
+- Realizar un cribado preliminar de biodiversidad para una parcela española, con consulta espacial a GBIF, cruce con un catálogo legal suministrado por el usuario, mapa y exportaciones Excel y PDF.
 
 Fuera del alcance:
 
@@ -27,6 +28,7 @@ Fuera del alcance:
 - Estimar abundancia o tamaño de población.
 - Editar registros en GBIF.
 - Autenticación de usuarios de la aplicación.
+- Considerar el cribado una evaluación ambiental definitiva o acreditar la ausencia de especies protegidas.
 
 ## 2. Actores
 
@@ -38,6 +40,10 @@ Fuera del alcance:
 | API GBIF | Fuente externa. No forma parte del sistema. |
 | MySQL 8 | Destino opcional. Tiene que estar instalado, en marcha y con la base `gbif_biodiversidad` creada antes de poblar o consultar. |
 | SQLite del pipeline | Archivo `datos/gbif_biodiversidad.sqlite`. Tiene que estar iniciado (esquema aplicado) antes de las consultas. El archivo homónimo de la raíz no es esta base. |
+| Persona consultora ambiental | Introduce una parcela, interpreta el cribado y descarga sus resultados. |
+| Persona responsable del catálogo legal | Prepara y revisa el JSON de especies para seleccionarlo en Streamlit o configurar `CRIBADO_CATALOGO`. |
+| Catastro de la DGC | Servicio WFS externo de geometrías catastrales, dentro de su ámbito territorial. |
+| IGN | Servicios WMS externos de ortofoto PNOA y cartografía topográfica. |
 
 ## 3. Requisitos funcionales
 
@@ -88,6 +94,26 @@ Fuera del alcance:
 |---|---|
 | RF-22 | Sobre la base de `DB_URL` (MySQL o SQLite), `src/kpis/` calcula volumen, territorio GADM, cobertura de campos, evidencia y vitalidad, lobo frente a perro, fotografía, hábitat, incertidumbre de la coordenada, publicadores, diversidad, espacial y tendencias. La ventana abre Traer datos de GBIF, Consultar, Indicadores y Galería. Indicadores muestra la tabla y un gráfico del mismo recuento (`src/kpis/grafico.py`). País, fechas, comunidad, provincia, familia y las especies marcadas aplican el recorte de RF-04. Las listas usan el nombre canónico, sin la cita del autor. Si no hay ninguna casilla marcada, entran todas las especies de la familia elegida. Con dos o más especies, la tabla y el gráfico abren por la comparación entre ellas. Si el tema tiene varios gráficos, se muestra uno cada vez. La tabla se puede contraer. Los mismos temas se imprimen, sin gráfico, con `uv run python src/kpi_*.py`. Un conteo de ocurrencias mide esfuerzo de publicación, no abundancia. La proporción normalizada del informe exige antes `uv run python -m herramientas.esfuerzo --clase CLASE` (el argumento `--clase` es obligatorio). Sin esa tabla, el gráfico del informe dibuja los registros por año y lo dice en el título; no deja los ejes en 0–1. El HTML del informe explica, bajo cada sección, qué es cada variable. |
 
+### Cribado ambiental preliminar
+
+Estos requisitos describen la implementación actual de `src/cribado/` y `frontend/`; no sustituyen los RF de ingesta y consulta anteriores.
+
+| ID | Requisito |
+|---|---|
+| RF-C01 | La persona usuaria elige referencia catastral de 14 o 20 caracteres o un archivo GeoJSON, KML o ZIP de shapefile. Para una referencia de 20 caracteres se consulta en el WFS la parcela identificada por los primeros 14. La API JSON acepta geometría o Feature GeoJSON; la subida también admite FeatureCollection poligonal. |
+| RF-C02 | El ZIP debe contener un único shapefile con `.shp`, `.shx`, `.dbf` y `.prj`; se lee su CRS y se reproyecta a EPSG:4326. Los polígonos válidos de un archivo se unen en un área de estudio. Se rechazan geometrías no poligonales, enlaces remotos KML, GeoJSON con CRS heredado y rutas inseguras en ZIP. |
+| RF-C03 | Se elige un radio de 1, 5 o 10 km. El buffer se calcula en la zona UTM correspondiente al centroide: ETRS89 para la península y Baleares y WGS84 para Canarias; la salida se expresa en EPSG:4326. |
+| RF-C04 | Se consultan páginas de GBIF para el rectángulo envolvente del buffer con país ES, coordenadas, sin problemas geoespaciales, incertidumbre entre 0 y 1000 m y periodo configurable de 1 a 100 años, 15 por defecto. Se consultan por separado CC0 1.0 y CC BY 4.0, se comprueba la licencia de cada cita y se filtran los puntos por el polígono real del buffer. |
+| RF-C05 | El catálogo JSON local, proporcionado y revisado externamente, se consulta por `speciesKey` y después por nombre exacto de especie. Admite `EN_PELIGRO`, `VULNERABLE`, `LESRPE` e `INVASORA`; no utiliza la categoría global UICN como clasificación española. |
+| RF-C06 | Para cada especie con nombre se devuelven número de citas, distancia mínima a la parcela original, última observación e incertidumbres media y mínima. Un punto interior o en el borde tiene distancia cero. Las citas sin nombre se contabilizan aparte y no se incluyen en el mapa ni las exportaciones. |
+| RF-C07 | El mapa Leaflet muestra parcela, buffer y citas, con fondos WMS PNOA y topográfico del IGN. La prioridad es crítica para `EN_PELIGRO`/`VULNERABLE`, después protegida para `LESRPE`, invasora para `INVASORA` y general para el resto. Las citas generales se ocultan por defecto y pueden mostrarse. |
+| RF-C08 | El panel muestra contadores de **especies** por prioridad, permite buscar por nombre científico y ordenar la tabla por distancia mínima. El conteo de citas se muestra por separado. |
+| RF-C09 | El Excel contiene las hojas `Resumen_Especies`, `Registros_Detalle` y `Atribucion_GBIF`. La atribución cuenta las citas exportadas por `datasetKey`; el detalle conserva las licencias y los datos de publicación disponibles. |
+| RF-C10 | El PDF contiene datos de la parcela, tabla de especies con estatus legal ordenada por distancia, aviso de cribado preliminar y atribución de datasets GBIF. La versión actual no incluye una imagen del mapa. |
+| RF-C11 | En la portada de Streamlit, si el servidor escucha en localhost, se puede seleccionar un JSON legal y arrancar FastAPI y Vite en puertos locales libres. Si no se selecciona archivo, se usa `CRIBADO_CATALOGO` si está configurado. El gestor valida el catálogo, permite abrir el cliente y detener únicamente sus procesos; exige detenerlos antes de cambiar de catálogo. |
+| RF-C12 | El formulario ofrece referencias catastrales de ejemplo que rellenan el campo sin iniciar el análisis. Indica que con un catálogo vacío deben activarse las citas generales para verlas en el mapa. |
+| RF-C13 | Tras el análisis, el panel explica cómo exportar el Excel, descargar los nombres y contrastarlos con fuentes oficiales antes de preparar o actualizar el JSON legal. Ofrece un TXT UTF-8 con nombres científicos únicos ordenados, de todas las especies detectadas independientemente del filtro de la tabla; se deshabilita si no hay especies. |
+
 ## 4. Requisitos no funcionales
 
 | ID | Requisito |
@@ -101,6 +127,12 @@ Fuera del alcance:
 | RNF-07 | Los cuadernos y la interfaz se pueden volver a ejecutar cambiando especie, países, años y máximo. |
 | RNF-08 | Los textos de la interfaz y de los mensajes de error están en español. |
 | RNF-09 | La interfaz no bloquea la ventana durante la descarga ni durante las consultas. |
+| RNF-C01 | El cribado necesita acceso a GBIF y, si se usa una referencia, a Catastro. El objetivo de 30 segundos es orientativo, no está garantizado ni se impone como límite. |
+| RNF-C02 | La subida admite hasta 20 MiB, 100 MiB descomprimidos y 10.000 geometrías. Si la paginación de GBIF alcanza su límite de 100.000 resultados, se informa del error en lugar de devolver un resultado truncado como completo. |
+| RNF-C03 | El cribado no guarda resultados en SQLite o MySQL: el cliente conserva el JSON de la respuesta y lo envía a la API para exportar. Las exportaciones reflejan ese JSON y no constituyen una certificación verificable. |
+| RNF-C04 | El catálogo legal debe existir y estar configurado; no se distribuye un catálogo oficial. Una especie sin coincidencia no se considera demostrablemente no protegida. |
+| RNF-C05 | El despliegue comercial requiere controles de acceso, observabilidad, gestión de grandes descargas y revisión legal; la implementación actual no ofrece autenticación ni aislamiento multiinquilino. |
+| RNF-C06 | El arranque desde Streamlit está pensado para uso local; el JSON seleccionado se copia temporalmente durante la ejecución y se elimina al detener los servicios. Un cierre abrupto puede dejar procesos o archivos temporales. |
 
 ## 5. Datos persistentes
 
@@ -117,6 +149,8 @@ Modelo de `src/` (SQLite y MySQL), una fila por clave de GBIF:
 
 Modelo del cuaderno multi-especie con base de datos: `taxones`, `ocurrencias`, `ocurrencia_media`, vista `vw_ocurrencias_completas`, archivo `salidas_gbif_multiespecie/biodiversidad_gbif.db`.
 
+El cribado usa un catálogo JSON externo y devuelve resultados al cliente; no escribe las tablas anteriores. El contrato devuelve `parcela`, `buffer`, `ocurrencias`, `especies` y metadatos como `superficie_m2`, `centroide`, `radio_m` y `catalogo_version` en el nivel raíz.
+
 ## 6. Interfaces externas
 
 | Interfaz | Uso |
@@ -128,6 +162,10 @@ Modelo del cuaderno multi-especie con base de datos: `taxones`, `ocurrencias`, `
 | `https://api.gbif.org/v1/dataset/{key}` | Metadatos del dataset, solo en la ingesta de `src/`. |
 | MySQL 8 o SQLite, vía `DB_URL` en `.env` (`app_tkinter.py`, `app_web.py`, cuadernos y `src/kpi_*.py`) | Destino. La sesión la abre `src/database.get_session`. |
 | Sistema de archivos | `datos/`, `salidas_gbif_multiespecie/`, `notebooks/`. |
+| `https://ovc.catastro.meh.es/INSPIRE/wfsCP.aspx` | WFS de parcelas catastrales de la DGC para el cribado. |
+| `https://www.ign.es/wms-inspire/pnoa-ma` | WMS PNOA, capa `OI.OrthoimageCoverage`. |
+| `https://www.ign.es/wms-inspire/mapa-raster` | WMS cartográfico, capa `mtn_rasterizado`. |
+| FastAPI del cribado | `POST /cribados`, `POST /cribados/archivo`, `POST /exportar/excel` y `POST /exportar/pdf`. |
 
 ## 7. Restricciones
 
@@ -137,7 +175,12 @@ Modelo del cuaderno multi-especie con base de datos: `taxones`, `ocurrencias`, `
 - Las coordenadas de observaciones sensibles pueden estar ofuscadas (`coordinateUncertaintyInMeters` de decenas de kilómetros).
 - En la red corporativa, sin `truststore`, la descarga falla con `CERTIFICATE_VERIFY_FAILED`.
 - MySQL solo funciona si el servidor acepta la conexión. SQLite no necesita servidor.
+- La DGC no cubre todos los territorios forales; se puede aportar una geometría cuando no haya respuesta catastral.
+- El cruce legal no resuelve automáticamente sinónimos, subespecies, diferencias autonómicas ni vigencia normativa. El resultado requiere revisión experta.
+- GBIF Search no emite DOI de descarga; para publicar el resultado debe revisarse la atribución y, cuando corresponda, registrar un conjunto derivado.
 
 ## 8. Criterios de aceptación
 
 `uv run pytest -q` comprueba el repositorio y los indicadores sobre SQLite en memoria, sin red, sin MySQL y sin `.env`. El criterio histórico de 2.000 ocurrencias de *Canis lupus* (ES y PT, máximo 1.000 por país) ya no se comprueba con `src/prueba_lectura_sqlite.py`: ese script no existe.
+
+Para el cribado, `tests/test_cribado.py` y `tests/test_cribado_entrega2.py` comprueban, entre otros, proyección, filtros y paginación, importación vectorial, atribución y exportación. La construcción del cliente se comprueba con `npm run build` en `frontend/`. Las pruebas automatizadas no garantizan la disponibilidad de los servicios externos ni el tiempo de respuesta.

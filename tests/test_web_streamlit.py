@@ -112,6 +112,45 @@ def test_filtro_en_query_params_cambia_el_total(sqlite_prueba):
     assert total_con != total_sin
 
 
+def test_inicio_cribado_local_desde_portada(sqlite_prueba, monkeypatch):
+    from io import BytesIO
+
+    import streamlit as st
+    import web.cribado_local as cribado_local
+
+    _limpiar_caches()
+    opcion = st.get_option
+    monkeypatch.setattr(st, "get_option",
+                        lambda nombre: "127.0.0.1" if nombre == "server.address" else opcion(nombre))
+    llamadas = []
+    contenido = b'{"version":"prueba","especies":[]}'
+    monkeypatch.setattr(st, "file_uploader", lambda *args, **kwargs: BytesIO(contenido))
+    monkeypatch.setattr(cribado_local.GestorCribado, "iniciar_archivo",
+                        lambda _self, datos: llamadas.append(datos) or "http://127.0.0.1:18001")
+    monkeypatch.setattr(cribado_local.GestorCribado, "url", lambda _self: "http://127.0.0.1:18001")
+    monkeypatch.setattr(cribado_local, "abrir_navegador", lambda url: False)
+    at = AppTest.from_file(str(_RAIZ / "pages" / "0_Inicio.py"), default_timeout=60).run()
+    at.button(key="iniciar_cribado").click().run()
+    assert not at.exception
+    assert llamadas == [contenido]
+    assert any("enlace siguiente" in alerta.value for alerta in at.warning)
+
+
+def test_inicio_cribado_sin_catalogo(sqlite_prueba, monkeypatch):
+    import streamlit as st
+
+    _limpiar_caches()
+    monkeypatch.delenv("CRIBADO_CATALOGO", raising=False)
+    opcion = st.get_option
+    monkeypatch.setattr(st, "get_option",
+                        lambda nombre: "127.0.0.1" if nombre == "server.address" else opcion(nombre))
+    at = AppTest.from_file(str(_RAIZ / "pages" / "0_Inicio.py"), default_timeout=60).run()
+    assert at.get("file_uploader")
+    at.button(key="iniciar_cribado").click().run()
+    assert not at.exception
+    assert any("Seleccione un catálogo" in alerta.value for alerta in at.error)
+
+
 def test_migracion_pendiente_detiene_la_app(tmp_path, monkeypatch):
     ruta = tmp_path / "sin_migrar.sqlite"
     url = f"sqlite:///{ruta.resolve().as_posix()}"

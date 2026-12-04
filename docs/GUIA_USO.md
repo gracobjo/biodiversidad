@@ -30,7 +30,7 @@ Todo se hace desde la carpeta del proyecto (`C:\Users\chuwi\Documents\biodiversi
 
    ```powershell
    .venv\Scripts\Activate.ps1
-   uv sync --system-certs
+   uv sync
    ```
 
    Sin uv, el equivalente es `pip install -e .` con el entorno activado. En los comandos de esta guía, si no usas uv, quita `uv run` y deja el resto (`python app_tkinter.py`).
@@ -158,18 +158,57 @@ Los indicadores también tienen versión de consola, sin gráfico, en `src/kpi_*
 
 ## 5. La versión web en Streamlit
 
-Es un cuadro de mando de solo lectura: consulta la misma base que la ventana Tkinter, pero no descarga nada ni modifica datos. Sirve para mirar resultados cómodamente y, sobre todo, para enseñárselos a otras personas.
+El cuadro de mando consulta la misma base que la ventana Tkinter y no modifica sus datos. Desde Inicio también puede arrancarse, opcionalmente, el cribado ambiental independiente, que consulta servicios externos.
 
 ### Arrancarla en tu ordenador
 
 ```powershell
 .venv\Scripts\Activate.ps1
-uv run streamlit run app_web.py
+uv run streamlit run app_web.py --server.address 127.0.0.1
 ```
 
 Se abre sola en el navegador, en `http://localhost:8501`. Si no se abre, copia esa dirección. Para pararla, vuelve a PowerShell y pulsa Ctrl+C.
 
 Usa la base que diga `DB_URL` en tu `.env` (la misma que la ventana). Si existe `.streamlit/secrets.toml` con un `DB_URL`, ese manda sobre el `.env`. Si faltan migraciones, la página lo dice y se detiene: ejecuta `uv run python -m herramientas.migrar` y recarga.
+
+Para iniciar el cribado desde **Inicio**, instala primero sus dependencias
+(`uv sync` y `npm ci` dentro de `frontend/`), selecciona un catálogo legal
+JSON con **Browse files** y pulsa **Iniciar y abrir cribado**. Si el navegador no se abre,
+usa el enlace mostrado. **Detener cribado** cierra los procesos iniciados
+por Streamlit. Esta opción solo está disponible con Streamlit en localhost.
+El catálogo vacío solo sirve para pruebas y no identifica especies protegidas.
+El detalle está en [CRIBADO_MVP.md](./CRIBADO_MVP.md).
+
+### Usar el cribado ambiental
+
+1. Prepara un catálogo JSON revisado. Para comprobar la aplicación sin una
+   clasificación legal, puedes guardar en un archivo UTF-8 de prueba
+   `{"version":"prueba","especies":[]}` y seleccionarlo en **Inicio**. No lo
+   uses como catálogo normativo.
+2. En la aplicación de cribado, introduce una referencia catastral de 14 o 20
+   caracteres o pulsa una de las referencias de ejemplo. También puedes
+   seleccionar un GeoJSON, KML o ZIP de shapefile con SHP, SHX, DBF y PRJ.
+3. Elige radio de 1, 5 o 10 km y año desde, y pulsa **Analizar parcela**.
+   Las citas proceden de una consulta nueva a GBIF, no de la base del cuadro
+   de mando; la referencia se usa para obtener la geometría del Catastro.
+4. Explora la parcela, su buffer y los puntos; cambia entre ortofoto y mapa
+   topográfico desde las capas del mapa. Los contadores son de especies y la
+   tabla muestra el número de citas y la distancia mínima. Activa **Mostrar
+   citas generales en el mapa** para ver citas sin coincidencia en el catálogo;
+   con un catálogo vacío todas aparecerán como generales.
+5. Pulsa **Exportar Excel** para guardar especies, detalle y atribución GBIF,
+   o **Exportar PDF** para el informe preliminar. **Descargar nombres (.txt)**
+   genera una lista de todos los nombres científicos detectados, incluso si
+   la tabla está filtrada. Si no hay especies, el botón está deshabilitado.
+6. Contrasta los nombres con las fuentes oficiales enlazadas en el panel y
+   prepara el JSON con los estatus verificados. En Streamlit, detén el cribado,
+   selecciona el nuevo catálogo, inícialo otra vez y repite el análisis.
+
+El catálogo clasifica especies, no referencias catastrales. Una cita dentro del
+radio puede estar fuera de la parcela: la distancia es cero cuando el punto
+está en su interior o borde. Las coordenadas tienen incertidumbre y las citas
+no prueban presencia actual. La ausencia de coincidencias legales no prueba
+ausencia de protección; el resultado requiere revisión experta.
 
 ### Las páginas
 
@@ -177,7 +216,7 @@ En la barra lateral izquierda están los filtros y la lista de páginas. **Desde
 
 | Página | Qué enseña |
 | --- | --- |
-| Inicio | Cifras del filtro y de la base. |
+| Inicio | Cifras del filtro y de la base; arranque local del cribado ambiental. |
 | Resumen | Cifras principales del filtro: registros, especies, años, comunidades. |
 | Consultar | Tabla de registros paginada, con descarga en CSV. |
 | Mapa | El mismo mapa de la ventana: puntos, calor, EOO y celdas. |
@@ -266,7 +305,7 @@ Si usas los datos fuera de la aplicación, cítalos: la página Ingestas y el in
 | El puerto 8501 está ocupado | Ya hay otra web abierta: ciérrala con Ctrl+C o arranca con `--server.port 8502`. |
 | 401 en la Download API | `GBIF_USER` debe ser el nombre de usuario, no el correo. Pruébalo con `curl.exe -i --user usuario:contraseña https://api.gbif.org/v1/user/login`. |
 | GBIF anuncia más de 100 000 registros | Usa `ingestar` con `--solo-estimar` para ver el plan y después `--download-api`. |
-| Error de certificados al llamar a GBIF | Instala con `uv sync --system-certs`. |
+| Error de certificados al llamar a GBIF | `src/gbif_cliente.py` usa `truststore`; comprueba que la CA de la red esté instalada y que se use el entorno del proyecto. |
 | El informe no sale en PDF | Es normal en Windows (falta GTK para WeasyPrint): abre el HTML en el navegador e imprime a PDF. |
 | El gráfico de proporción está vacío o entre 0 y 1 | Falta el esfuerzo, o el informe es anterior al arreglo. Ejecuta `uv run python -m herramientas.esfuerzo --clase Mammalia --paises ES,PT` y genera el informe otra vez. Sin `--clase` el script no arranca. |
 | `herramientas.esfuerzo` pide `--clase` | Indica la clase del grupo, por ejemplo `--clase Mammalia`. El país por defecto es solo `ES`; para el mismo ámbito del informe añade `--paises ES,PT`. |

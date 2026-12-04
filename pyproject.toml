@@ -4,16 +4,22 @@ description = "Consulta GBIF, persistencia MySQL/SQLite, KPIs, informe y cuadro 
 version = "0.2.0"
 requires-python = ">=3.14"
 dependencies = [
+    "defusedxml>=0.7.1",
+    "fastapi>=0.115,<0.130",
     "folium>=0.20.0",
     "ipykernel>=7.2.0",
     "jinja2>=3.1.6",
     "matplotlib>=3.11.2",
     "mysql-connector-python>=26.10.0",
     "numpy>=2.5.5",
+    "openpyxl>=3.1",
     "pandas>=3.1.1",
     "pillow>=13.0.0",
     "pyproj>=3.8.0",
+    "pyshp>=2.3",
     "python-dotenv>=1.2.4",
+    "python-multipart>=0.0.20",
+    "reportlab>=4.2",
     "requests>=2.34.2",
     "seaborn>=0.13.2",
     "shapely>=2.2.0",
@@ -22,17 +28,19 @@ dependencies = [
     "streamlit-folium>=0.28.1",
     "truststore>=0.10.5",
     "urllib3>=2.8.0",
+    "uvicorn>=0.30",
 ]
 
 [dependency-groups]
 dev = [
+    "httpx>=0.28",
     "pytest>=9.2.0",
     "responses>=0.26.3",
     "sqlacodegen>=4.0.4",
 ]
 
 [tool.uv]
-system-certs = true
+native-tls = true
 
 [tool.pytest.ini_options]
 pythonpath = [".", "src"]

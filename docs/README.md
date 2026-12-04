@@ -9,12 +9,12 @@ Bienvenido a la documentación completa del proyecto de exploración de biodiver
 ### 0. **[GUIA_USO.md](./GUIA_USO.md)** 
 **Para:** quien va a usar la aplicación ahora.
 
-**Contenido:** instalación, ventana Tkinter (incluido *SALIR*), consola, esfuerzo antes de la proporción, informe, Streamlit y problemas frecuentes. Empieza por aquí. El arranque corto está en [INICIO_RAPIDO.md](./INICIO_RAPIDO.md).
+**Contenido:** instalación, ventana Tkinter (incluido *SALIR*), consola, informe, Streamlit, cribado ambiental y problemas frecuentes. Empieza por aquí. El arranque corto está en [INICIO_RAPIDO.md](./INICIO_RAPIDO.md).
 
 ### 1. **[MANUAL_USUARIO.md](./MANUAL_USUARIO.md)** 👤
 **Para:** quien lee los cuadernos 01 y 04 o el detalle denso de la GUI.
 
-**Contenido:** las secciones 1 a 4 describen los cuadernos 01 y 04. La especificación vigente (una sola ventana, `app_tkinter.py`, SQLite o MySQL) está en [ESPECIFICACION_REQUISITOS.md](./ESPECIFICACION_REQUISITOS.md) (RF-01 a RF-22) y en [CASOS_DE_USO.md](./CASOS_DE_USO.md) (CU-01 a CU-15). Si el manual y la guía discrepan, manda [GUIA_USO.md](./GUIA_USO.md).
+**Contenido:** las secciones 1 a 4 describen los cuadernos 01 y 04. La especificación vigente está en [ESPECIFICACION_REQUISITOS.md](./ESPECIFICACION_REQUISITOS.md) y los flujos en [CASOS_DE_USO.md](./CASOS_DE_USO.md). Si el manual y la guía discrepan, manda [GUIA_USO.md](./GUIA_USO.md).
 
 - ✅ **Requisitos del cuaderno de exploración:** 9 RF (resolución taxonómica, consulta multicriterio, sesión HTTP, normalización territorial, etc.)
 - ✅ **Requisitos no funcionales de ese cuaderno:** 8 FNF (rendimiento, confiabilidad, escalabilidad, reproducibilidad, interoperabilidad, usabilidad, seguridad, mantenibilidad)
@@ -80,16 +80,19 @@ Bienvenido a la documentación completa del proyecto de exploración de biodiver
 Qué hace cada `.ipynb` de `notebooks/`, cuándo usarlo y dónde deja CSV, JSON, HTML y bases de datos. Distingue `gbif_multiespecie_es_pt.ipynb` de `gbif_multiespecie_es_pt_sqlite_mysql.ipynb`.
 
 ### 5. **[ESPECIFICACION_REQUISITOS.md](./ESPECIFICACION_REQUISITOS.md)**
-Requisitos funcionales RF-01 a RF-22 y no funcionales, incluidos persistencia, interfaz, filtro de ocurrencias, catálogo por clase e indicadores de MySQL.
+Requisitos funcionales RF-01 a RF-22 y RF-C01 a RF-C13, y no funcionales: persistencia, interfaces, indicadores y cribado ambiental.
 
 ### 6. **[CASOS_DE_USO.md](./CASOS_DE_USO.md)**
-Quince casos, del cuaderno de mortalidad al catálogo por clases, la carga SQLite/MySQL, los indicadores de la base y el filtro de la tabla ya visible.
+Veintidós casos: cuadernos, ingesta, indicadores y cribado ambiental, incluido su arranque local y contraste de especies.
 
 ### 7. **[UML.md](./UML.md)**
-Casos de uso, componentes, la ventana ORM (`app_tkinter.py`, `BiodiversidadRepository` y las entidades de `models.py`), los indicadores de `src/kpis/`, secuencias de ingesta y de filtrado, actividad y los dos modelos entidad-relación.
+Casos de uso, componentes, secuencias y modelos de la ventana ORM, los indicadores y el cribado ambiental, incluido su arranque desde Streamlit.
 
 ### 8. Pipeline
 - [documentacion_del_pipeline.md](./documentacion_del_pipeline.md): ingesta, KPIs, informe y publicación. Los dos documentos separados de SQLite y de MySQL de la 0.1 ya no están.
+
+### 9. **[CRIBADO_MVP.md](./CRIBADO_MVP.md)**
+Arranque, selección de parcela y catálogo legal, consultas espaciales, mapa, exportaciones y límites del cribado preliminar.
 
 ---
 

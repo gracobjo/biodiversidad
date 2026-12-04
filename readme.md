@@ -208,11 +208,11 @@ uv venv --python 3.14 .venv
 # Linux / macOS
 # source .venv/bin/activate
 
-uv sync --system-certs
+uv sync
 .venv\Scripts\python.exe -m ipykernel install --user --name=biodiversidad --display-name="Python (biodiversidad)"
 ```
 
-*(En entornos corporativos con certificados propios, `--system-certs` asegura la validación TLS con la API de GBIF).*
+*La configuración de uv usa el almacén de certificados del sistema para instalar paquetes. Para las llamadas de la aplicación a GBIF, `src/gbif_cliente.py` activa `truststore`.*
 
 ### 3. Instalación alternativa con `venv` y `pip`
 
@@ -341,6 +341,7 @@ Todavía **no** hay `src/api.py`, FastAPI ni Celery. Si se construye:
 * **Año 2026 en curso:** Los datos de 2026 corresponden a un año natural incompleto y no deben compararse directamente con series anuales cerradas.
 * **Documentación:**
   * Guía de uso v0.2.0 (Tkinter, Streamlit, consola): [`docs/GUIA_USO.md`](./docs/GUIA_USO.md)
+  * Cribado ambiental (catálogo, parcelas, mapa y exportaciones): [`docs/CRIBADO_MVP.md`](./docs/CRIBADO_MVP.md)
   * Inicio rápido: [`docs/INICIO_RAPIDO.md`](./docs/INICIO_RAPIDO.md)
   * Guía de cuadernos: [`docs/CUADERNOS.md`](./docs/CUADERNOS.md)
   * Diccionario de datos Darwin Core y JSON: [`docs/diccionario_datos_gbif.md`](./docs/diccionario_datos_gbif.md)

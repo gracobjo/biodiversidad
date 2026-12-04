@@ -1,10 +1,10 @@
-> **v0.2.** CU-01 a CU-07 siguen siendo los cuadernos. CU-08 en adelante describen la aplicación actual (`app_tkinter.py`, `herramientas.*`). Ya no existen `interfaz_gbif.py`, `ingesta_gbif_sqlite.py`, `volcarEndpoints.py` ni `prueba_lectura_sqlite.py`.
+> **v0.2.** CU-01 a CU-07 describen cuadernos; CU-08 a CU-15, la aplicación de escritorio y el pipeline. CU-16 a CU-22 documentan el cribado web. Ya no existen `interfaz_gbif.py`, `ingesta_gbif_sqlite.py`, `volcarEndpoints.py` ni `prueba_lectura_sqlite.py`.
 
 # Casos de uso
 
 Cada caso indica el requisito que cubre y el artefacto con el que se ejecuta. El detalle de requisitos está en [ESPECIFICACION_REQUISITOS.md](./ESPECIFICACION_REQUISITOS.md). Los diagramas están en [UML.md](./UML.md).
 
-Actores: persona investigadora, persona analista, persona ingeniera de datos. La API de GBIF y MySQL son sistemas externos.
+Actores: persona investigadora, persona analista, persona ingeniera de datos, persona consultora ambiental y responsable del catálogo legal. GBIF, Catastro, IGN y MySQL son sistemas externos.
 
 ## Catálogo
 
@@ -25,6 +25,13 @@ Actores: persona investigadora, persona analista, persona ingeniera de datos. La
 | CU-13 | Validar calidad de la muestra | Analista | RF-05, RF-07 | cuadernos de exploración y diccionario de datos |
 | CU-14 | Ver especies de varias clases | Investigadora | RF-21 | Traer datos de `app_tkinter.py` o `gbif_especies_por_clase_es_pt.ipynb` |
 | CU-15 | Medir indicadores y la proporción | Analista | RF-22 | Indicadores, `herramientas.esfuerzo`, `src/kpi_*.py` |
+| CU-16 | Preparar el catálogo legal | Responsable del catálogo | RF-C05, RNF-C04 | JSON externo, selección o `CRIBADO_CATALOGO` |
+| CU-17 | Cribar una referencia catastral | Consultora | RF-C01, RF-C03 a RF-C06 | React, `POST /cribados`, Catastro y GBIF |
+| CU-18 | Cribar un archivo vectorial | Consultora | RF-C01 a RF-C06 | React, `POST /cribados/archivo`, GBIF |
+| CU-19 | Explorar el mapa y las especies | Consultora | RF-C07, RF-C08 | React y Leaflet |
+| CU-20 | Exportar el cribado | Consultora | RF-C09, RF-C10 | `POST /exportar/excel`, `POST /exportar/pdf` |
+| CU-21 | Arrancar el cribado desde Streamlit | Consultora | RF-C11, RNF-C06 | Selector JSON, procesos locales |
+| CU-22 | Contrastar especies y actualizar el catálogo | Consultora y responsable del catálogo | RF-C13, RNF-C04 | TXT de nombres, fuentes oficiales, JSON revisado |
 
 ## CU-01 Explorar una especie en España
 
@@ -93,7 +100,7 @@ Actores: persona investigadora, persona analista, persona ingeniera de datos. La
 2. `uv run python -m herramientas.crear_bd` crea las tablas. `uv run python -m herramientas.migrar` aplica las migraciones.
 3. En Traer datos de GBIF (`uv run python app_tkinter.py`) o con `uv run python -m herramientas.descargar` se bajan especie, países y periodo. La ingesta escribe taxón, organizaciones, datasets y ocurrencias.
 
-**Excepción.** Certificado autofirmado: `src/gbif_cliente.py` activa `truststore` antes de llamar a GBIF. Si el error vuelve, instala con `uv sync --system-certs`.
+**Excepción.** Certificado autofirmado: `src/gbif_cliente.py` activa `truststore` antes de llamar a GBIF. Si el error vuelve, comprueba que la CA de la red esté instalada y que se use el entorno del proyecto.
 
 ## CU-09 Poblar MySQL
 
@@ -181,3 +188,112 @@ uv run python -m herramientas.esfuerzo --clase Mammalia --paises ES,PT
 **Alternativa.** `uv run python src/kpi_volumen.py` (y el mismo patrón para el resto de `src/kpi_*.py`) imprime el tema en la consola, sin gráfico. El flujo está en [documentacion_del_pipeline.md](./documentacion_del_pipeline.md).
 
 **Lectura.** Un conteo de ocurrencias es esfuerzo de publicación. La suma de `individual_count` no es un censo. «Sin dato» entra en los porcentajes de vitalidad, sexo y fase vital.
+
+## CU-16 Preparar el catálogo legal
+
+**Disparador.** Se va a poner en marcha el cribado ambiental.
+
+**Precondición.** La persona responsable dispone de una clasificación revisada y de identificadores o nombres de especie adecuados para el cruce.
+
+**Flujo.**
+
+1. Prepara un JSON UTF-8 con `version` y una lista `especies`; cada entrada contiene `speciesKey` o `nombre_cientifico` y uno o varios `estatus`.
+2. Usa los valores `EN_PELIGRO`, `VULNERABLE`, `LESRPE` o `INVASORA`.
+3. Selecciona el JSON al arrancar desde Streamlit (CU-21) o configura la ruta en `CRIBADO_CATALOGO` antes de iniciar la API. El esquema y el arranque están en [CRIBADO_MVP.md](./CRIBADO_MVP.md).
+
+**Postcondición.** El cribado puede cargar ese catálogo y devuelve su versión.
+
+**Excepciones y límites.** Si falta el archivo, la API responde 503; un catálogo inválido produce un error de validación. El proyecto no proporciona un catálogo oficial ni resuelve automáticamente sinónimos, subespecies o legislación autonómica.
+
+## CU-17 Cribar una referencia catastral
+
+**Disparador.** Una consultora quiere revisar registros próximos a una parcela.
+
+**Precondición.** CU-16 está completado; frontend y API están en marcha y hay acceso a Catastro y GBIF.
+
+**Flujo.**
+
+1. En el formulario selecciona **Referencia catastral** e introduce 14 o 20 caracteres, o rellena el campo con uno de los ejemplos. Elegir un ejemplo no ejecuta la consulta.
+2. Elige radio de 1, 5 o 10 km y año desde; por defecto se incluyen el año actual y los 14 anteriores.
+3. Pulsa **Analizar parcela**. El cliente envía `POST /cribados`; la API obtiene la parcela de Catastro, calcula el buffer y consulta GBIF.
+4. El servicio filtra las citas por posición, incertidumbre, licencia y periodo, las cruza con el catálogo y devuelve la parcela, el buffer, las ocurrencias y `especies`.
+5. El cliente presenta el resultado de CU-19.
+
+**Postcondición.** El resultado queda en el cliente durante la sesión; no se guarda en la base de datos.
+
+**Excepciones.** Una referencia inválida, una parcela no encontrada, fallos externos o una búsqueda que alcance el límite de paginación se notifican en lugar de presentar un cribado completo. Para territorios no cubiertos por la DGC puede utilizarse CU-18.
+
+## CU-18 Cribar un archivo vectorial
+
+**Disparador.** La consultora dispone de la geometría en un archivo o no puede usar el WFS de Catastro.
+
+**Precondición.** CU-16 está completado; frontend y API están en marcha y hay acceso a GBIF.
+
+**Flujo.**
+
+1. Selecciona **Subir archivo** y elige `.geojson`, `.kml` o un `.zip` con un único shapefile y sus archivos `.shp`, `.shx`, `.dbf` y `.prj`.
+2. Indica radio y año desde, y pulsa **Analizar parcela**. El cliente envía el archivo y los parámetros mediante `POST /cribados/archivo`.
+3. La API valida y une las geometrías poligonales; para shapefile usa el CRS del `.prj` y reproyecta a EPSG:4326.
+4. La API continúa con el cálculo y la consulta de CU-17, sin consultar Catastro.
+
+**Postcondición.** El resultado queda en el cliente y puede explorarse y exportarse.
+
+**Excepciones.** Se rechazan archivos vacíos o mayores de 20 MiB, ZIP no válidos o con rutas inseguras, shapefiles incompletos o sin CRS válido y geometrías incompatibles. Los límites completos están en RF-C02 y RNF-C02.
+
+## CU-19 Explorar el mapa y las especies
+
+**Precondición.** CU-17 o CU-18 ha devuelto un resultado.
+
+**Flujo.**
+
+1. Consulta los contadores de especies críticas, protegidas, invasoras y generales.
+2. Observa parcela y buffer en el mapa y selecciona la ortofoto PNOA o el mapa topográfico. Las citas se colorean por prioridad legal.
+3. Si lo necesita, activa **Mostrar citas generales en el mapa**; están ocultas inicialmente.
+4. Busca un nombre científico y ordena la tabla por distancia mínima. Cada punto visible permite abrir su registro GBIF.
+
+**Postcondición.** Los filtros de visualización no modifican el resultado recibido ni limitan las exportaciones.
+
+**Interpretación.** Las categorías son mutuamente excluyentes por prioridad para los contadores; una especie puede tener varios estatus. «General» significa sin coincidencia en el catálogo suministrado, no ausencia demostrada de protección.
+
+## CU-20 Exportar el cribado
+
+**Precondición.** CU-17 o CU-18 ha devuelto un resultado.
+
+**Flujo.**
+
+1. Pulsa **Exportar Excel** o **Exportar PDF**; el cliente envía el resultado a la API.
+2. El Excel incluye resumen por especie, detalle de citas y recuentos por `datasetKey`. El PDF incluye los datos de parcela, la tabla de especies con estatus, el aviso preliminar y la atribución.
+3. Revisa las licencias y los datos de publicación antes de utilizar o publicar los resultados.
+
+**Postcondición.** El navegador descarga el archivo; no se registra automáticamente ningún DOI ni conjunto derivado en GBIF.
+
+**Excepciones y límites.** Los errores de exportación se muestran en el cliente. Las exportaciones reflejan el JSON enviado por el cliente, no una certificación. El PDF actual no incorpora el mapa; las citas sin nombre se contabilizan aparte y no figuran en las exportaciones.
+
+## CU-21 Arrancar el cribado desde Streamlit
+
+**Precondición.** Streamlit funciona en localhost con su base disponible y migrada; están instaladas las dependencias Python, Node.js y las dependencias del frontend.
+
+**Flujo.**
+
+1. En **Inicio**, selecciona un catálogo JSON revisado con **Browse files** y pulsa **Iniciar y abrir cribado**.
+2. El gestor valida el archivo, guarda una copia temporal e inicia API y frontend en puertos libres. Abre el navegador o muestra un enlace alternativo.
+3. La persona realiza el análisis y pulsa **Detener cribado** en Streamlit al terminar. Para cambiar el catálogo debe detenerlo y seleccionar el nuevo archivo.
+
+**Alternativa.** Si no se selecciona un archivo y está configurada `CRIBADO_CATALOGO`, se usa esa ruta.
+
+**Excepciones y límites.** Se informa de catálogo ausente o inválido y de fallos de arranque. El control está deshabilitado si Streamlit no escucha en localhost. Un cierre abrupto puede dejar procesos o archivos temporales.
+
+## CU-22 Contrastar especies y actualizar el catálogo
+
+**Precondición.** CU-17 o CU-18 ha devuelto especies con nombre. Puede emplearse un catálogo vacío solo para una prueba inicial.
+
+**Flujo.**
+
+1. En resultados, exporta el Excel y consulta los nombres en `Resumen_Especies` y la tabla del panel.
+2. Pulsa **Descargar nombres (.txt)** para obtener los nombres únicos de todas las especies del resultado, también los ocultos por el filtro de la tabla.
+3. Contrasta los taxones con las fuentes LESRPE/CEEA y de invasoras enlazadas, y revisa nombres aceptados, sinónimos, subespecies y ámbito legal.
+4. La persona responsable prepara o actualiza el JSON conforme a CU-16. Detiene el cribado, selecciona el catálogo revisado y repite el análisis.
+
+**Postcondición.** El TXT sirve de lista de trabajo, no es un catálogo legal ni una demostración de ausencia de protección.
+
+**Alternativa.** Si no hay especies detectadas, se muestra un aviso y la descarga de nombres queda deshabilitada.
