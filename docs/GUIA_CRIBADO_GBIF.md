@@ -243,6 +243,24 @@ Las categorías que el catálogo permite son `EN_PELIGRO`, `VULNERABLE`,
 UICN de GBIF en categorías legales españolas. Una coincidencia directa o
 «estatus aplicado» sigue siendo preliminar, no una conclusión jurídica.
 
+### 6.1. Fuente complementaria: IDECyL (Castilla y León)
+
+La ficha de IDECyL
+[`SPAGOBCYLMNADTSPSAAE`](https://idecyl.jcyl.es/geonetwork/srv/spa/catalog.search#/metadata/SPAGOBCYLMNADTSPSAAE)
+(ámbito de aplicación de planes de especies protegidas) se considera una
+**fuente complementaria y meramente informativa**. No forma parte del cálculo
+de prioridad ni del catálogo legal, y la aplicación no la consulta hoy.
+
+- Servicio WFS: `https://idecyl.jcyl.es/geoserver/florafauna/wfs`, capa
+  `florafauna:especies_prot_cyl_ambito_aplicacion_vw`, GeoJSON
+  (`outputFormat=application/json`).
+- Geometría MultiPolygon en EPSG:25830; unas 34 entidades, solo Castilla y León.
+- Campos útiles: `n_especie` (nombre vernáculo), `n_espacio`, `d_tipplan`,
+  `n_figura`, `n_norm_reg`, `url_info`, `m_sup_ha`, `f_actualiz`.
+- Uso previsto: consulta manual de contexto territorial. Los datos pueden ser
+  antiguos (p. ej. 2006) y la licencia no está confirmada; una coincidencia no
+  cambia la prioridad ni equivale a una conclusión jurídica.
+
 ## 7. Interpretar mapa y tabla
 
 Los contadores agrupan **especies** por prioridad; el número de citas se

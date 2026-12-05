@@ -2118,7 +2118,7 @@
   },
   {
    "nombre_cientifico": "Lotus spectabilis",
-   "speciesKey": null,
+   "speciesKey": 5356950,
    "estatus": [
     "EN_PELIGRO"
    ],
@@ -2126,7 +2126,8 @@
    "taxon_id_mite": 896,
    "grupo": "FLORA",
    "poblaciones": [],
-   "origen": "LESRPE-CEEA"
+   "origen": "LESRPE-CEEA",
+   "nota": "Corrección GBIF manual: La autoría aparece pegada al binomio en la tabla; GBIF reconoce Lotus spectabilis Choisy ex Ser. como especie aceptada. Fuente: https://api.gbif.org/v1/species/match?name=Lotus%20spectabilis"
   },
   {
    "nombre_cientifico": "Genista benehoavensis",
@@ -13718,15 +13719,15 @@
    "origen": "CEEEI"
   },
   {
-   "nombre_cientifico": "Herychtys facetum",
-   "speciesKey": null,
+   "nombre_cientifico": "Australoheros facetus",
+   "speciesKey": 2370771,
    "estatus": [
     "INVASORA"
    ],
    "nombre_comun": "Chanchito",
    "grupo": "PECES",
    "origen": "CEEEI",
-   "nota": "BOE: Australoheros facetus (Jenyns, 1842). -> actualizado: Herychtys facetum (Jenyns, 1842).; revisar equivalencia."
+   "nota": "BOE: Australoheros facetus (Jenyns, 1842). -> actualizado: Herychtys facetum (Jenyns, 1842).; revisar equivalencia.\nCorrección GBIF manual: La grafía Herychtys de la tabla no coincide en GBIF; Herichthys facetum figura como sinónimo de Australoheros facetus. Fuente: https://api.gbif.org/v1/species/match?name=Herichthys%20facetum\nGBIF asigna Australoheros facetus a invasora Herychtys facetum; revisar equivalencia."
   },
   {
    "nombre_cientifico": "Gambusia holbrooki",
