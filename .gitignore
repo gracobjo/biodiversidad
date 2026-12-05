@@ -11,6 +11,7 @@ frontend/dist/
 *.db
 datos/cache_imagenes/
 datos/descargas/
+.cache_gbif_match.json
 datos/publicacion*.sqlite
 .streamlit/secrets.toml
 multimedia/

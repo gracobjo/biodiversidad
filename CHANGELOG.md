@@ -1,5 +1,12 @@
 # Changelog
 
+## Sin publicar — Preparación del catálogo
+
+Se incorpora el conversor de tablas LESRPE/CEEA y CEEEI, junto con una
+instantánea derivada y sus avisos. Las observaciones, discrepancias y
+coincidencias GBIF dudosas conservan notas de revisión. No sustituye el
+contraste de fuentes ni la revisión experta.
+
 ## Sin publicar — Consulta web
 
 En Streamlit, Consultar muestra como enlaces las URL de las fichas de GBIF y

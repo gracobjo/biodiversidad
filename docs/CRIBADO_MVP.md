@@ -23,9 +23,9 @@ tests/
 
 ## Catálogo legal
 
-El usuario debe crear y revisar un JSON UTF-8 y seleccionarlo en Streamlit o
-configurar su ruta en `CRIBADO_CATALOGO`. Puede utilizarse el JSON generado a
-partir de las tablas MITECO, si está disponible y ha sido revisado; su presencia
+El usuario debe revisar un JSON UTF-8 y seleccionarlo en Streamlit o configurar
+su ruta en `CRIBADO_CATALOGO`. Puede preparar uno propio o utilizar la
+[instantánea derivada de tablas MITECO](../datos/catalogos/README.md); su presencia
 no acredita vigencia ni carácter oficial. No se infiere el estatus de IUCN.
 Esquema mínimo retrocompatible, con entradas ilustrativas **no normativas**:
 

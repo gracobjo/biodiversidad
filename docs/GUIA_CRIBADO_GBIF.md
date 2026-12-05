@@ -53,16 +53,14 @@ Inicia el cuadro de mando:
 uv run streamlit run app_web.py --server.address 127.0.0.1
 ```
 
-Si dispones del catálogo preparado para este trabajo, puede estar en la ruta
-local `files\catalogo_legal.json`. La carpeta `files` no se distribuye con el
-repositorio: debes obtener o preparar el catálogo por separado. El archivo
-debe seleccionarse expresamente; no se instala ni se actualiza
-automáticamente. En la copia examinada el
-2026-12-05, su versión indica `LESRPE-CEEA 2026-10-19 + CEEEI` y contiene
-1.123 especies y 20 taxones superiores. Es una instantánea generada a partir
-de tablas, **no una garantía de vigencia o de validez jurídica**. El archivo
-`files\revision_catalogo.csv`, si lo tienes, recoge avisos para revisión; no
-lo usa el motor durante el análisis.
+El repositorio incluye la instantánea
+`datos\catalogos\catalogo_legal_2026-12-05.json` y su CSV de revisión.
+Debe seleccionarse expresamente; no se instala ni se actualiza
+automáticamente. Contiene 1.123 especies y 20 taxones superiores y es una
+derivación de tablas, **no una garantía de vigencia o de validez jurídica**.
+El CSV recoge avisos que deben revisarse, pero el motor no lo usa durante el
+análisis. La [documentación del catálogo](../datos/catalogos/README.md)
+detalla fuentes, omisiones, discrepancias y regeneración.
 
 ## 3. Arrancar y seleccionar el catálogo
 
@@ -215,15 +213,15 @@ El catálogo seleccionado es un JSON local. Para cada cita con nombre:
    categorías pendientes. No se determina automáticamente la provincia o
    municipio ni se decide si la condición territorial se cumple.
 
-El JSON suministrado en la copia examinada tenía las `speciesKey` vacías
-(`null`), por lo que las coincidencias de especie dependen del nombre. No se
-consultan claves taxonómicas nuevas durante el análisis. Si dispones por
-separado del conversor local `files\construir_catalogo.py`, su opción `--gbif`
-puede consultar `species/match` al generar un catálogo; requiere red y sus
-coincidencias y avisos también necesitan revisión. Ese conversor no se
-distribuye en el repositorio y su consulta **no es** la búsqueda de
-ocurrencias que se hace al analizar la parcela. Revisa antes sus opciones de
-salida para no sobrescribir archivos existentes.
+La instantánea distribuida tiene las `speciesKey` vacías (`null`), por lo que
+las coincidencias de especie dependen del nombre. No se consultan claves
+taxonómicas nuevas durante el análisis. El conversor
+`herramientas\construir_catalogo.py` puede consultar `species/match` con
+`--gbif` al generar un catálogo; requiere red y sus coincidencias y avisos
+necesitan revisión. Esa consulta **no es** la búsqueda de ocurrencias del
+análisis. Consulta las opciones y advertencias en la
+[documentación del catálogo](../datos/catalogos/README.md) y evita
+sobrescribir archivos existentes.
 
 Las categorías que el catálogo permite son `EN_PELIGRO`, `VULNERABLE`,
 `LESRPE` e `INVASORA`. No se convierten automáticamente categorías globales
