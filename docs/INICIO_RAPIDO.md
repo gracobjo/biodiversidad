@@ -42,6 +42,6 @@ Comprobación opcional: `uv run pytest -q` ejecuta la suite sin red ni tu `.env`
 
 Actualizados con la app: [GUIA_USO.md](./GUIA_USO.md), [GUIA_CRIBADO_GBIF.md](./GUIA_CRIBADO_GBIF.md), este archivo, [UML.md](./UML.md), [ESPECIFICACION_REQUISITOS.md](./ESPECIFICACION_REQUISITOS.md), [CASOS_DE_USO.md](./CASOS_DE_USO.md), [CUADERNOS.md](./CUADERNOS.md), [documentacion_del_pipeline.md](./documentacion_del_pipeline.md), el README raíz y [CHANGELOG.md](../CHANGELOG.md).
 
-[MANUAL_USUARIO.md](./MANUAL_USUARIO.md) mezcla la muestra de los cuadernos 01 y 04 con notas de la GUI actual; para el día a día manda la guía de uso.
+[MANUAL_USUARIO.md](./MANUAL_USUARIO.md) describe la aplicación completa (requisitos RF/FNF, casos de uso, diagramas UML y el flujo `registros_gbif_brutos.json` → `registros_biodiversidad_gbif.csv` de los cuadernos); para el manejo del día a día manda la guía de uso.
 
 [VISION_GENERAL.md](./VISION_GENERAL.md) y [RESUMEN_EJECUTIVO.md](./RESUMEN_EJECUTIVO.md) son resúmenes históricos de la 0.1. En `docs/exportaciones/` se conservan copias históricas de cuadernos: no son instrucciones para la aplicación actual. Consulta los cuadernos versionados y la documentación viva para trabajar.

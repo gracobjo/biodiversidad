@@ -1,5 +1,13 @@
 # Changelog
 
+## Sin publicar — Manual y guía del API reescritos
+`docs/MANUAL_USUARIO.md` pasa a describir la aplicación completa (RF/FNF,
+casos de uso, diagramas UML y el flujo `registros_gbif_brutos.json` →
+`registros_biodiversidad_gbif.csv` del cuaderno 01). `docs/GUIA_API_GBIF.md`
+se alinea con los enlaces del cuaderno (Occurrence v1, Species, Registry,
+Techdocs OpenAPI). Se corrigen referencias cruzadas huérfanas del índice,
+la guía de uso, el inicio rápido y el CU-01 (variable `ESPECIE_OBJETIVO`
+que no existe en el cuaderno 01).
 ## Sin publicar — Documentación del catálogo de cribado
 
 Las guías describen el generador, las instantáneas con y sin resolución GBIF,

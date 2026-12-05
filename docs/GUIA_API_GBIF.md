@@ -1,533 +1,128 @@
-# 🌍 Guía Explicativa del API GBIF: Global Biodiversity Information Facility
+# Guía explicativa del API de GBIF, en lenguaje natural
 
-Los ejemplos de *Canis lupus* y los recuentos de 600 registros salen del cuaderno 01. La aplicación resuelve cualquier nombre científico y descarga el país y el periodo que se le pidan.
+Los enlaces oficiales que se usan en el proyecto están al principio del cuaderno 01 (`notebooks/exploracion_01_canis_lupus_espana_mortalidad.ipynb`, antes `exploracion_biodiversidad_gbif_v7_mortalidad.ipynb`):
 
-Para el flujo específico de cribado espacial de parcelas, con sus filtros de
-GBIF y cruce legal, consulta [GUIA_CRIBADO_GBIF.md](./GUIA_CRIBADO_GBIF.md).
+- Resumen general de las APIs: <https://www.gbif.org/developer/summary>
+- Especificaciones OpenAPI 3.1 de cada sub-API: <https://techdocs.gbif.org/en/openapi/>
+- Occurrence: <https://techdocs.gbif.org/en/openapi/v1/occurrence>
+- Species / ChecklistBank: <https://techdocs.gbif.org/en/openapi/v1/species>
+- Registry: <https://techdocs.gbif.org/en/openapi/v1/registry>
 
-## Tabla de Contenidos
-1. [¿Qué es GBIF?](#qué-es-gbif)
-2. [¿Para qué sirve la API de GBIF?](#para-qué-sirve-la-api-de-gbif)
-3. [Arquitectura del API](#arquitectura-del-api)
-4. [Sub-APIs principales](#sub-apis-principales)
-5. [Flujo de consulta típico](#flujo-de-consulta-típico)
-6. [Limitaciones y sesgos importantes](#limitaciones-y-sesgos-importantes)
-7. [Casos de uso del mundo real](#casos-de-uso-del-mundo-real)
-
----
+Para el cribado espacial de parcelas consulta [GUIA_CRIBADO_GBIF.md](./GUIA_CRIBADO_GBIF.md). El flujo de datos JSON→CSV está en [MANUAL_USUARIO.md](./MANUAL_USUARIO.md).
 
 ## ¿Qué es GBIF?
 
-**GBIF** (*Global Biodiversity Information Facility*) es una infraestructura internacional de código abierto que **agrega datos de biodiversidad procedentes de miles de instituciones científicas, agencias gubernamentales y ciudadanos de todo el mundo**.
+**GBIF** (*Global Biodiversity Information Facility*) es una infraestructura internacional, fundada en 2001 por la OCDE y con secretaría en Copenhague, que agrega datos de biodiversidad de miles de instituciones científicas, agencias gubernamentales y ciudadanos de todo el mundo. Su objetivo es poner a disposición de cualquier persona, en cualquier lugar, información sobre cualquier especie de la Tierra: observaciones de campo, especímenes de museos, fototrampeo, datos de herbarios.
 
-### Visión
-Poner a disposición de cualquier persona, en cualquier lugar, información sobre cualquier especie de la Tierra. GBIF actúa como un **repositorio centralizado y gratuito** donde se publican observaciones de vida silvestre, especímenes de museos, trampas de cámara, datos genómicos, y registros de herbarios.
+GBIF no recopila los datos por su cuenta: los **agrega**. Cada institución publica su colección y GBIF la normaliza bajo el estándar **Darwin Core** (vocabulario mantenido por TDWG) y expone todo mediante una API REST pública, gratuita y sin clave.
 
-### Fundado
-- **Año:** 2001 por la OCDE (Organización para la Cooperación y el Desarrollo Económico).
-- **Secretaría:** Copenhague, Dinamarca.
-- **Participantes:** 60+ países + 1000+ instituciones.
+## ¿Para qué sirve su API?
 
-### Estándares
-GBIF normaliza todos sus datos bajo el estándar **Darwin Core**, un vocabulario internacional mantenido por TDWG (Taxonomic Databases Working Group) que define cómo describir un avistamiento o especímen:
-- Especie (nombre científico, identificador taxonómico).
-- Dónde (latitud, longitud, país, provincia).
-- Cuándo (fecha, hora).
-- Cómo (metodología de observación).
-- Quién (observador, institución que publicó).
+En lugar de navegar la web de GBIF descargando a mano, la API permite:
 
----
-
-## ¿Para qué sirve la API de GBIF?
-
-La **API REST pública de GBIF** permite a programadores, científicos e ingenieros de datos:
-
-### 1. **Automatizar descargas**
-En lugar de navegar por la web de GBIF y hacer clic en botones, puedes escribir un script Python/R/JavaScript que descargue **miles de registros en segundos**.
-
-### 2. **Consultar dinámicamente**
-- *¿Cuántos registros de *Canis lupus* hay en España entre 2020 y 2026?*
-- *¿Dónde se han visto especies invasoras en Italia?*
-- *¿Qué registros de pájaros en peligro de extinción existen en mi provincia?*
-
-Responde el API, sin esperar respuesta manual.
-
-### 3. **Integrar en pipelines de datos**
-Los ecólogos, biólogos computacionales e ingenieros de datos pueden **actualizar automáticamente sus bases de datos** cada semana/mes con nuevos registros de GBIF.
-
-### 4. **Validar taxonomía en tiempo real**
-¿No estás seguro del `taxonKey` de una especie? El API te dice el identificador correcto y si el nombre científico es válido o está deprecado.
-
-### 5. **Construir herramientas interactivas**
-Mapas web, dashboards, aplicaciones móviles que muestren registros de biodiversidad de forma interactiva.
-
-### 6. **Fines educativos**
-Enseñar biología, ecología, ciencia de datos con datos reales de biodiversidad.
-
----
+1. **Automatizar descargas.** Un script recupera miles de registros en segundos; es lo que hacen el cuaderno 01 y la ingesta de `src/`.
+2. **Consultar dinámicamente.** ¿Cuántos registros de *Canis lupus* hay en España entre 2020 y 2026? ¿Dónde se ha visto una especie invasora? La API responde.
+3. **Validar taxonomía en tiempo real.** Resolver un nombre científico a su clave numérica vigente, sin codificar identificadores a mano.
+4. **Integrar en pipelines de datos.** Actualizar bases SQLite/MySQL con nuevos registros, como hace la aplicación.
+5. **Construir herramientas interactivas.** Mapas, cuadros de mando como el de Streamlit, informes.
+6. **Educación e investigación.** Trabajar con datos reales de biodiversidad.
 
 ## Arquitectura del API
 
-GBIF expone **múltiples sub-APIs** organizadas en dominios funcionales:
+La API vive en `https://api.gbif.org`, habla HTTP/HTTPS, devuelve JSON y publica su contrato como especificaciones OpenAPI 3.1. Se organiza en sub-APIs por dominio funcional:
 
-```
-┌────────────────────────────────────────────────────┐
-│          GBIF REST API (api.gbif.org)              │
-├────────────────────────────────────────────────────┤
-│                                                    │
-│  Versión: v1 (Occurrence/Registry) y v2 (Taxon)  │
-│  Protocolo: HTTP/HTTPS                            │
-│  Formato: JSON (con OpenAPI 3.1)                  │
-│                                                    │
-├─── Dominio 1: OCCURRENCE (Presencia de Especie) ──┤
-│  ├─ /v1/occurrence/search                         │
-│  │  └─ Buscar registros de avistamientos          │
-│  ├─ /v1/occurrence/{key}                          │
-│  │  └─ Obtener detalles de 1 registro             │
-│  └─ /v1/occurrence/{key}/related                  │
-│     └─ Registros relacionados del mismo sitio     │
-│                                                    │
-├─── Dominio 2: SPECIES/TAXON (Taxonomía) ───────────┤
-│  ├─ /v2/taxon/search/{datasetKey}                 │
-│  │  └─ Buscar nombres dentro de un catálogo       │
-│  └─ /v2/taxon/{datasetKey}/{taxonKey}/info        │
-│     └─ Obtener clasificación y nombres comunes    │
-│                                                    │
-├─── Dominio 3: REGISTRY (Metadatos) ────────────────┤
-│  ├─ /v1/dataset                                   │
-│  │  └─ Listar datasets (colecciones de GBIF)      │
-│  ├─ /v1/organization                              │
-│  │  └─ Listar organizaciones publicadoras         │
-│  └─ /v1/installation                              │
-│     └─ Listar instalaciones técnicas (nodos)      │
-│                                                    │
-└────────────────────────────────────────────────────┘
-```
+| Sub-API | Base | Qué responde |
+|---|---|---|
+| **Occurrence** | `/v1/occurrence` | Registros de presencia: avistamientos, especímenes, evidencias. |
+| **Species / Taxon** | `/v1/species` (y v2 en migración) | Nombres científicos, claves taxonómicas, clasificación, nombres comunes. |
+| **Registry** | `/v1` (dataset, organization, installation) | Metadatos: quién publicó cada dato, con qué licencia, cuándo. |
 
----
+### 1. Occurrence API: el corazón
 
-## Sub-APIs principales
+`GET /v1/occurrence/search` es el endpoint que la aplicación usa para descargar. Busca *ocurrencias* (cada una, un registro único de presencia) filtrando por múltiples criterios a la vez:
 
-### 1️⃣ Occurrence API (`/v1/occurrence/search`)
+| Parámetro | Ejemplo | Significado |
+|---|---|---|
+| `taxonKey` | `5219173` | Clave del taxón en el GBIF Backbone |
+| `country` | `ES` | País (código ISO 3166-1 alpha-2) |
+| `year` | `2020,2026` | Año o intervalo de años |
+| `hasCoordinate` | `true` | Solo registros con latitud/longitud |
+| `hasGeospatialIssue` | `false` | Excluir incidencias geoespaciales |
+| `limit` | `≤ 300` | Registros por página (máximo 300) |
+| `offset` | `0` | Desplazamiento de paginación |
 
-**¿Qué es?**  
-El "corazón" de GBIF. Busca registros de avistamientos, especímenes, o evidencias de especies.
+Cada respuesta trae tres campos de control: `count` (total de registros que cumplen **todos** los filtros, puede ser mucho mayor que lo descargado), `endOfRecords` (si ya estás en la última página) y `results` (la página de registros). Cada registro trae más de 130 campos Darwin Core: taxonomía completa (`kingdom`…`specificEpithet`), espacio (`decimalLatitude/Longitude`, `gadm` con comunidad/provincia/municipio), tiempo (`eventDate`, `eventTime`), biología (`vitality`, `lifeStage`, `individualCount`), metodología (`samplingProtocol`, `basisOfRecord`), calidad (`issues`, `coordinateUncertaintyInMeters`) y procedencia (`datasetKey`, `license`).
 
-**¿Qué devuelve?**  
-Una lista de **ocurrencias** (cada una es un avistamiento único) con 130+ campos en formato JSON.
+El cuaderno 01 descarga con un bucle de páginas de 200, pausa de 0,2 s y un máximo de 600 registros, y guarda el resultado **crudo** en `datos/registros_gbif_brutos.json` antes de cualquier transformación. La versión v1 también ofrece `GET /v1/occurrence/{key}` (ficha de un registro) y la descarga asíncrona para lotes grandes.
 
-**Parámetros de filtro más comunes:**
+### 2. Species API: resolver el nombre
 
-| Parámetro | Tipo | Ejemplo | Descripción |
-|-----------|------|---------|-------------|
-| `taxonKey` | int | `5219173` | ID único de GBIF (el `taxonID` del GBIF Backbone v2) |
-| `country` | str | `ES` | Código ISO 2 del país |
-| `year` | str | `2020,2026` | Rango de años (separado por coma) |
-| `hasCoordinate` | bool | `true` | Solo registros con latitud/longitud |
-| `hasGeospatialIssue` | bool | `false` | Excluir registros con problemas geoespaciales |
-| `basisOfRecord` | str | `HUMAN_OBSERVATION` | Tipo de dato: observación, especímen, fósil, etc. |
-| `samplingProtocol` | str | `Camera trap` | Metodología de captura |
-| `eventDate` | str | `2024-01-01,2024-12-31` | Rango de fechas ISO 8601 |
-| `limit` | int | `300` | Registros por página (máx 300) |
-| `offset` | int | `0` | Paginación (posición de inicio) |
+`GET /v1/species/match` es el traductor de nombres. Se le envía un nombre científico (p. ej. «Canis lupus», opcionalmente el reino para desambiguar homónimos) y devuelve el `usageKey` vigente en el *GBIF Backbone Taxonomy* junto con `scientificName`, `matchType` y la clasificación. El cuaderno exige `strict=true` y rechaza cualquier coincidencia que no sea `EXACT`, porque las revisiones taxonómicas reorganizan sinónimos y subespecies.
 
-**Respuesta típica:**
-```json
-{
-  "offset": 0,
-  "limit": 300,
-  "endOfRecords": false,
-  "count": 2390,
-  "results": [
-    {
-      "key": 3889711882,
-      "datasetKey": "7629de6e-11f1-45e8-8b6e-50334cdd5467",
-      "occurrenceID": "...",
-      "kingdom": "Animalia",
-      "phylum": "Chordata",
-      "class": "Mammalia",
-      "order": "Carnivora",
-      "family": "Canidae",
-      "genus": "Canis",
-      "species": "Canis lupus",
-      "specificEpithet": "lupus",
-      "scientificName": "Canis lupus Linnaeus, 1758",
-      "taxonKey": 5219173,
-      "eventDate": "2023-05-15",
-      "eventTime": "14:30:00",
-      "decimalLatitude": 42.5126,
-      "decimalLongitude": -6.2746,
-      "coordinateUncertaintyInMeters": 100,
-      "country": "Spain",
-      "countryCode": "ES",
-      "stateProvince": "Galicia",
-      "county": "Pontevedra",
-      "municipality": "Vigo",
-      "samplingProtocol": "Camera trap network",
-      "basisOfRecord": "HUMAN_OBSERVATION",
-      "vitality": "alive",
-      "individualCount": 1,
-      "occurrenceRemarks": "Single wolf, nighttime",
-      "issues": [],
-      "gadm": {
-        "level1": {
-          "name": "Galicia",
-          "gid": "ESP.14_1"
-        },
-        "level2": {
-          "name": "Pontevedra",
-          "gid": "ESP.14.1_1"
-        }
-      },
-      "institutionCode": "MOMAT",
-      "institutionKey": "..."
-    }
-    // ... más registros
-  ]
-}
-```
+GBIF está migrando este servicio a la nueva **Taxon API v2** (`GET /v2/taxon/search/{datasetKey}` con `searchType=EXACT&searchContent=SCIENTIFIC` sobre el Backbone, `datasetKey=d7dddbf4-2cf0-4f39-9b2a-bb099caae36c`); la aplicación de escritorio ya la usa y convierte el `taxonID` devuelto en el `taxonKey` numérico de Occurrence. Para clasificación y nombres vernáculos: `GET /v2/taxon/{datasetKey}/{taxonKey}/info`. La categoría UICN global sigue en `/v1/species/{taxonKey}/iucnRedListCategory`.
 
-**Notas importantes:**
-- `endOfRecords: false` → hay más páginas disponibles. Incrementa `offset` y repite.
-- `endOfRecords: true` → última página.
-- `count` = **total de registros que cumplen los filtros** (puede ser mucho mayor que `limit`).
+**Por qué importa:** el `taxonKey=5219173` de *Canis lupus* agrupa lobo silvestre y perro doméstico/asilvestrado. Por eso el análisis separa ambos con el epíteto específico (`lupus` frente a `familiaris`) y no solo con la clave.
 
----
+### 3. Registry API: quién publicó el dato
 
-### 2️⃣ Taxon API v2 (`/v2/taxon`)
-
-La anterior Species API v1 está obsoleta. La aplicación busca nombres exactos en el
-GBIF Backbone (NUB), usando el `datasetKey`
-`d7dddbf4-2cf0-4f39-9b2a-bb099caae36c`:
-
-```text
-GET https://api.gbif.org/v2/taxon/search/{datasetKey}
-    ?q=Canis%20lupus&searchType=EXACT&searchContent=SCIENTIFIC
-```
-
-La respuesta contiene `results`; cada taxón incluye `taxonID` (cadena),
-`scientificName`, `taxonRank` y `taxonomicStatus`. En este catálogo, el cliente
-convierte `taxonID` a entero y lo pasa como `taxonKey` a Occurrence API v1.
-Para obtener clasificación y nombres vernáculos se usa:
-
-```text
-GET https://api.gbif.org/v2/taxon/{datasetKey}/{taxonKey}/info
-```
-
-La búsqueda exacta no hace correcciones aproximadas. Si no hay coincidencia,
-la aplicación no inventa una clave; si hay más de una coincidencia exacta sin
-una única aceptada, pide desambiguación. Las categorías globales UICN siguen
-consultándose en `/v1/species/{taxonKey}/iucnRedListCategory`, ya que Taxon API v2
-no ofrece un equivalente directo.
-
----
-
-### 3️⃣ Registry API (Datasets y Organizaciones)
-
-**Endpoints:**
-- `/v1/dataset` → listar colecciones de datos en GBIF.
-- `/v1/organization` → listar organizaciones que publican datos.
-
-**Uso típico:**
-Averiguar **quién publicó** un registro. Cada ocurrencia tiene un `datasetKey`. Usarlo en `/v1/dataset/{datasetKey}` para ver metadatos:
-```json
-{
-  "key": "7629de6e-11f1-45e8-8b6e-50334cdd5467",
-  "title": "MOMAT Camera Trap Network - Spain",
-  "description": "Long-term ecological monitoring...",
-  "organizationKey": "...",
-  "contactEmail": "info@momat.org",
-  "rights": "CC-BY-4.0",
-  "pubDate": "2020-01-01",
-  "recordCount": 50000
-}
-```
-
----
+Cada ocurrencia trae un `datasetKey` (la colección de datos) y una organización publicadora detrás. `GET /v1/dataset/{datasetKey}` devuelve título, descripción, organización, contacto, licencia y número de registros; `GET /v1/organization/{key}` amplía la ficha de la institución. La ingesta de la aplicación consulta ambos enriquecer la base y los informes de atribución.
 
 ## Flujo de consulta típico
 
-Visualicemos cómo encajan las sub-APIs en un flujo real:
+```text
+«Quiero los lobos de España, 2020–2026»
 
-```
-USUARIO: "Quiero todos los lobos en España de 2020 a 2026"
+1. Resolver taxón
+   GET /v1/species/match?name=Canis lupus&kingdom=Animalia&strict=true
+   → usageKey 5219173 (EXACT)
 
-PASO 1: Resolver taxonómicamente
-  ┌─────────────────────────────────────────┐
-  │ INPUT: "Canis lupus"                    │
-  │ ENDPOINT: /v2/taxon/search/{datasetKey} │
-  │ OUTPUT: taxonID = 5219173               │
-  └─────────────────────────────────────────┘
-            ↓
-            
-PASO 2: Contar registros
-  ┌─────────────────────────────────────────┐
-  │ PARAMS:                                 │
-  │  - taxonKey = 5219173                   │
-  │  - country = ES                         │
-  │  - year = 2020,2026                     │
-  │  - hasCoordinate = true                 │
-  │ ENDPOINT: /v1/occurrence/search         │
-  │  (limit=1, offset=0)                    │
-  │ OUTPUT: count = 2390                    │
-  └─────────────────────────────────────────┘
-            ↓
+2. Contar sin descargar
+   GET /v1/occurrence/search?taxonKey=5219173&country=ES&year=2020,2026
+      &hasCoordinate=true&hasGeospatialIssue=false&limit=1
+   → count: total disponible
 
-PASO 3: Descargar paginando (hasta 300 por página)
-  ┌─────────────────────────────────────────┐
-  │ Página 1: offset=0,   limit=300         │
-  │           → 300 registros                │
-  │           → endOfRecords = false         │
-  │                                          │
-  │ Página 2: offset=300, limit=300         │
-  │           → 300 registros                │
-  │           → endOfRecords = false         │
-  │                                          │
-  │ ... (hasta llenar el máximo solicitado)  │
-  │                                          │
-  │ Página N: offset=..., limit=...         │
-  │           → N registros restantes        │
-  │           → endOfRecords = true          │
-  └─────────────────────────────────────────┘
-            ↓
+3. Descargar paginando
+   Bucle con limit=200 y offset creciente, pausa 0,2 s
+   → results[] hasta el máximo (600) o endOfRecords=true
 
-PASO 4: (Opcional) Enriquecer con metadatos
-  ┌─────────────────────────────────────────┐
-  │ Para cada registro, si necesitas info    │
-  │ de la institución:                       │
-  │                                          │
-  │ ENDPOINT: /v1/dataset/{datasetKey}      │
-  │ OUTPUT: Nombre, contacto, derechos      │
-  └─────────────────────────────────────────┘
-            ↓
+4. Guardar crudo
+   datos/registros_gbif_brutos.json  (fuente única de verdad)
 
-RESULTADO FINAL
-  ┌─────────────────────────────────────────┐
-  │ 2390 registros en GBIF cumplen filtros  │
-  │ → CSV, JSON, o visualización            │
-  │ → Listo para análisis                   │
-  └─────────────────────────────────────────┘
+5. Normalizar, exportar y visualizar
+   registros_biodiversidad_gbif.csv, gráficos, mapa Folium
+
+(Opcional) Enriquecer con Registry: /v1/dataset/{datasetKey}
 ```
 
----
+## Limitaciones y sesgos que hay que conocer
 
-## Limitaciones y sesgos importantes
+1. **Registros ≠ individuos.** Un mismo lobo puede generar decenas de registros (cámaras, huellas, excrementos, reiteraciones). Contar registros mide esfuerzo de publicación, no abundancia.
+2. **Sesgo geográfico.** La cobertura es muy desigual: donde hay proyectos activos o ciencia ciudadana (iNaturalist) hay muchos más registros. La ausencia de registros no significa ausencia de especie.
+3. **Sesgo taxonómico.** Aves y grupos carismáticos están sobre-representados frente a insectos u hongos.
+4. **Ambigüedad de *Canis lupus*.** La clave agrupa lobo, perro y dingo; hay que separar con el epíteto (regla del proyecto) y revisar `scientificName`, rango y ficha antes de atribuir.
+5. **Ofuscación de coordenadas.** Especies sensibles se publican desplazadas (iNaturalist hasta ±27,6 km); `informationWithheld` y `coordinateUncertaintyInMeters` lo indican.
+6. **Datos históricos y años incompletos.** Hay especímenes del siglo XIX y el año en curso no está cerrado; no comparar periodos no equivalentes.
+7. **Calidad variable.** Coordenadas erróneas, identificaciones dudosas y duplicados existen; el campo `issues` lista las incidencias que GBIF detecta automáticamente.
 
-### ⚠️ 1. REGISTROS ≠ INDIVIDUOS
+## Casos de uso reales
 
-Un mismo lobo puede generar múltiples registros:
-- Capturado en 5 cámaras de fototrampeo diferentes = 5 registros.
-- Rastros hallados en 10 puntos = 10 registros.
-- Visto una sola vez pero reportado a GBIF 3 veces = 3 registros.
-
-**Conclusión:** No puedes estimar población contando registros.
-
----
-
-### ⚠️ 2. SESGO GEOGRÁFICO
-
-GBIF agrega datos de instituciones, voluntarios e iniciativas ciudadanas. La cobertura es muy desigual:
-- **Países desarrollados, institutos ricos:** 1000+ registros de algunas especies.
-- **Países en desarrollo o áreas remotas:** 0-10 registros.
-
-En España:
-- Galicia (con proyecto MOMAT): 161 registros de lobo.
-- Extremadura (poca cobertura): 15-20 registros.
-
-Esto **no significa que no hay lobos en Extremadura**, sino que **hay menos esfuerzo de muestreo publicado**.
-
----
-
-### ⚠️ 3. SESGO TAXONÓMICO
-
-Algunos grupos taxonómicos están sobre-representados:
-- **Aves:** bien documentadas (millones de registros).
-- **Peces de agua dulce:** moderados (cientos de miles).
-- **Hongos, insectos pequeños:** escasos.
-
----
-
-### ⚠️ 4. AMBIGÜEDAD TAXONÓMICA EN CANIS LUPUS
-
-El `taxonKey=5219173` en GBIF agrupa:
-- *Canis lupus lupus* (lobo salvaje Euroasiático).
-- *Canis lupus familiaris* (perro doméstico).
-- *Canis lupus dingo* (dingo australiano).
-
-**Precaución:** En el cuaderno 01 se usa `specificEpithet` para agrupar registros con valores `lupus` y `familiaris`, pero este campo es el epíteto específico, no una identificación infalible de subespecie. Revisa también `scientificName`, `acceptedScientificName`, el rango y la ficha de cada registro antes de atribuirlo a lobo o perro. En el cuaderno 04 la ficha del mapa muestra el nombre del taxón consultado, que puede ser distinto del nombre del registro.
-
-En la muestra archivada del cuaderno 01 hay 293 registros con `specificEpithet == 'lupus'` sin epíteto infraespecífico `familiaris`, 284 con `specificEpithet == 'familiaris'` y 23 con `specificEpithet == 'lupus'` e `infraspecificEpithet == 'familiaris'`. Con la regla del proyecto son 293 lobos y 307 perros. Son recuentos de esa muestra limitada, no estimaciones de población; pueden cambiar al ejecutar de nuevo. Para comparar con el cuaderno 04, consulta [Comparación de los cuadernos y mapas](./MANUAL_USUARIO.md#comparación-de-los-cuadernos-y-mapas).
-
----
-
-### ⚠️ 5. OFUSCACIÓN DE COORDENADAS
-
-GBIF protege especies sensibles (en peligro de extinción, con valor comercial) ofuscando sus coordenadas:
-- Registros de iNaturalist pueden estar desplazados ±27.6 km.
-- Campo `informationWithheld: true` indica ocultamiento.
-- Campo `coordinateUncertaintyInMeters` muestra el radio de incertidumbre.
-
----
-
-### ⚠️ 6. DATOS HISTÓRICOS PUEDE SER VIEJOS
-
-GBIF contiene especímenes de museos datados en 1800. Si filtras `year=2020,2026`, evitas la mayoría de datos históricos, pero algunos datasets no actualizan fechas regularmente.
-
----
-
-### ⚠️ 7. CALIDAD VARIABLE
-
-Algunos registros pueden tener:
-- Coordenadas completamente erróneas (ej: (0, 0) = punta de África).
-- Identificaciones cuestionables (ej: taxónomo novato).
-- Duplicados (mismo individuo reportado múltiples veces a GBIF).
-
-**Solución:** Revisar campo `issues` (lista de incidencias detectadas automáticamente por GBIF).
-
----
-
-## Casos de uso del mundo real
-
-### 📍 Caso 1: Monitoreo de Especie Invasora
-
-**Escenario:** Un biólogo quiere saber dónde está expandiéndose la *Saccharosydne ocenica* (cigarra de la caña de azúcar) en América del Sur.
-
-**Flujo:**
-```python
-# 1. Buscar el nombre exacto en GBIF Backbone (Taxon API v2)
-taxon = taxon_api.search(
-    datasetKey="d7dddbf4-2cf0-4f39-9b2a-bb099caae36c",
-    q="Saccharosydne ocenica",
-    searchType="EXACT",
-    searchContent="SCIENTIFIC",
-)
-taxon_key = int(taxon["taxonID"])
-
-# 2. Buscar en Brasil, Colombia, Perú
-for country in ["BR", "CO", "PE"]:
-    results = occurrence_api.search(
-        taxonKey=taxon_key,
-        country=country,
-        year="2010,2026"
-    )
-    mapear_expansion_temporal(results)
-```
-
-**Valor:** Alertar tempranamente sobre invasión de plagas.
-
----
-
-### 🏥 Caso 2: Epidemiología de Enfermedades Zoonóticas
-
-**Escenario:** Un epidemiólogo estudia la distribución de murciélagos portadores de coronavirus.
-
-**Flujo:**
-```python
-# 1. Buscar todas las especies de murciélagos
-bats = occurrence_api.search(
-    taxonKey=bat_family_key,
-    country="CN",
-    year="2015,2023"
-)
-
-# 2. Cruzar con mapa de focos de COVID
-# 3. Correlacionar distribución con brotes históricos
-```
-
-**Valor:** Predecir dónde pueden surgir nuevas zoonosis.
-
----
-
-### 🌱 Caso 3: Agricultura de Precisión
-
-**Escenario:** Un agrónomo quiere saber qué polinizadores hay en su zona.
-
-**Flujo:**
-```python
-# 1. Buscar abejas, mariposas, escarabajos
-for group in ["Apidae", "Papilionidae", "Scarabaeidae"]:
-    results = occurrence_api.search(
-        family=group,
-        country="ES",
-        stateProvince="Castilla y León",
-        basisOfRecord="HUMAN_OBSERVATION"
-    )
-    # 2. Visualizar en mapa de cultivos
-```
-
-**Valor:** Optimizar rotación de cultivos para atraer polinizadores.
-
----
-
-### 📚 Caso 4: Educación Ambiental
-
-**Escenario:** Un profesor de primaria quiere mostrar a los niños dónde viven los animales de su región.
-
-**Flujo:**
-```python
-# Descargar todos los registros de la provincia
-results = occurrence_api.search(
-    country="ES",
-    stateProvince="Galicia"
-)
-
-# Visualizar con Folium
-map = folium.Map()
-for record in results:
-    folium.Marker(
-        location=[record["decimalLatitude"], record["decimalLongitude"]],
-        popup=record["scientificName"]
-    ).add_to(map)
-map.save("biodiversity_map.html")
-```
-
-**Valor:** Lección interactiva sobre biodiversidad local.
-
----
-
-### 🔬 Caso 5: Investigación Sistemática
-
-**Escenario:** Un equipo de investigación publica un paper sobre cambio climático y rango de distribución de especies.
-
-**Flujo:**
-```python
-# Comparar rangos históricos vs actuales
-species_list = [
-    "Pinus sylvestris",
-    "Lynx lynx",
-    "Parnassius apollo",
-    "Salamandra salamandra"
-]
-
-for species in species_list:
-    # Descargar pre-2000
-    old = occurrence_api.search(taxonKey=..., year="1980,2000")
-    
-    # Descargar 2010-2026
-    new = occurrence_api.search(taxonKey=..., year="2010,2026")
-    
-    # Calcular corrimiento de rangos altitudinales/latitudinales
-    analyze_range_shift(old, new)
-```
-
-**Valor:** Documentar cambios en distribución de especies.
-
----
+- **Monitoreo de especies invasoras:** resolver el taxón, consultar por países vecinos y mapear la expansión temporal para alertar pronto.
+- **Epidemiología de zoonosis:** distribución de hospedadores (p. ej. quirópteros) cruzada con focos de brotes.
+- **Agricultura de precisión:** inventario de polinizadores por comarca a partir de registros con coordenadas.
+- **Educación ambiental:** mapas interactivos de la fauna local para el aula.
+- **Investigación sistemática:** comparar rangos históricos y actuales para documentar desplazamientos por cambio climático.
 
 ## Resumen
 
-| Aspecto | Descripción |
-|---------|-------------|
-| **¿Qué?** | GBIF es un repositorio global de biodiversidad con 2+ mil millones de registros. |
-| **¿Cómo?** | Mediante REST API con endpoints para buscar registros, validar especies, y consultar metadatos. |
-| **¿Para qué?** | Investigación, monitoreo, educación, alertas tempranas, decisiones de conservación. |
-| **¿Gratuito?** | Sí, 100% gratis y bajo CC0 (dominio público) o licencias abiertas. |
-| **¿Requisitos?** | Conexión a internet, conocimiento de HTTP/REST, Python/R/JavaScript. |
-| **¿Limitaciones?** | Sesgo geográfico, calidad variable, registros ≠ individuos, ofuscación de datos sensibles. |
-| **¿Dónde aprender más?** | https://www.gbif.org/developer/summary + OpenAPI specs en techdocs.gbif.org |
+| Aspecto | Respuesta |
+|---|---|
+| ¿Qué es? | API REST pública y gratuita del agregador mundial de datos de biodiversidad. |
+| ¿Cómo funciona? | Sub-APIs (Occurrence, Species/Taxon, Registry) en JSON con specs OpenAPI 3.1. |
+| ¿Qué permite? | Descargar ocurrencias filtradas, validar taxonomía, consultar metadatos de publicación. |
+| ¿Reglas del juego? | Máx. 300 registros por petición, paginación con `offset`, `count` como total real. |
+| ¿Precauciones? | Registros no son individuos; sesgos geográfico y taxonómico; coordenadas a veces ofuscadas. |
+| ¿Dónde profundizar? | [gbif.org/developer/summary](https://www.gbif.org/developer/summary) y [techdocs.gbif.org/en/openapi](https://techdocs.gbif.org/en/openapi/). |
 
 ---
 
-**Versión:** 1.0  
-**Última actualización:** 2026-11-22  
-**Referencia:** https://www.gbif.org/developer/summary
+**Última actualización:** diciembre de 2026. Los recuentos citados corresponden a la muestra de 600 registros del cuaderno 01 y cambian al reejecutarlo.

@@ -12,21 +12,15 @@ Bienvenido a la documentación completa del proyecto de exploración de biodiver
 **Contenido:** instalación, ventana Tkinter (incluido *SALIR*), consola, informe, Streamlit, cribado ambiental y problemas frecuentes. Empieza por aquí. El arranque corto está en [INICIO_RAPIDO.md](./INICIO_RAPIDO.md).
 
 ### 1. **[MANUAL_USUARIO.md](./MANUAL_USUARIO.md)** 👤
-**Para:** quien lee los cuadernos 01 y 04 o el detalle denso de la GUI.
+**Para:** quien necesita la visión completa de la aplicación (requisitos, casos de uso, diagramas y flujo de datos).
 
-**Contenido:** las secciones 1 a 4 describen los cuadernos 01 y 04. La especificación vigente está en [ESPECIFICACION_REQUISITOS.md](./ESPECIFICACION_REQUISITOS.md) y los flujos en [CASOS_DE_USO.md](./CASOS_DE_USO.md). Si el manual y la guía discrepan, manda [GUIA_USO.md](./GUIA_USO.md).
-
-- ✅ **Requisitos del cuaderno de exploración:** 9 RF (resolución taxonómica, consulta multicriterio, sesión HTTP, normalización territorial, etc.)
-- ✅ **Requisitos no funcionales de ese cuaderno:** 8 FNF (rendimiento, confiabilidad, escalabilidad, reproducibilidad, interoperabilidad, usabilidad, seguridad, mantenibilidad)
-- ✅ **Casos de ese primer manual:** exploración, mortalidad, lobo frente a perro, calidad de la muestra e ingesta
-- ✅ **Diagramas UML:**
-  - Diagrama de clases conceptual
-  - Diagrama de secuencia del flujo de descarga
-  - Diagrama de entidad-relación
-  - Diagrama de flujo de transformación de datos
-- ✅ **Guía de inicio rápido:** Instalación paso a paso en Windows
-- ✅ **Comparación del cuaderno 01 (ES) y del 04 (ES+PT):** filtros, muestras, CSV y mapas
-- ✅ **Troubleshooting:** Solución de problemas comunes
+**Contenido:**
+- ✅ **Los cuatro componentes de la aplicación:** cuadernos, ventana Tkinter, cuadro de mando Streamlit y cribado ambiental, con su forma de arranque
+- ✅ **Flujo de datos central:** descarga GBIF → `datos/registros_gbif_brutos.json` (fuente única de verdad, recargable sin red) → `salidas_gbif_multiespecie/registros_biodiversidad_gbif.csv`, con diagrama
+- ✅ **RF resumidos** (RF-01 a RF-22 y RF-C, coherentes con la especificación) y **FNF** en tabla
+- ✅ **Casos de uso principales** (explorar especie, separar lobo/perro, poblar la base, análisis offline, exportar, indicadores, mapa, cribado)
+- ✅ **Diagramas UML** en Mermaid: casos de uso, clases/módulos, secuencia de la descarga y reutilización JSON→CSV, y entidad-relación
+- ✅ **Arranque** y **troubleshooting**, incluido el error típico de `streamlit run`
 
 **Lectura recomendada:** 15-20 minutos
 
@@ -36,27 +30,13 @@ Bienvenido a la documentación completa del proyecto de exploración de biodiver
 **Para:** Desarrolladores, científicos de datos, arquitectos técnicos, educadores.
 
 **Contenido:**
-- ✅ **¿Qué es GBIF?** Historia, visión, estándares (Darwin Core)
-- ✅ **¿Para qué sirve la API?** 6 usos principales (automatizar descargas, consultas dinámicas, pipelines ETL, validación taxonómica, herramientas interactivas, educación)
-- ✅ **Arquitectura del API:** Diagrama de sub-APIs organizadas por dominio
-- ✅ **Sub-APIs principales:**
-  - **Occurrence API** (`/v1/occurrence/search`): Búsqueda de registros con 20+ parámetros de filtro
-  - **Taxon API v2** (`/v2/taxon/search/{datasetKey}`): Búsqueda taxonómica exacta en GBIF Backbone
-  - **Registry API**: Datasets y organizaciones
-- ✅ **Flujo de consulta típico:** Visualización paso a paso de cómo encajan las sub-APIs
-- ✅ **Limitaciones y sesgos importantes:** 7 limitaciones críticas con ejemplos concretos
-  - Registros ≠ individuos
-  - Sesgo geográfico (Galicia vs. Extremadura)
-  - Sesgo taxonómico
-  - Ambigüedad de *Canis lupus* (293 lobos y 307 perros con la regla del proyecto)
-  - Ofuscación de coordenadas en especies sensibles
-  - Datos históricos y calidad variable
-- ✅ **Casos de uso del mundo real:** 5 ejemplos con código Python pseudocódigo
-  - Monitoreo de especies invasoras
-  - Epidemiología de zoonosis
-  - Agricultura de precisión
-  - Educación ambiental
-  - Investigación sistemática
+- ✅ **Enlaces oficiales** que usa el proyecto, al principio del cuaderno 01 (gbif.org/developer, techdocs OpenAPI, Occurrence, Species, Registry)
+- ✅ **¿Qué es GBIF?** Qué agrega, desde cuándo, con qué estándar (Darwin Core)
+- ✅ **¿Para qué sirve la API?** Automatizar descargas, consultar dinámicamente, validar taxonomía, pipelines, herramientas interactivas, educación
+- ✅ **Arquitectura por sub-APIs:** Occurrence (`/v1/occurrence/search`, paginación de 300 y campos de control), Species (`/v1/species/match` del cuaderno y Taxon API v2 de la GUI), Registry (datasets y organizaciones)
+- ✅ **Flujo de consulta típico:** del match al JSON bruto y al CSV, paso a paso
+- ✅ **Limitaciones y sesgos:** 7 advertencias (registros ≠ individuos, sesgo geográfico y taxonómico, ambigüedad de *Canis lupus*, ofuscación de coordenadas, años incompletos, calidad variable)
+- ✅ **Casos de uso del mundo real:** invasoras, zoonosis, polinizadores, educación, cambio climático
 
 **Lectura recomendada:** 25-30 minutos
 
@@ -110,7 +90,7 @@ Fuentes, instantáneas, avisos y procedimiento de generación, revisión y compa
 
 ### 🎯 Si eres **usuario final/investigador:**
 1. Comienza con **GUIA_USO.md**
-2. Si vas a los cuadernos, sigue con **MANUAL_USUARIO.md** (secciones de los cuadernos 01 y 04) y **CUADERNOS.md**
+2. Si vas a los cuadernos, sigue con **MANUAL_USUARIO.md** (sección 2: flujo de datos) y **CUADERNOS.md**
 3. Consulta el troubleshooting de la guía según necesites
 
 **Tiempo:** ~20 minutos
@@ -119,7 +99,7 @@ Fuentes, instantáneas, avisos y procedimiento de generación, revisión y compa
 
 ### 👨‍💻 Si eres **desarrollador/ingeniero de datos:**
 1. Lee **GUIA_API_GBIF.md** completo (arquitectura, sub-APIs, limitaciones)
-2. Consulta **UML.md**, **ESPECIFICACION_REQUISITOS.md** y la sección 5 de **MANUAL_USUARIO.md**
+2. Consulta **UML.md**, **ESPECIFICACION_REQUISITOS.md** y la sección 6 de **MANUAL_USUARIO.md** (diagramas UML)
 3. Usa **diccionario_datos_gbif.md** como referencia mientras codificas
 
 **Tiempo:** ~40 minutos + exploración práctica
@@ -128,7 +108,7 @@ Fuentes, instantáneas, avisos y procedimiento de generación, revisión y compa
 
 ### 📚 Si eres **educador/docente:**
 1. Lee **GUIA_API_GBIF.md** sección "Casos de uso del mundo real" (educación ambiental)
-2. Consulta **MANUAL_USUARIO.md** sección 5 (inicio rápido)
+2. Consulta **MANUAL_USUARIO.md** sección 7 (arranque)
 3. Adapta ejemplos del notebook para tu audiencia
 
 **Tiempo:** ~15 minutos + preparación de lección
@@ -136,7 +116,7 @@ Fuentes, instantáneas, avisos y procedimiento de generación, revisión y compa
 ---
 
 ### 🔍 Si necesitas **validación de calidad de datos:**
-1. Lee **MANUAL_USUARIO.md** sección 3 (CU4: Validación de calidad)
+1. Lee **MANUAL_USUARIO.md** sección 5 (CU-13: validación de calidad) y **CASOS_DE_USO.md** CU-13
 2. Consulta **diccionario_datos_gbif.md** para cada campo a auditar
 3. Revisa **GUIA_API_GBIF.md** sección "Limitaciones y sesgos" para contexto
 
@@ -149,12 +129,12 @@ Fuentes, instantáneas, avisos y procedimiento de generación, revisión y compa
 | Archivo | Tipo | Descripción | Uso |
 |---------|------|-------------|-----|
 | `datos/registros_gbif_brutos.json` | JSON | Muestra del cuaderno 01: *Canis lupus* en España, 600 registros, 130 campos | Relectura offline de esa descarga. La base MySQL y la SQLite del pipeline guardan otras consultas |
-| `registros_biodiversidad_gbif.csv` | CSV | Dataset normalizado y transformado | Análisis BI, SQL, herramientas estadísticas |
-| `mapa_avistamientos_gbif.html` | HTML | Mapa interactivo Folium | Visualización web; compartir con stakeholders |
+| `salidas_gbif_multiespecie/registros_biodiversidad_gbif.csv` | CSV | Dataset normalizado y transformado (se regenera al reejecutar el cuaderno 01) | Análisis BI, SQL, herramientas estadísticas |
+| `salidas_gbif_multiespecie/mapa_avistamientos_gbif.html` | HTML | Mapa interactivo Folium | Visualización web; compartir con stakeholders |
 | `registros_<especie>_es_pt.csv` | CSV | Registros seleccionados de ES+PT, exportados por el cuaderno 04 | Comparación territorial |
 | `mapa_<especie>_es_pt.html` | HTML | Mapa ES+PT generado por el cuaderno 04 | Visualización por país |
 
-Los dos cuadernos aplican el límite de descarga a ámbitos distintos; sus mapas no tienen por qué contener los mismos puntos españoles. Consulta [la comparación y el ejemplo de resultados](./MANUAL_USUARIO.md#comparación-de-los-cuadernos-y-mapas).
+Los dos cuadernos aplican el límite de descarga a ámbitos distintos; sus mapas no tienen por qué contener los mismos puntos españoles. El detalle de cada cuaderno está en [CUADERNOS.md](./CUADERNOS.md).
 
 ---
 
@@ -222,6 +202,7 @@ Si encuentras:
 | 1.7 | 2026-11-28 | El cuaderno `consultas_orm_mysql.ipynb` explica el mapeo ORM y consulta MySQL sin escribir ni llamar a GBIF |
 | 1.8 | 2026-12-03 | La guía de uso es el punto de entrada. Requisitos y casos dejan de citar `interfaz_gbif.py` y los scripts de ingesta retirados. El índice ya no enlaza los pipelines SQLite/MySQL de la 0.1 |
 | 1.9 | 2026-12-05 | Cribado, enlaces de Consultar, publicación SQLite y distinción del material histórico. |
+| 1.10 | 2026-12-05 | `MANUAL_USUARIO.md` reescrito como manual de la aplicación (RF/FNF, casos de uso, diagramas UML, flujo JSON→CSV). `GUIA_API_GBIF.md` reescrita alineada con los enlaces del cuaderno 01. Corregidas las referencias cruzadas huérfanas |
 
 ---
 
@@ -242,10 +223,10 @@ Si encuentras:
 
 ¿Listo para empezar? Sigue estos pasos:
 
-1. **Comprende la aplicación:** Lee [GUIA_USO.md](./GUIA_USO.md) y el [README de la raíz](../readme.md). Las secciones 1-3 de [MANUAL_USUARIO.md](./MANUAL_USUARIO.md) son la muestra del cuaderno 01 (*Canis lupus* en España)
-2. **Entiende la API:** Lee [GUIA_API_GBIF.md](./GUIA_API_GBIF.md) secciones 1-3
+1. **Comprende la aplicación:** Lee [GUIA_USO.md](./GUIA_USO.md) y el [README de la raíz](../readme.md). El [MANUAL_USUARIO.md](./MANUAL_USUARIO.md) resume la aplicación completa; la muestra del cuaderno 01 (*Canis lupus* en España) está en su sección 2
+2. **Entiende la API:** Lee [GUIA_API_GBIF.md](./GUIA_API_GBIF.md)
 3. **Ejecuta el código:** Abre `notebooks/exploracion_01_canis_lupus_espana_mortalidad.ipynb`. La guía de todos los cuadernos es [CUADERNOS.md](./CUADERNOS.md).
-4. **Explora los datos:** Abre `registros_biodiversidad_gbif.csv` en Excel/pandas
+4. **Explora los datos:** Abre `salidas_gbif_multiespecie/registros_biodiversidad_gbif.csv` en Excel/pandas (regenerado por el cuaderno 01)
 5. **Visualiza:** Abre `mapa_avistamientos_gbif.html` en el navegador
 
 ¡Que disfrutes explorando la biodiversidad! 🌿🦁🌍

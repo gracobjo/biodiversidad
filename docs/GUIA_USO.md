@@ -2,7 +2,7 @@
 
 30 nov 2026 · @josea
 
-Guía práctica de la aplicación. El detalle técnico (cuadernos, diccionario, UML, pipeline) sigue en el resto de `docs/`. El [MANUAL_USUARIO.md](./MANUAL_USUARIO.md) conserva material histórico de la 0.1 y notas densas de la GUI; **para orientarte en la app actual, usa este documento**.
+Guía práctica de la aplicación. El detalle técnico (cuadernos, diccionario, UML, pipeline) sigue en el resto de `docs/`. El [MANUAL_USUARIO.md](./MANUAL_USUARIO.md) es el manual general (requisitos, casos de uso, diagramas y flujo JSON→CSV de los cuadernos); **para el manejo del día a día de la app, usa este documento**.
 
 ## 1. Qué es la v0.2.0 y qué se ha hecho
 

@@ -42,11 +42,11 @@ Actores: persona investigadora, persona analista, persona ingeniera de datos, pe
 **Flujo.**
 
 1. Abre `notebooks/exploracion_01_canis_lupus_espana_mortalidad.ipynb`.
-2. Revisa `ESPECIE_OBJETIVO`, el país y el rango de años.
+2. Revisa la especie en la llamada a `obtener_taxon_key(...)` y los filtros de `filtros_combinados` (país, periodo, coordenadas).
 3. Ejecuta las celdas. El cuaderno llama a `/v1/species/match` y pagina `/v1/occurrence/search`.
 4. Lee el diagnóstico de filtros, la tabla normalizada y el mapa.
 
-**Postcondición.** Existen `datos/registros_gbif_brutos.json`, el CSV y `salidas_gbif_multiespecie/mapa_avistamientos_gbif.html`.
+**Postcondición.** Existen `datos/registros_gbif_brutos.json`, `salidas_gbif_multiespecie/registros_biodiversidad_gbif.csv` y `salidas_gbif_multiespecie/mapa_avistamientos_gbif.html`.
 
 **Alternativa.** Si GBIF no devuelve `usageKey`, se corrige el nombre científico y se repite el match.
 
