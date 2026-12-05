@@ -23,7 +23,7 @@ Cuadro web (solo lectura):
 uv run streamlit run app_web.py
 ```
 
-Comprobación opcional: `uv run pytest -q` → 169 pruebas en verde (sin red ni tu `.env`).
+Comprobación opcional: `uv run pytest -q` ejecuta la suite sin red ni tu `.env`.
 
 ## Qué abrir según el rol
 
@@ -32,6 +32,7 @@ Comprobación opcional: `uv run pytest -q` → 169 pruebas en verde (sin red ni 
 | Usar la app de punta a punta | [GUIA_USO.md](./GUIA_USO.md) |
 | Descargar e indicar | `app_tkinter.py` |
 | Compartir un panel | `app_web.py` + `herramientas.exportar_sqlite` |
+| Cribar una parcela y entender su consulta a GBIF | [GUIA_CRIBADO_GBIF.md](./GUIA_CRIBADO_GBIF.md) |
 | Entender la muestra *Canis lupus* | `notebooks/exploracion_01_…` + `datos/registros_gbif_brutos.json` |
 | Ver el ORM | `notebooks/consultas_orm_mysql.ipynb` |
 | API GBIF en prosa | [GUIA_API_GBIF.md](./GUIA_API_GBIF.md) |
@@ -39,7 +40,7 @@ Comprobación opcional: `uv run pytest -q` → 169 pruebas en verde (sin red ni 
 
 ## Documentación viva vs histórica
 
-Actualizados con la app: [GUIA_USO.md](./GUIA_USO.md), este archivo, [UML.md](./UML.md), [ESPECIFICACION_REQUISITOS.md](./ESPECIFICACION_REQUISITOS.md), [CASOS_DE_USO.md](./CASOS_DE_USO.md), [CUADERNOS.md](./CUADERNOS.md), [documentacion_del_pipeline.md](./documentacion_del_pipeline.md), el README raíz y [CHANGELOG.md](../CHANGELOG.md).
+Actualizados con la app: [GUIA_USO.md](./GUIA_USO.md), [GUIA_CRIBADO_GBIF.md](./GUIA_CRIBADO_GBIF.md), este archivo, [UML.md](./UML.md), [ESPECIFICACION_REQUISITOS.md](./ESPECIFICACION_REQUISITOS.md), [CASOS_DE_USO.md](./CASOS_DE_USO.md), [CUADERNOS.md](./CUADERNOS.md), [documentacion_del_pipeline.md](./documentacion_del_pipeline.md), el README raíz y [CHANGELOG.md](../CHANGELOG.md).
 
 [MANUAL_USUARIO.md](./MANUAL_USUARIO.md) mezcla la muestra de los cuadernos 01 y 04 con notas de la GUI actual; para el día a día manda la guía de uso.
 

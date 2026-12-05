@@ -290,7 +290,8 @@ sequenceDiagram
     S->>GBIF: Buscar ocurrencias con filtros y envolvente
     GBIF-->>S: Página de citas
   end
-  S->>S: Filtrar puntos, cruzar catálogo y agrupar
+  S->>S: Filtrar puntos y cruzar especie, género y familia
+  S->>S: Separar coincidencias aplicadas y pendientes; agrupar
   S-->>API: Parcela, buffer, ocurrencias, especies y metadatos
   API-->>UI: Resultado JSON
   UI->>IGN: Solicitar teselas WMS
@@ -334,12 +335,17 @@ classDiagram
     radio_m
     periodo_anios
     catalogo_version
+    catalogo_metadata
     registros_sin_nombre
+    registros_taxonomia_incompleta
   }
   class Ocurrencia {
     geometry: Point
     properties: datos GBIF
     estatus_legal
+    estatus_pendiente
+    coincidencias_legales
+    taxonomia_incompleta
     prioridad
     distancia_m
     url_gbif
@@ -348,6 +354,9 @@ classDiagram
     nombre_cientifico
     speciesKey
     estatus_legal
+    estatus_pendiente
+    coincidencias_legales
+    taxonomia_incompleta
     prioridad
     registros
     distancia_minima_m
@@ -358,14 +367,20 @@ classDiagram
   class EntradaCatalogo {
     speciesKey o nombre_cientifico
     estatus
+    poblaciones, ambito_invasora, nota
+  }
+  class TaxonSuperior {
+    rango, nombre, estatus
+    ambito, texto_original, nota
   }
   Solicitud --> Resultado : genera
   Resultado "1" *-- "0..*" Ocurrencia : ocurrencias.features
   Resultado "1" *-- "0..*" Especie : especies
   Ocurrencia ..> EntradaCatalogo : cruce opcional
+  Ocurrencia ..> TaxonSuperior : coincidencia pendiente
 ```
 
-Una prioridad agrupa cada especie o cita para visualizarla; no elimina estatus legales adicionales. Una ausencia de coincidencia con el catálogo no demuestra ausencia de protección.
+Una prioridad agrupa cada especie o cita para visualizarla; no elimina estatus legales adicionales. Las coincidencias pendientes se conservan separadas de los estatus aplicados; cuando no hay estatus aplicado se visualizan como revisión. Una ausencia de coincidencia con el catálogo no demuestra ausencia de protección. Todo resultado requiere revisión experta.
 
 ## 9. Arranque local desde Streamlit
 

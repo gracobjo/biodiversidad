@@ -2,6 +2,9 @@
 
 Los ejemplos de *Canis lupus* y los recuentos de 600 registros salen del cuaderno 01. La aplicación resuelve cualquier nombre científico y descarga el país y el periodo que se le pidan.
 
+Para el flujo específico de cribado espacial de parcelas, con sus filtros de
+GBIF y cruce legal, consulta [GUIA_CRIBADO_GBIF.md](./GUIA_CRIBADO_GBIF.md).
+
 ## Tabla de Contenidos
 1. [¿Qué es GBIF?](#qué-es-gbif)
 2. [¿Para qué sirve la API de GBIF?](#para-qué-sirve-la-api-de-gbif)

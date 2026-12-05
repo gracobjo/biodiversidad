@@ -199,7 +199,8 @@ uv run python -m herramientas.esfuerzo --clase Mammalia --paises ES,PT
 
 1. Prepara un JSON UTF-8 con `version` y una lista `especies`; cada entrada contiene `speciesKey` o `nombre_cientifico` y uno o varios `estatus`.
 2. Usa los valores `EN_PELIGRO`, `VULNERABLE`, `LESRPE` o `INVASORA`.
-3. Selecciona el JSON al arrancar desde Streamlit (CU-21) o configura la ruta en `CRIBADO_CATALOGO` antes de iniciar la API. El esquema y el arranque están en [CRIBADO_MVP.md](./CRIBADO_MVP.md).
+3. Si utiliza el formato ampliado, conserva poblaciones, ámbitos, notas y taxones superiores para su revisión; comprueba las fuentes y los avisos antes de utilizarlo.
+4. Selecciona el JSON al arrancar desde Streamlit (CU-21) o configura la ruta en `CRIBADO_CATALOGO` antes de iniciar la API. El esquema y el arranque están en [CRIBADO_MVP.md](./CRIBADO_MVP.md).
 
 **Postcondición.** El cribado puede cargar ese catálogo y devuelve su versión.
 
@@ -246,14 +247,14 @@ uv run python -m herramientas.esfuerzo --clase Mammalia --paises ES,PT
 
 **Flujo.**
 
-1. Consulta los contadores de especies críticas, protegidas, invasoras y generales.
+1. Consulta los contadores de especies críticas, protegidas, invasoras, pendientes de revisión y generales.
 2. Observa parcela y buffer en el mapa y selecciona la ortofoto PNOA o el mapa topográfico. Las citas se colorean por prioridad legal.
 3. Si lo necesita, activa **Mostrar citas generales en el mapa**; están ocultas inicialmente.
-4. Busca un nombre científico y ordena la tabla por distancia mínima. Cada punto visible permite abrir su registro GBIF.
+4. Busca un nombre científico y ordena la tabla por distancia mínima. Abre **Detalles del catálogo** para revisar las coincidencias y sus condiciones. Cada punto visible permite abrir su registro GBIF.
 
 **Postcondición.** Los filtros de visualización no modifican el resultado recibido ni limitan las exportaciones.
 
-**Interpretación.** Las categorías son mutuamente excluyentes por prioridad para los contadores; una especie puede tener varios estatus. «General» significa sin coincidencia en el catálogo suministrado, no ausencia demostrada de protección.
+**Interpretación.** Los contadores son mutuamente excluyentes por prioridad; una especie puede tener estatus aplicados y pendientes a la vez. Sin estatus aplicado pero con coincidencias pendientes se muestra como «Pendientes de revisión»; «General» indica que no se ha encontrado ninguna coincidencia aplicada ni pendiente, no ausencia demostrada de protección. El resultado requiere revisión experta.
 
 ## CU-20 Exportar el cribado
 
@@ -262,7 +263,7 @@ uv run python -m herramientas.esfuerzo --clase Mammalia --paises ES,PT
 **Flujo.**
 
 1. Pulsa **Exportar Excel** o **Exportar PDF**; el cliente envía el resultado a la API.
-2. El Excel incluye resumen por especie, detalle de citas y recuentos por `datasetKey`. El PDF incluye los datos de parcela, la tabla de especies con estatus, el aviso preliminar y la atribución.
+2. El Excel incluye resumen por especie, detalle de citas y recuentos por `datasetKey`; si hay metadatos, también una hoja `Catalogo`. El PDF incluye los datos de parcela, las coincidencias aplicadas y pendientes, sus detalles disponibles, el aviso preliminar y la atribución.
 3. Revisa las licencias y los datos de publicación antes de utilizar o publicar los resultados.
 
 **Postcondición.** El navegador descarga el archivo; no se registra automáticamente ningún DOI ni conjunto derivado en GBIF.

@@ -11,6 +11,7 @@ La especificación, los casos de uso y los diagramas están en documentos propio
 - [CASOS_DE_USO.md](./CASOS_DE_USO.md): flujos CU-01 a CU-22.
 - [UML.md](./UML.md): casos de uso, componentes, secuencia, actividad y entidad-relación.
 - [CRIBADO_MVP.md](./CRIBADO_MVP.md): catálogo legal, cribado de parcelas, mapa y exportaciones.
+- [GUIA_CRIBADO_GBIF.md](./GUIA_CRIBADO_GBIF.md): uso detallado del cribado y su integración con GBIF.
 
 La aplicación consulta cualquier especie, en cualquier país y en un año o un intervalo de fechas. Guarda en SQLite o en MySQL, y la ventana `app_tkinter.py` abre, por este orden, Traer datos de GBIF, Consultar, Indicadores y Galería. *Canis lupus* es la especie de partida y el caso en el que hay que separar lobo y perro; no es el límite de la aplicación.
 

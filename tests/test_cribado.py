@@ -99,3 +99,111 @@ def test_cribado_resume_distancias_e_incertidumbre(tmp_path, monkeypatch):
     assert especie["incertidumbre_media_m"] == 20
     assert especie["ultima_observacion"] == "2025"
     assert len(salida["ocurrencias"]["features"]) == 2
+
+
+def test_catalogo_antiguo_mantiene_el_resumen_de_la_primera_cita(tmp_path, monkeypatch):
+    ruta = tmp_path / "catalogo.json"
+    ruta.write_text(json.dumps({"version": "1", "especies": [
+        {"nombre_cientifico": "Primero especie", "estatus": ["LESRPE"]},
+        {"nombre_cientifico": "Segundo especie", "estatus": ["INVASORA"]},
+    ]}), encoding="utf-8")
+    base = {"speciesKey": 1, "year": 2025, "decimalLongitude": -3.0, "decimalLatitude": 40.0,
+            "coordinateUncertaintyInMeters": 10}
+    monkeypatch.setattr("cribado.servicio.consultar_gbif", lambda *args: [
+        {**base, "key": 1, "species": "Primero especie"},
+        {**base, "key": 2, "species": "Segundo especie"},
+    ])
+    salida = cribar(Point(-3, 40).buffer(0.001), 1000, ruta)
+    assert salida["especies"][0]["estatus_legal"] == ["LESRPE"]
+    assert salida["especies"][0]["prioridad"] == "protegida"
+    assert salida["ocurrencias"]["features"][1]["properties"]["estatus_legal"] == ["INVASORA"]
+
+
+def test_catalogo_ampliado_separa_poblaciones_ambitos_y_taxones_superiores(tmp_path, monkeypatch):
+    ruta = tmp_path / "catalogo.json"
+    ruta.write_text(json.dumps({
+        "version": "real", "fuente": "MITECO",
+        "especies": [
+            {"nombre_cientifico": "Ejemplo especie", "estatus": ["VULNERABLE", "INVASORA"],
+             "poblaciones": [{"poblacion": "Canarias", "estatus": "VULNERABLE"}],
+             "ambito_invasora": "Excepto Canarias", "origen": "MITECO", "taxon_id_mite": 12},
+            {"nombre_cientifico": "Otra especie", "estatus": ["LESRPE", "INVASORA"],
+             "ambito_invasora": "Canarias"},
+        ],
+        "taxones_superiores": [
+            {"rango": "genero", "nombre": "Ejemplo", "estatus": ["INVASORA"],
+             "nota": "Excepto Ejemplo especie", "texto_original": "Ejemplo spp. (excepto Ejemplo especie)"},
+            {"rango": "familia", "nombre": "Ejemplidae", "estatus": ["INVASORA"], "ambito": "Canarias"},
+        ],
+    }), encoding="utf-8")
+    base = {"year": 2025, "decimalLongitude": -3.0, "decimalLatitude": 40.0,
+            "coordinateUncertaintyInMeters": 10}
+    registros = [
+        {**base, "key": 1, "speciesKey": 1, "species": "Ejemplo especie",
+         "genus": "EJEMPLO", "family": "Ejemplidae"},
+        {**base, "key": 2, "speciesKey": 2, "species": "Otra especie",
+         "genus": "Otra", "family": "Otraidae"},
+    ]
+    monkeypatch.setattr("cribado.servicio.consultar_gbif", lambda *args: registros)
+    salida = cribar(Point(-3, 40).buffer(0.001), 1000, ruta)
+    primera, segunda = salida["especies"]
+    assert primera["estatus_legal"] == []
+    assert primera["estatus_pendiente"] == ["VULNERABLE", "INVASORA"]
+    assert primera["prioridad"] == "revision"
+    assert {c["rango"] for c in primera["coincidencias_legales"]} == {"especie", "genero", "familia"}
+    assert any(c.get("nota") == "Excepto Ejemplo especie" for c in primera["coincidencias_legales"])
+    assert segunda["estatus_legal"] == ["LESRPE"]
+    assert segunda["estatus_pendiente"] == ["INVASORA"]
+    assert segunda["prioridad"] == "protegida"
+    assert salida["catalogo_metadata"]["fuente"] == "MITECO"
+    assert salida["registros_taxonomia_incompleta"] == 0
+
+
+def test_catalogo_superior_agrupa_citas_y_avisa_taxonomia_incompleta(tmp_path, monkeypatch):
+    ruta = tmp_path / "catalogo.json"
+    ruta.write_text(json.dumps({
+        "version": "1", "especies": [],
+        "taxones_superiores": [{"rango": "genero", "nombre": "Ejemplo", "estatus": ["INVASORA"]}],
+    }), encoding="utf-8")
+    base = {"speciesKey": 1, "species": "Ejemplo especie", "year": 2025,
+            "decimalLongitude": -3.0, "decimalLatitude": 40.0, "coordinateUncertaintyInMeters": 10}
+    monkeypatch.setattr("cribado.servicio.consultar_gbif", lambda *args: [
+        {**base, "key": 1}, {**base, "key": 2, "genus": "Ejemplo"},
+    ])
+    salida = cribar(Point(-3, 40).buffer(0.001), 1000, ruta)
+    especie = salida["especies"][0]
+    assert especie["estatus_legal"] == []
+    assert especie["estatus_pendiente"] == ["INVASORA"]
+    assert especie["prioridad"] == "revision"
+    assert especie["taxonomia_incompleta"]
+    assert salida["registros_taxonomia_incompleta"] == 1
+    assert salida["ocurrencias"]["features"][0]["properties"]["prioridad"] == "general"
+    assert salida["ocurrencias"]["features"][1]["properties"]["prioridad"] == "revision"
+
+
+@pytest.mark.parametrize("extra", [
+    {"taxones_superiores": [{"rango": "orden", "nombre": "Ejemplo", "estatus": ["INVASORA"]}]},
+    {"taxones_superiores": [{"rango": "genero", "nombre": "Ejemplo", "estatus": ["OTRO"]}]},
+    {"especies": [{"nombre_cientifico": "Ejemplo especie", "estatus": ["LESRPE"],
+                   "poblaciones": [{"poblacion": "Canarias", "estatus": "OTRO"}]}]},
+])
+def test_catalogo_ampliado_rechaza_datos_invalidos(tmp_path, extra):
+    ruta = tmp_path / "catalogo.json"
+    ruta.write_text(json.dumps({"version": "1", "especies": [], **extra}), encoding="utf-8")
+    with pytest.raises(ErrorCribado):
+        cargar_catalogo(ruta)
+
+
+def test_consultar_gbif_conserva_genero_y_familia():
+    from datetime import date
+    registro = {"key": 1, "genus": "Ejemplo", "family": "Ejemplidae", "year": date.today().year,
+                "coordinateUncertaintyInMeters": 10, "decimalLatitude": 40, "decimalLongitude": -3,
+                "license": "CC0_1_0"}
+
+    class Sesion:
+        def get(self, url, params, timeout):
+            return Respuesta({"endOfRecords": True, "results": [registro]})
+
+    resultado = consultar_gbif(Point(-3, 40).buffer(0.01), sesion=Sesion())
+    assert resultado[0]["genus"] == "Ejemplo"
+    assert resultado[0]["family"] == "Ejemplidae"

@@ -6,6 +6,7 @@ export const COLORES = {
   critica: "#EF4444",
   protegida: "#F59E0B",
   invasora: "#8B5CF6",
+  revision: "#2563EB",
   general: "#9CA3AF",
 };
 
@@ -46,7 +47,9 @@ export default function Mapa({ resultado, mostrarGeneral }) {
             pathOptions={{ color: COLORES[p.prioridad] || COLORES.general, fillOpacity: 0.85, weight: 1 }}>
             <Popup>
               <strong>{p.species || p.scientificName}</strong><br />
-              {p.estatus_legal?.join(", ") || "Sin coincidencia legal"}<br />
+              {p.estatus_legal?.join(", ") || (p.estatus_pendiente?.length ? "Sin estatus aplicado" : "Sin coincidencia legal")}<br />
+              {!!p.estatus_pendiente?.length && <>Pendiente de revisión: {p.estatus_pendiente.join(", ")}<br /></>}
+              {p.taxonomia_incompleta && <>Taxonomía GBIF incompleta.<br /></>}
               Distancia: {Number(p.distancia_m).toFixed(0)} m<br />
               <a href={p.url_gbif} target="_blank" rel="noreferrer">Ver registro GBIF</a>
             </Popup>

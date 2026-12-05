@@ -32,6 +32,18 @@ class ErrorCribado(ValueError):
     """Error de entrada o de respuesta de un servicio externo."""
 
 
+def _validar_estatus(estatus):
+    if (not isinstance(estatus, list) or not estatus
+            or not all(isinstance(valor, str) for valor in estatus)
+            or not set(estatus) <= ESTATUS):
+        raise ErrorCribado("Entrada de catálogo inválida o con estatus desconocido.")
+
+
+def _validar_textos(fila, campos):
+    if any(fila.get(campo) is not None and not isinstance(fila[campo], str) for campo in campos):
+        raise ErrorCribado("Entrada de catálogo con texto inválido.")
+
+
 def parcela_catastro(referencia: str, sesion=None):
     referencia = referencia.strip().upper()
     if not re.fullmatch(r"[A-Z0-9]{14}(?:[A-Z0-9]{6})?", referencia):
@@ -104,10 +116,20 @@ def cargar_catalogo(ruta):
         raise ErrorCribado("Catálogo legal inválido: se requieren version y especies.")
     claves, nombres = {}, {}
     for fila in catalogo["especies"]:
-        if (not isinstance(fila, dict) or not isinstance(fila.get("estatus"), list)
-                or not fila["estatus"] or not all(isinstance(valor, str) for valor in fila["estatus"])
-                or not set(fila["estatus"]) <= ESTATUS):
-            raise ErrorCribado("Entrada de catálogo inválida o con estatus desconocido.")
+        if not isinstance(fila, dict):
+            raise ErrorCribado("Entrada de catálogo inválida.")
+        _validar_estatus(fila.get("estatus"))
+        _validar_textos(fila, ("ambito_invasora", "nota", "origen", "nombre_comun", "grupo"))
+        if fila.get("taxon_id_mite") is not None and not isinstance(fila["taxon_id_mite"], (str, int)):
+            raise ErrorCribado("Identificador MITECO del catálogo inválido.")
+        poblaciones = fila.get("poblaciones", [])
+        if not isinstance(poblaciones, list):
+            raise ErrorCribado("Poblaciones del catálogo inválidas.")
+        for poblacion in poblaciones:
+            if (not isinstance(poblacion, dict) or not isinstance(poblacion.get("poblacion"), str)
+                    or not poblacion["poblacion"].strip()
+                    or poblacion.get("estatus") not in fila["estatus"]):
+                raise ErrorCribado("Población del catálogo inválida.")
         clave, nombre = fila.get("speciesKey"), fila.get("nombre_cientifico")
         if clave is None and not nombre:
             raise ErrorCribado("Cada entrada legal necesita speciesKey o nombre_cientifico.")
@@ -117,7 +139,72 @@ def cargar_catalogo(ruta):
                 if valor in indice:
                     raise ErrorCribado(f"Taxón duplicado en el catálogo: {valor}")
                 indice[valor] = fila
+    superiores = catalogo.get("taxones_superiores", [])
+    if not isinstance(superiores, list):
+        raise ErrorCribado("Taxones superiores del catálogo inválidos.")
+    for fila in superiores:
+        if (not isinstance(fila, dict) or fila.get("rango") not in ("genero", "familia")
+                or not isinstance(fila.get("nombre"), str) or not fila["nombre"].strip()):
+            raise ErrorCribado("Taxón superior del catálogo inválido.")
+        _validar_estatus(fila.get("estatus"))
+        _validar_textos(fila, ("ambito", "nota", "texto_original"))
     return catalogo, claves, nombres
+
+
+def _prioridad(estatus, pendientes):
+    return ("critica" if set(estatus) & {"EN_PELIGRO", "VULNERABLE"}
+            else "protegida" if "LESRPE" in estatus
+            else "invasora" if "INVASORA" in estatus
+            else "revision" if pendientes else "general")
+
+
+def _coincidencias_legales(fila, entrada, superiores):
+    coincidencias = []
+    if entrada:
+        grupos = {}
+        for estatus in entrada["estatus"]:
+            motivos = []
+            if entrada.get("nota"):
+                motivos.append("Nota del catálogo: requiere revisión.")
+            if estatus != "INVASORA" and entrada.get("poblaciones"):
+                motivos.append("Población o ámbito territorial sin verificar.")
+            if estatus == "INVASORA" and entrada.get("ambito_invasora"):
+                motivos.append("Ámbito invasor sin verificar.")
+            grupos.setdefault(tuple(motivos), []).append(estatus)
+        for motivos, estatus in grupos.items():
+            coincidencias.append({
+                "rango": "especie", "nombre": entrada.get("nombre_cientifico") or fila.get("species"),
+                "estatus": estatus, "estado": "pendiente_revision" if motivos else "aplicada",
+                "motivos": list(motivos),
+                "poblaciones": entrada.get("poblaciones", []) if any(e != "INVASORA" for e in estatus) else [],
+                "ambito": entrada.get("ambito_invasora") if "INVASORA" in estatus else None,
+                "nota": entrada.get("nota"),
+                "origen": entrada.get("origen"), "taxon_id_mite": entrada.get("taxon_id_mite"),
+                "nombre_comun_catalogo": entrada.get("nombre_comun"), "grupo_catalogo": entrada.get("grupo"),
+            })
+    for campo, rango in (("genus", "genero"), ("family", "familia")):
+        nombre = fila.get(campo)
+        if not isinstance(nombre, str):
+            continue
+        for superior in superiores.get((rango, nombre.strip().casefold()), []):
+            coincidencias.append({
+                "rango": rango, "nombre": superior["nombre"], "estatus": superior["estatus"],
+                "estado": "pendiente_revision",
+                "motivos": ["Taxón superior: revisar taxonomía, ámbito y posibles excepciones."],
+                "ambito": superior.get("ambito"), "nota": superior.get("nota"),
+                "texto_original": superior.get("texto_original"),
+            })
+    return coincidencias
+
+
+def _resumir_coincidencias(coincidencias):
+    aplicados, pendientes = [], []
+    for coincidencia in coincidencias:
+        destino = aplicados if coincidencia["estado"] == "aplicada" else pendientes
+        for estatus in coincidencia["estatus"]:
+            if estatus not in destino:
+                destino.append(estatus)
+    return aplicados, pendientes
 
 
 def _licencia_exacta(valor, codigo):
@@ -178,6 +265,15 @@ def consultar_gbif(buffer, anios=15, sesion=None):
 
 def cribar(parcela, radio_m, ruta_catalogo, anios=15, sesion=None):
     catalogo, claves, nombres = cargar_catalogo(ruta_catalogo)
+    catalogo_ampliado = ("taxones_superiores" in catalogo or any(
+        any(campo in especie for campo in ("poblaciones", "ambito_invasora", "nota"))
+        for especie in catalogo["especies"]
+    ))
+    superiores = defaultdict(list)
+    for superior in catalogo.get("taxones_superiores", []):
+        superiores[(superior["rango"], superior["nombre"].strip().casefold())].append(superior)
+    campos_taxonomicos = {campo for campo, rango in (("genus", "genero"), ("family", "familia"))
+                          if any(clave[0] == rango for clave in superiores)}
     metrica, buffer, ida, epsg = preparar_geometria(parcela, radio_m)
     filas = consultar_gbif(buffer, anios, sesion)
     grupos = defaultdict(list)
@@ -191,13 +287,15 @@ def cribar(parcela, radio_m, ruta_catalogo, anios=15, sesion=None):
         clave = fila.get("speciesKey")
         entrada = claves.get(str(clave)) if clave is not None else None
         entrada = entrada or nombres.get(str(nombre).strip().casefold())
-        estatus = entrada["estatus"] if entrada else []
-        prioridad = ("critica" if set(estatus) & {"EN_PELIGRO", "VULNERABLE"}
-                     else "protegida" if "LESRPE" in estatus
-                     else "invasora" if "INVASORA" in estatus else "general")
+        coincidencias = _coincidencias_legales(fila, entrada, superiores)
+        estatus, pendientes = _resumir_coincidencias(coincidencias)
+        incompleta = any(not isinstance(fila.get(campo), str) or not fila[campo].strip()
+                         for campo in campos_taxonomicos)
         punto = Point(float(fila["decimalLongitude"]), float(fila["decimalLatitude"]))
         distancia = transform(punto, ida, interleaved=False).distance(metrica)
-        propiedades = {**fila, "estatus_legal": estatus, "prioridad": prioridad, "distancia_m": distancia,
+        propiedades = {**fila, "estatus_legal": estatus, "estatus_pendiente": pendientes,
+                       "coincidencias_legales": coincidencias, "taxonomia_incompleta": incompleta,
+                       "prioridad": _prioridad(estatus, pendientes), "distancia_m": distancia,
                        "url_gbif": f"https://www.gbif.org/occurrence/{fila['key']}"}
         puntos.append({"type": "Feature", "geometry": mapping(punto), "properties": propiedades})
         grupos[("key", str(clave)) if clave is not None else ("nombre", str(nombre).casefold())].append(propiedades)
@@ -206,11 +304,19 @@ def cribar(parcela, radio_m, ruta_catalogo, anios=15, sesion=None):
         incertidumbres = [float(r["coordinateUncertaintyInMeters"]) for r in registros]
         fechas = [str(r.get("eventDate") or r["year"]) for r in registros]
         primero = registros[0]
+        coincidencias = []
+        for registro in registros if catalogo_ampliado else registros[:1]:
+            for coincidencia in registro["coincidencias_legales"]:
+                if coincidencia not in coincidencias:
+                    coincidencias.append(coincidencia)
+        estatus, pendientes = _resumir_coincidencias(coincidencias)
         resumen.append({
             "nombre_cientifico": primero.get("species") or primero["scientificName"],
             "speciesKey": primero.get("speciesKey"),
             "nombre_comun": primero.get("vernacularName"), "grupo": primero.get("class"),
-            "estatus_legal": primero["estatus_legal"], "prioridad": primero["prioridad"],
+            "estatus_legal": estatus, "estatus_pendiente": pendientes,
+            "coincidencias_legales": coincidencias, "prioridad": _prioridad(estatus, pendientes),
+            "taxonomia_incompleta": any(r["taxonomia_incompleta"] for r in registros),
             "registros": len(registros), "distancia_minima_m": min(r["distancia_m"] for r in registros),
             "ultima_observacion": max(fechas), "incertidumbre_media_m": sum(incertidumbres) / len(incertidumbres),
             "incertidumbre_minima_m": min(incertidumbres),
@@ -223,7 +329,12 @@ def cribar(parcela, radio_m, ruta_catalogo, anios=15, sesion=None):
         "ocurrencias": {"type": "FeatureCollection", "features": puntos},
         "especies": resumen, "superficie_m2": metrica.area, "centroide": mapping(centro),
         "radio_m": radio_m, "epsg_metrico": epsg, "periodo_anios": anios,
-        "catalogo_version": catalogo["version"], "registros_sin_nombre": sin_nombre,
+        "catalogo_version": catalogo["version"],
+        "catalogo_metadata": {campo: catalogo[campo] for campo in (
+            "generado", "fuente", "ultima_norma_en_excel", "ultima_norma_ceeei_en_excel", "aviso"
+        ) if campo in catalogo},
+        "registros_sin_nombre": sin_nombre,
+        "registros_taxonomia_incompleta": sum(p["properties"]["taxonomia_incompleta"] for p in puntos),
     }
 
 

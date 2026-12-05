@@ -73,9 +73,33 @@ async def crear_cribado_archivo(
     return await run_in_threadpool(_ejecutar, solicitud, parcela)
 
 
+class PoblacionExportacion(BaseModel):
+    poblacion: str
+    estatus: str
+
+
+class CoincidenciaExportacion(BaseModel):
+    rango: str
+    nombre: str | None = None
+    estatus: list[str]
+    estado: str
+    motivos: list[str] = Field(default_factory=list)
+    poblaciones: list[PoblacionExportacion] = Field(default_factory=list)
+    ambito: str | None = None
+    nota: str | None = None
+    origen: str | None = None
+    taxon_id_mite: int | str | None = None
+    nombre_comun_catalogo: str | None = None
+    grupo_catalogo: str | None = None
+    texto_original: str | None = None
+
+
 class EspecieExportacion(BaseModel):
     nombre_cientifico: str
     estatus_legal: list[str]
+    estatus_pendiente: list[str] = Field(default_factory=list)
+    coincidencias_legales: list[CoincidenciaExportacion] = Field(default_factory=list)
+    taxonomia_incompleta: bool = False
     registros: int = Field(ge=0)
     distancia_minima_m: float = Field(ge=0, allow_inf_nan=False)
     ultima_observacion: str | None = None
@@ -105,6 +129,8 @@ class ResultadoExportacion(BaseModel):
     centroide: PuntoExportacion
     periodo_anios: int
     catalogo_version: str
+    catalogo_metadata: dict = Field(default_factory=dict)
+    registros_taxonomia_incompleta: int = Field(default=0, ge=0)
     especies: list[EspecieExportacion]
     ocurrencias: OcurrenciasExportacion
 

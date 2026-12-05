@@ -6,7 +6,7 @@ Guía práctica de la aplicación. El detalle técnico (cuadernos, diccionario, 
 
 ## 1. Qué es la v0.2.0 y qué se ha hecho
 
-La versión 0.1 era un script que descargaba unos cientos de registros de GBIF, los guardaba en MySQL y sacaba unos gráficos. La 0.2.0 convierte eso en una pequeña plataforma: una base de datos portátil, ingesta masiva desde GBIF, indicadores de calidad, ecología, territorio y tendencias, y dos interfaces (una ventana de escritorio en Tkinter y una web en Streamlit). Hay **169** pruebas automáticas y **9** migraciones de base de datos.
+La versión 0.1 era un script que descargaba unos cientos de registros de GBIF, los guardaba en MySQL y sacaba unos gráficos. La 0.2.0 convierte eso en una pequeña plataforma: una base de datos portátil, ingesta masiva desde GBIF, indicadores de calidad, ecología, territorio y tendencias, y dos interfaces (una ventana de escritorio en Tkinter y una web en Streamlit). Incluye pruebas automáticas y migraciones de base de datos.
 
 | Área | Fase | Qué se añadió |
 | --- | --- | --- |
@@ -54,7 +54,7 @@ Todo se hace desde la carpeta del proyecto (`C:\Users\chuwi\Documents\biodiversi
    uv run python -m herramientas.migrar
    ```
 
-4. Comprueba que todo está bien (opcional): `uv run pytest -q` debe dar **169** pruebas en verde. Las pruebas no usan red, ni MySQL, ni tu `.env`.
+4. Comprueba que todo está bien (opcional): ejecuta `uv run pytest -q`. Las pruebas no usan red, ni MySQL, ni tu `.env`.
 
 Si la ventana o la web te dicen que hay migraciones pendientes, la solución es siempre el paso 3.
 
@@ -177,7 +177,9 @@ JSON con **Browse files** y pulsa **Iniciar y abrir cribado**. Si el navegador n
 usa el enlace mostrado. **Detener cribado** cierra los procesos iniciados
 por Streamlit. Esta opción solo está disponible con Streamlit en localhost.
 El catálogo vacío solo sirve para pruebas y no identifica especies protegidas.
-El detalle está en [CRIBADO_MVP.md](./CRIBADO_MVP.md).
+El detalle técnico está en [CRIBADO_MVP.md](./CRIBADO_MVP.md) y la guía
+paso a paso, con la integración con GBIF, en
+[GUIA_CRIBADO_GBIF.md](./GUIA_CRIBADO_GBIF.md).
 
 ### Usar el cribado ambiental
 
@@ -195,7 +197,9 @@ El detalle está en [CRIBADO_MVP.md](./CRIBADO_MVP.md).
    topográfico desde las capas del mapa. Los contadores son de especies y la
    tabla muestra el número de citas y la distancia mínima. Activa **Mostrar
    citas generales en el mapa** para ver citas sin coincidencia en el catálogo;
-   con un catálogo vacío todas aparecerán como generales.
+   con un catálogo vacío todas aparecerán como generales. Consulta
+   **Detalles del catálogo** y las coincidencias pendientes de revisión:
+   estas no se incorporan al estatus aplicado.
 5. Pulsa **Exportar Excel** para guardar especies, detalle y atribución GBIF,
    o **Exportar PDF** para el informe preliminar. **Descargar nombres (.txt)**
    genera una lista de todos los nombres científicos detectados, incluso si

@@ -3,7 +3,7 @@ import Mapa, { COLORES } from "./Mapa.jsx";
 
 const CATEGORIAS = [
   ["critica", "Críticas"], ["protegida", "Protegidas"],
-  ["invasora", "Invasoras"], ["general", "General"],
+  ["invasora", "Invasoras"], ["revision", "Pendientes de revisión"], ["general", "General"],
 ];
 const ANIO = new Date().getFullYear();
 const EJEMPLOS_REFERENCIA = ["3662001TF3136S", "3663610TF3136D", "11039A02800024"];
@@ -26,6 +26,25 @@ function descargar(blob, nombre) {
     enlace.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
+}
+
+function DetalleLegal({ coincidencias }) {
+  if (!coincidencias?.length) return null;
+  return <details><summary>Detalles del catálogo</summary>
+    {coincidencias.map((c, i) => <div key={i}>
+      <strong>{c.rango}: {c.nombre || "Sin nombre"} — {c.estatus.join(", ")}</strong>
+      <small>{c.estado === "pendiente_revision" ? "Pendiente de revisión" : "Coincidencia directa"}</small>
+      {c.motivos?.map((motivo) => <small key={motivo}>{motivo}</small>)}
+      {c.ambito && <small>Ámbito: {c.ambito}</small>}
+      {c.nota && <small>Nota: {c.nota}</small>}
+      {c.texto_original && <small>Texto original: {c.texto_original}</small>}
+      {c.origen && <small>Origen: {c.origen}</small>}
+      {c.taxon_id_mite != null && <small>ID MITECO: {c.taxon_id_mite}</small>}
+      {c.nombre_comun_catalogo && <small>Nombre común del catálogo: {c.nombre_comun_catalogo}</small>}
+      {c.grupo_catalogo && <small>Grupo del catálogo: {c.grupo_catalogo}</small>}
+      {c.poblaciones?.map((p, indice) => <small key={indice}>Población: {p.poblacion} ({p.estatus})</small>)}
+    </div>)}
+  </details>;
 }
 
 export default function App() {
@@ -167,6 +186,9 @@ export default function App() {
           <li>Prepara o actualiza el catálogo JSON con las categorías verificadas. Detén el cribado en Streamlit, selecciona el nuevo catálogo y vuelve a analizar.</li>
         </ol>
         <p>Un catálogo vacío o incompleto no identifica toda la protección; la lista de citas no es un catálogo legal.</p>
+        <p>Las coincidencias pendientes no se incorporan al estatus aplicado; requieren revisión experta.</p>
+        {resultado.catalogo_metadata?.fuente && <p>Fuente del catálogo: {resultado.catalogo_metadata.fuente}.</p>}
+        {resultado.catalogo_metadata?.aviso && <p className="aviso">{resultado.catalogo_metadata.aviso}</p>}
         <div className="acciones">
           <button type="button" disabled={ocupado || resultado.especies.length === 0} onClick={descargarNombres}>Descargar nombres (.txt)</button>
         </div>
@@ -179,10 +201,16 @@ export default function App() {
             Distancia {orden === "asc" ? "↑" : "↓"}</button></th></tr></thead>
           <tbody>{especies.map((e) => <tr key={e.speciesKey ?? e.nombre_cientifico}>
             <td><i style={{ backgroundColor: COLORES[e.prioridad] }} /><em>{e.nombre_cientifico}</em>
-              <small>{e.estatus_legal.join(", ") || "Sin coincidencia legal"}</small></td>
+              <small>{e.estatus_legal.join(", ") || (e.estatus_pendiente?.length ? "Sin estatus aplicado" : "Sin coincidencia legal")}</small>
+              {!!e.estatus_pendiente?.length && <small>Pendiente de revisión: {e.estatus_pendiente.join(", ")}</small>}
+              {e.taxonomia_incompleta && <small>Taxonomía GBIF incompleta para el catálogo.</small>}
+              <DetalleLegal coincidencias={e.coincidencias_legales} /></td>
             <td>{e.registros}</td><td>{e.distancia_minima_m.toFixed(0)} m</td></tr>)}</tbody></table></div>
         <p className="aviso">La ausencia de coincidencias no demuestra ausencia de especies o protección. Requiere revisión experta.</p>
         {resultado.registros_sin_nombre > 0 && <p className="aviso">{resultado.registros_sin_nombre} registros sin nombre no se muestran.</p>}
+        {resultado.registros_taxonomia_incompleta > 0 && <p className="aviso">
+          {resultado.registros_taxonomia_incompleta} citas sin género o familia necesarios para revisar todos los taxones superiores.
+        </p>}
       </section>}
     </aside>
     <div className="mapa-contenedor"><Mapa resultado={resultado} mostrarGeneral={mostrarGeneral} /></div>

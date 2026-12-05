@@ -319,7 +319,8 @@ No subas `.env` con contraseñas de MySQL.
 
 ### Camino posible: API REST + frontend
 
-Todavía **no** hay `src/api.py`, FastAPI ni Celery. Si se construye:
+La API FastAPI de `src/cribado/` está limitada al cribado ambiental; no hay
+`src/api.py` general para el pipeline ni Celery. Para ampliar el pipeline:
 
 * **API:** una dependencia de sesión envolvería `get_session()`; la paginación ya admite `offset`.
 * **Tareas largas:** la descarga de GBIF pasaría de `gui/hilos.py` a un worker del servidor.
@@ -342,6 +343,7 @@ Todavía **no** hay `src/api.py`, FastAPI ni Celery. Si se construye:
 * **Documentación:**
   * Guía de uso v0.2.0 (Tkinter, Streamlit, consola): [`docs/GUIA_USO.md`](./docs/GUIA_USO.md)
   * Cribado ambiental (catálogo, parcelas, mapa y exportaciones): [`docs/CRIBADO_MVP.md`](./docs/CRIBADO_MVP.md)
+  * Guía detallada del cribado y su integración con GBIF: [`docs/GUIA_CRIBADO_GBIF.md`](./docs/GUIA_CRIBADO_GBIF.md)
   * Inicio rápido: [`docs/INICIO_RAPIDO.md`](./docs/INICIO_RAPIDO.md)
   * Guía de cuadernos: [`docs/CUADERNOS.md`](./docs/CUADERNOS.md)
   * Diccionario de datos Darwin Core y JSON: [`docs/diccionario_datos_gbif.md`](./docs/diccionario_datos_gbif.md)

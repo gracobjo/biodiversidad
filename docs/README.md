@@ -94,6 +94,10 @@ Casos de uso, componentes, secuencias y modelos de la ventana ORM, los indicador
 ### 9. **[CRIBADO_MVP.md](./CRIBADO_MVP.md)**
 Arranque, selección de parcela y catálogo legal, consultas espaciales, mapa, exportaciones y límites del cribado preliminar.
 
+### 10. **[GUIA_CRIBADO_GBIF.md](./GUIA_CRIBADO_GBIF.md)**
+Uso detallado del cribado, descarga de nombres y explicación de las consultas,
+filtros, atribución y cruce de citas de GBIF con el catálogo legal.
+
 ---
 
 ## 🚀 Rutas de Lectura Recomendadas

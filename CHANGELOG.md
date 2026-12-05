@@ -1,5 +1,16 @@
 # Changelog
 
+## Sin publicar — Catálogo legal del cribado
+
+El cribado admite catálogos ampliados con poblaciones, ámbitos y taxones
+superiores, y separa las coincidencias pendientes de revisión de los estatus
+aplicados. La API, el panel, el Excel y el PDF conservan los detalles y avisos
+disponibles; el mapa distingue las coincidencias pendientes. Los catálogos
+mínimos existentes siguen siendo compatibles.
+La [guía de cribado y GBIF](./docs/GUIA_CRIBADO_GBIF.md) explica el flujo y
+sus limitaciones. El resultado es preliminar y requiere revisión experta; no
+se distribuye un catálogo oficial.
+
 ## Fase 11a — Uso comercial
 
 Cada ocurrencia guarda un código corto de licencia (`CC0`, `CC-BY`, `CC-BY-NC`, `OTRA`, `DESCONOCIDA`) en la columna `licencia`. La migración 010 lo rellena desde `raw_json`, sin volver a pedir los registros a GBIF. El filtro `uso=comercial` deja solo CC0 y CC BY. La versión del paquete sigue en 0.2.0.

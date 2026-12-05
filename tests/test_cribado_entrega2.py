@@ -104,6 +104,58 @@ def test_excel_y_pdf_endpoint_y_atribucion():
     assert pdf.content.startswith(b"%PDF")
 
 
+def test_exportaciones_conservan_coincidencias_pendientes(monkeypatch):
+    import cribado.exportacion as exportacion
+
+    data = resultado()
+    especie = data["especies"][0]
+    especie["estatus_legal"] = []
+    especie["estatus_pendiente"] = ["INVASORA"]
+    especie["coincidencias_legales"] = [{
+        "rango": "genero", "nombre": "Ejemplo", "estatus": ["INVASORA"],
+        "estado": "pendiente_revision", "motivos": ["Revisar ámbito"],
+        "ambito": "Canarias", "nota": "Excepto Ejemplo especie",
+        "texto_original": "Ejemplo spp. (excepto Ejemplo especie)",
+    }]
+    especie["taxonomia_incompleta"] = True
+    data["catalogo_metadata"] = {"fuente": "MITECO", "aviso": "Requiere revisión experta"}
+    data["registros_taxonomia_incompleta"] = 1
+    data["ocurrencias"]["features"][0]["properties"].update({
+        "estatus_pendiente": especie["estatus_pendiente"],
+        "coincidencias_legales": especie["coincidencias_legales"],
+        "taxonomia_incompleta": True,
+    })
+    cliente = TestClient(app)
+    excel = cliente.post("/exportar/excel", json=data)
+    assert excel.status_code == 200
+    libro = load_workbook(BytesIO(excel.content))
+    assert libro["Resumen_Especies"]["G2"].value == "INVASORA"
+    assert "Excepto Ejemplo especie" in libro["Resumen_Especies"]["H2"].value
+    assert libro["Resumen_Especies"]["I2"].value == "Sí"
+    assert "Canarias" in libro["Registros_Detalle"]["M2"].value
+    assert libro["Catalogo"]["B3"].value == "MITECO"
+
+    contenido = []
+    documento_real = exportacion.SimpleDocTemplate
+
+    class DocumentoEspia(documento_real):
+        def build(self, flowables, *args, **kwargs):
+            contenido.extend(getattr(f, "text", "") for f in flowables)
+            for f in flowables:
+                for fila in getattr(f, "_cellvalues", []):
+                    contenido.extend(getattr(celda, "text", "") for celda in fila)
+            return super().build(flowables, *args, **kwargs)
+
+    monkeypatch.setattr(exportacion, "SimpleDocTemplate", DocumentoEspia)
+    pdf = cliente.post("/exportar/pdf", json=data)
+    assert pdf.status_code == 200
+    texto = " ".join(contenido)
+    assert "Pendiente: INVASORA" in texto
+    assert "Excepto Ejemplo especie" in texto
+    assert "Fuente: MITECO" in texto
+    assert "requiere revisión experta" in texto
+
+
 def test_endpoint_subida_usa_flujo_existente(monkeypatch, tmp_path):
     import cribado.api as api
 
@@ -122,3 +174,37 @@ def test_endpoint_subida_usa_flujo_existente(monkeypatch, tmp_path):
     invalida = cliente.post("/cribados/archivo", data={"radio_m": 1000},
                             files={"archivo": ("parcela.zip", b"no es zip", "application/zip")})
     assert invalida.status_code == 422
+
+
+def test_cribado_a_exportaciones_con_catalogo_ampliado(monkeypatch, tmp_path):
+    from datetime import date
+
+    catalogo = tmp_path / "catalogo.json"
+    catalogo.write_text(json.dumps({
+        "version": "2026", "fuente": "MITECO",
+        "especies": [{"nombre_cientifico": "Ejemplo especie", "estatus": ["VULNERABLE"],
+                      "poblaciones": [{"poblacion": "Canarias", "estatus": "VULNERABLE"}]}],
+        "taxones_superiores": [{"rango": "genero", "nombre": "Ejemplo", "estatus": ["INVASORA"],
+                                "nota": "Excepto Ejemplo especie"}],
+    }), encoding="utf-8")
+    monkeypatch.setenv("CRIBADO_CATALOGO", str(catalogo))
+    monkeypatch.setattr("cribado.servicio.consultar_gbif", lambda *args: [{
+        "key": 1, "species": "Ejemplo especie", "genus": "Ejemplo", "speciesKey": 1,
+        "year": date.today().year, "decimalLongitude": -3.0, "decimalLatitude": 40.0,
+        "coordinateUncertaintyInMeters": 10,
+    }])
+    geojson = {"type": "Polygon", "coordinates": [[
+        [-3.001, 39.999], [-2.999, 39.999], [-2.999, 40.001], [-3.001, 40.001], [-3.001, 39.999],
+    ]]}
+    cliente = TestClient(app)
+    respuesta = cliente.post("/cribados", json={"geojson": geojson, "radio_m": 1000})
+    assert respuesta.status_code == 200
+    data = respuesta.json()
+    assert data["especies"][0]["estatus_pendiente"] == ["VULNERABLE", "INVASORA"]
+    assert data["especies"][0]["prioridad"] == "revision"
+    excel = cliente.post("/exportar/excel", json=data)
+    assert excel.status_code == 200
+    libro = load_workbook(BytesIO(excel.content))
+    assert libro["Resumen_Especies"]["G2"].value == "VULNERABLE, INVASORA"
+    assert "Excepto Ejemplo especie" in libro["Resumen_Especies"]["H2"].value
+    assert cliente.post("/exportar/pdf", json=data).status_code == 200

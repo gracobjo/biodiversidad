@@ -91,10 +91,11 @@ El producto se articula en un recorrido lineal de **4 pasos** orientado a resolv
    * **Rojo:** Críticas (`EN_PELIGRO` / `VULNERABLE` - CEEA).
    * **Ámbar:** Protegidas (`LESRPE`).
    * **Morado:** Invasoras (Catálogo Español de Especies Exóticas Invasoras).
-   * **Gris:** Sin coincidencia en el catálogo suministrado (activable bajo demanda; no significa ausencia de protección).
+   * **Azul:** Coincidencias pendientes de revisión, sin estatus aplicado.
+   * **Gris:** Sin coincidencia aplicada ni pendiente en el catálogo suministrado (activable bajo demanda; no significa ausencia de protección).
 4. **Exportación directa a trabajo:**
-   * **Excel (`.xlsx`):** resumen por especie, detalle de registros y hoja de atribución de fuentes GBIF.
-   * **PDF:** datos de parcela, tabla de especies con coincidencia legal, aviso preliminar y atribución de conjuntos GBIF. Actualmente no incluye una imagen del mapa.
+   * **Excel (`.xlsx`):** resumen por especie con estatus aplicados y pendientes, detalle de registros y hoja de atribución de fuentes GBIF; hoja `Catalogo` si hay metadatos.
+   * **PDF:** datos de parcela, coincidencias aplicadas y pendientes, aviso preliminar y atribución de conjuntos GBIF. Actualmente no incluye una imagen del mapa.
    * **TXT:** nombres científicos detectados para contrastarlos con las fuentes oficiales; no es un catálogo legal.
 
 El objetivo de menos de 30 segundos no está garantizado: depende de Catastro,
@@ -133,12 +134,12 @@ Excel y las advertencias de interpretación están en
 
 ### Funcionalidad disponible
 * `POST /cribados` acepta referencia catastral o geometría GeoJSON; `POST /cribados/archivo` admite GeoJSON, KML o ZIP con shapefile y sus componentes obligatorios.
-* El servicio calcula buffer, consulta GBIF de forma paginada, filtra espacialmente y cruza el catálogo por `speciesKey` o nombre exacto. Los registros sin nombre se cuentan aparte y no se exportan.
+* El servicio calcula buffer, consulta GBIF de forma paginada, filtra espacialmente y cruza el catálogo por `speciesKey` o nombre exacto. También detecta coincidencias por género y familia para revisión, y separa los estatus pendientes por población, ámbito o nota. Los registros sin nombre se cuentan aparte y no se exportan.
 * La respuesta contiene `parcela`, `buffer`, `ocurrencias`, `especies` y metadatos en el nivel raíz. `POST /exportar/excel` y `POST /exportar/pdf` generan documentos a partir del JSON enviado por el cliente; el Excel incluye atribución por `datasetKey`.
 * El panel ofrece referencias de ejemplo, filtros, conteos, la lista de nombres y una guía para contrastarlos con las fuentes oficiales.
 
 ### Pendientes y límites
-1. Preparar y mantener un catálogo legal completo y revisado. No se distribuye uno oficial ni se resuelven automáticamente sinónimos, subespecies, poblaciones o ámbitos autonómicos.
+1. Preparar y mantener un catálogo legal completo y revisado. No se distribuye uno oficial ni se resuelven automáticamente sinónimos, subespecies, poblaciones o ámbitos autonómicos; las coincidencias pendientes requieren revisión experta.
 2. Completar la atribución y el registro de conjuntos derivados cuando proceda; el PDF no incorpora captura del mapa.
 3. Para un SaaS comercial faltan autenticación, aislamiento entre clientes, observabilidad, gestión de grandes descargas y revisión legal. La consulta de GBIF falla explícitamente al alcanzar el límite de paginación en vez de presentar resultados truncados como completos.
 4. Validar disponibilidad y rendimiento de los servicios externos; las pruebas automatizadas no garantizan que una consulta real termine en 30 segundos.

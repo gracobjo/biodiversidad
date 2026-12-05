@@ -1,5 +1,8 @@
 # Cribado ambiental preliminar
 
+Para una explicación paso a paso y detallada de la integración con GBIF,
+consulta [GUIA_CRIBADO_GBIF.md](./GUIA_CRIBADO_GBIF.md).
+
 ## Arquitectura propuesta
 
 FastAPI expone el núcleo GIS y las exportaciones; el cliente React/Vite usa
@@ -21,8 +24,10 @@ tests/
 ## Catálogo legal
 
 El usuario debe crear y revisar un JSON UTF-8 y seleccionarlo en Streamlit o
-configurar su ruta en `CRIBADO_CATALOGO`. No se suministra un catálogo oficial ni se infiere el
-estatus de IUCN. Esquema, con entradas ilustrativas **no normativas**:
+configurar su ruta en `CRIBADO_CATALOGO`. Puede utilizarse el JSON generado a
+partir de las tablas MITECO, si está disponible y ha sido revisado; su presencia
+no acredita vigencia ni carácter oficial. No se infiere el estatus de IUCN.
+Esquema mínimo retrocompatible, con entradas ilustrativas **no normativas**:
 
 ```json
 {
@@ -41,9 +46,32 @@ Los valores admisibles son `EN_PELIGRO`, `VULNERABLE`, `LESRPE`, `INVASORA`.
 Se busca primero `speciesKey` y después el nombre exacto de especie, sin
 autoría. Son necesarios identificadores GBIF aceptados y nombres y sinónimos
 verificados. Una coincidencia ausente **no demuestra ausencia de protección**.
-No se han resuelto subespecies, diferencias autonómicas, ámbito geográfico,
-sinónimos ni vigencia de los catálogos legales; el resultado es preliminar y
-requiere revisión experta.
+El catálogo ampliado puede añadir `poblaciones`, `ambito_invasora`, `nota`,
+`origen` y `taxon_id_mite` a cada especie y una lista `taxones_superiores`
+con rango `genero` o `familia`, nombre, estatus, ámbito, texto original y nota.
+También puede incluir fuente, fecha, normas y aviso en la raíz.
+
+Las categorías de especies con poblaciones indicadas y las invasoras con
+ámbito indicado se muestran como **pendientes de revisión** para la categoría
+correspondiente; una nota de especie deja todas sus categorías pendientes.
+El servicio no interpreta automáticamente esas condiciones ni determina la
+provincia o el municipio de la parcela. Las coincidencias por género o familia
+GBIF son siempre pendientes, incluso sin excepción explícita: hay que
+comprobar taxonomía, ámbito y excepciones. El campo `estatus_pendiente` no se
+incorpora a `estatus_legal`; si no hay estatus aplicado, la prioridad visual es
+`revision`. Cuando hay ambos, la prioridad corresponde al estatus aplicado y
+se muestran también los pendientes. Un mismo estatus puede figurar en ambas
+listas si procede de coincidencias distintas. Si faltan género o familia en
+GBIF, se avisa de que no se han podido comprobar todos los taxones superiores.
+
+Las coincidencias, sus motivos y los datos disponibles del catálogo se
+devuelven en `coincidencias_legales`, por cita y en el resumen de especie;
+para un catálogo ampliado, este último reúne las coincidencias de todas sus citas.
+Los metadatos de fuente se devuelven en `catalogo_metadata`. El catálogo mínimo
+anterior conserva su clasificación original, basada en la primera cita de cada
+especie. No se han resuelto automáticamente subespecies,
+diferencias autonómicas, sinónimos ni vigencia de las normas; todo el resultado
+es preliminar y requiere revisión experta.
 
 ### Cómo preparar el catálogo para los avistamientos
 
@@ -116,19 +144,23 @@ y pueden cambiar o no estar disponibles.
 
 1. Selecciona una referencia o archivo, el radio y el año inicial; pulsa
    **Analizar parcela**. Elegir un ejemplo solo rellena el formulario.
-2. Revisa el mapa y la tabla. Los contadores agrupan **especies** por prioridad;
+2. Revisa el mapa y la tabla, incluidos los detalles del catálogo y los casos
+   pendientes. Los contadores agrupan **especies** por prioridad;
    el número de citas se indica por separado. Busca por nombre u ordena por
    distancia sin cambiar el resultado ni las exportaciones.
 3. **Exportar Excel** descarga `cribado.xlsx`: `Resumen_Especies` contiene
-   nombre, estatus, citas, distancia, último año e incertidumbre mínima;
+   nombre, estatus aplicado y pendiente, coincidencias, citas, distancia, último
+   año e incertidumbre mínima;
    `Registros_Detalle`, coordenadas, fecha, licencia y datos de trazabilidad
-   disponibles; `Atribucion_GBIF`, recuentos por dataset.
+   disponibles; `Atribucion_GBIF`, recuentos por dataset. Si el catálogo incluye
+   metadatos, la hoja `Catalogo` conserva fuente, normas, aviso y versión.
 4. **Descargar nombres (.txt)** genera en el navegador
    `especies_detectadas.txt`, con un nombre científico único por línea,
    ordenados alfabéticamente e independientes del filtro de la tabla. No se
    ofrece la descarga si no hay especies. La lista no es un catálogo legal.
-5. **Exportar PDF** descarga `cribado.pdf` con datos de parcela, especies con
-   coincidencia legal, aviso preliminar y atribución. No incluye mapa.
+5. **Exportar PDF** descarga `cribado.pdf` con datos de parcela, coincidencias
+   legales y pendientes, sus ámbitos y notas disponibles, aviso preliminar y
+   atribución. No incluye mapa.
    Contrasta los nombres con las fuentes oficiales indicadas arriba, prepara
    el catálogo revisado y repite el análisis con él.
 
