@@ -14,14 +14,17 @@ las excepciones y la normativa autonómica; requiere revisión experta.
   `Tabla CEEEI_12112026.xlsx`, SHA-256
   `866bdb52ccfe550441e90cb3653bee7e0ec746268cd2e25eeed2b9ae2647502b`.
 - `catalogo_legal_2026-12-05.json` se generó el 5 de diciembre de 2026 sin
-  consultar GBIF, antes de incorporar las correcciones manuales. El Excel
+  consultar GBIF. Después se le aplicaron algunas correcciones manuales de
+  [correcciones_gbif.json](./correcciones_gbif.json): 54 entradas llevan
+  `nota` y dos tienen `speciesKey` (*Lotus spectabilis* y *Australoheros
+  facetus*, antes *Herychtys facetum*). El Excel
   LESRPE/CEEA indica fecha 19 de octubre de 2026; ambas tablas citan la Orden
   TED/1096/2026. Esto no demuestra su vigencia en una fecha posterior.
 - `revision_catalogo_2026-12-05.csv` contiene 408 avisos que deben revisarse,
   incluidos 93 ámbitos o poblaciones que no se han podido normalizar y tres
   taxones superiores que requieren revisión manual.
-  El JSON tiene 1.123 especies y 20 géneros o familias; ninguna especie tiene
-  `speciesKey`. El cruce de especies depende por tanto del nombre.
+  El JSON tiene 1.123 especies y 20 géneros o familias; solo dos especies
+  tienen `speciesKey`. El cruce de especies depende por tanto del nombre.
 - `catalogo_legal_2026-12-05_gbif.json` y
   `revision_catalogo_2026-12-05_gbif.csv` son una segunda instantánea,
   resuelta contra GBIF el 5 de diciembre de 2026 y con las correcciones
