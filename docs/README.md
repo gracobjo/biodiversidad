@@ -70,6 +70,7 @@ Casos de uso, componentes, secuencias y modelos de la ventana ORM, los indicador
 
 ### 8. Pipeline
 - [documentacion_del_pipeline.md](./documentacion_del_pipeline.md): ingesta, KPIs, informe y publicación. Los dos documentos separados de SQLite y de MySQL de la 0.1 ya no están.
+- [MAPA_MODULOS.md](./MAPA_MODULOS.md): qué hace cada `.py` del proyecto, por capas, y los órdenes de ejecución reales (puesta en marcha, ingesta, mantenimiento, consumo, publicación y cribado).
 
 ### 9. **[CRIBADO_MVP.md](./CRIBADO_MVP.md)**
 Arranque, selección de parcela y catálogo legal, consultas espaciales, mapa, exportaciones y límites del cribado preliminar.
