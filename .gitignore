@@ -6,6 +6,10 @@ __pycache__/
 frontend/node_modules/
 frontend/dist/
 .idea/
+.vite/
+.vscode/
+.claude/
+.agents/
 *.sqbpro
 *.sqlite
 *.db
