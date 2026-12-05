@@ -1,17 +1,16 @@
-"""Lanzador de tarea2Tkinter.
+"""Punto de entrada de demostración — tarea2Tkinter.
+
+Propósito exclusivo: mostrar el funcionamiento de la aplicación desde cero,
+con una base de datos vacía e independiente, sin tocar los datos del proyecto
+principal.  Para el uso habitual arranca app_tkinter.py desde la raíz.
 
 Arranca exactamente la misma ventana que app_tkinter.py del raíz, pero
-usando una base de datos propia (tarea2Tkinter/data/tarea2tkinter.sqlite
-o la URL en TAREA2TK_DB_URL), con las tablas del ORM principal.
-
-No depende de las carpetas gui/ ni de los módulos propios de esta
-carpeta más allá de la selección de base. Todo el código de la GUI
-vive en src/ y se reutiliza sin copiarlo.
+apuntando a su propia base (tarea2Tkinter/data/tarea2tkinter.sqlite
+o la URL en TAREA2TK_DB_URL).  Todo el código de la GUI vive en src/
+y se reutiliza sin duplicar nada.
 
 Uso:
     python tarea2Tkinter/app_tkinter.py
-    # o desde dentro de la carpeta:
-    python app_tkinter.py
 """
 
 from __future__ import annotations
