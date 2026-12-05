@@ -396,6 +396,8 @@ def test_url_especie_lince_472_mysql_y_exportado(tmp_path, monkeypatch):
             if n != 472:
                 pytest.skip(f"Se esperaban 472 registros de lince; hay {n}")
     except DBAPIError as exc:
+        if "no such table" in str(exc.orig):
+            pytest.skip("La base configurada por .env no tiene el esquema creado")
         if getattr(exc.orig, "errno", None) != 2003:
             raise
         pytest.skip("No hay una base MySQL accesible en la URL configurada por .env")
