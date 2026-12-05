@@ -29,15 +29,22 @@ def _atribucion(resultado):
 def _detalle_coincidencias(especie):
     detalles = []
     for coincidencia in especie.get("coincidencias_legales", []):
+        estado = {
+            "pendiente_revision": "pendiente de revisión",
+            "aplicada": "coincidencia aplicada",
+            "fuera_ambito": "fuera de ámbito",
+            "excepcion": "excluida por excepción",
+        }.get(coincidencia["estado"], f"estado: {coincidencia['estado']}")
         partes = [
             f"{coincidencia['rango']} {coincidencia.get('nombre') or ''}",
             ", ".join(coincidencia["estatus"]),
-            "pendiente de revisión" if coincidencia["estado"] == "pendiente_revision" else "coincidencia directa",
+            estado,
         ]
         partes.extend(coincidencia.get("motivos", []))
         for campo, etiqueta in (("ambito", "Ámbito"), ("nota", "Nota"), ("origen", "Origen"),
                                ("taxon_id_mite", "ID MITECO"), ("nombre_comun_catalogo", "Nombre común"),
-                               ("grupo_catalogo", "Grupo"), ("texto_original", "Texto original")):
+                               ("grupo_catalogo", "Grupo"), ("texto_original", "Texto original"),
+                               ("region_aproximada", "Región aproximada")):
             if coincidencia.get(campo):
                 partes.append(f"{etiqueta}: {coincidencia[campo]}")
         poblaciones = coincidencia.get("poblaciones", [])
@@ -55,15 +62,21 @@ def generar_excel(resultado):
     resumen.title = "Resumen_Especies"
     resumen.append(["Nombre científico", "Estatus legal", "Nº citas", "Distancia mínima (m)",
                     "Último año", "Incertidumbre mínima (m)", "Estatus pendiente de revisión",
-                    "Coincidencias y ámbito", "Taxonomía GBIF incompleta"])
+                    "Coincidencias y ámbito", "Taxonomía GBIF incompleta",
+                    "via_catalogo", "ambito_aplicado", "estatus_fuera_ambito"])
     for especie in resultado["especies"]:
+        vias = especie.get("vias_catalogo") or ([especie["via_catalogo"]] if especie.get("via_catalogo") else [])
+        ambitos = especie.get("ambitos_aplicados") or (
+            [especie["ambito_aplicado"]] if especie.get("ambito_aplicado") else [])
         resumen.append([_texto(especie["nombre_cientifico"]), _texto(", ".join(especie["estatus_legal"])),
                         especie["registros"], especie["distancia_minima_m"],
                         _texto(str(especie.get("ultima_observacion") or "")[:4]),
                         especie["incertidumbre_minima_m"],
                         _texto(", ".join(especie.get("estatus_pendiente", []))),
                         _texto(_detalle_coincidencias(especie)),
-                        "Sí" if especie.get("taxonomia_incompleta") else "No"])
+                        "Sí" if especie.get("taxonomia_incompleta") else "No",
+                        _texto(", ".join(vias)), _texto(", ".join(ambitos)),
+                        _texto(", ".join(especie.get("estatus_fuera_ambito", [])))])
     detalle = libro.create_sheet("Registros_Detalle")
     detalle.append(["Longitud", "Latitud", "Fecha", "Licencia", "datasetKey", "URL GBIF",
                     "Código de institución", "Nombre del conjunto", "Titular de derechos",
@@ -85,18 +98,17 @@ def generar_excel(resultado):
     for clave, total in sorted(_atribucion(resultado).items()):
         atribucion.append([_texto(clave), total])
     metadatos = resultado.get("catalogo_metadata", {})
-    if metadatos:
-        catalogo = libro.create_sheet("Catalogo")
-        catalogo.append(["Campo", "Valor"])
-        catalogo.append(["Versión", _texto(resultado["catalogo_version"])])
-        for campo, etiqueta in (("fuente", "Fuente"), ("generado", "Generado"),
-                                ("ultima_norma_en_excel", "Última norma LESRPE/CEEA en el Excel"),
-                                ("ultima_norma_ceeei_en_excel", "Última norma CEEEI en el Excel"),
-                                ("aviso", "Aviso")):
-            if metadatos.get(campo):
-                catalogo.append([etiqueta, _texto(metadatos[campo])])
-        catalogo.append(["Registros con taxonomía incompleta",
-                         resultado.get("registros_taxonomia_incompleta", 0)])
+    catalogo = libro.create_sheet("Catalogo")
+    catalogo.append(["Campo", "Valor"])
+    catalogo.append(["Versión", _texto(resultado["catalogo_version"])])
+    for campo, etiqueta in (("fuente", "Fuente"), ("generado", "Generado"),
+                            ("ultima_norma_en_excel", "Última norma LESRPE/CEEA en el Excel"),
+                            ("ultima_norma_ceeei_en_excel", "Última norma CEEEI en el Excel"),
+                            ("aviso", "Aviso")):
+        if metadatos.get(campo):
+            catalogo.append([etiqueta, _texto(metadatos[campo])])
+    catalogo.append(["Registros con taxonomía incompleta",
+                     resultado.get("registros_taxonomia_incompleta", 0)])
     for hoja in libro:
         hoja.freeze_panes = "A2"
         hoja.auto_filter.ref = hoja.dimensions
@@ -118,6 +130,15 @@ def generar_pdf(resultado):
 
     def parrafo(texto, estilo="BodyText"):
         return Paragraph(escape(str(texto)), estilos[estilo])
+
+    def pie(canvas, documento):
+        metadatos = resultado.get("catalogo_metadata", {})
+        texto = (f"Catálogo: {resultado['catalogo_version']} | "
+                 f"Generado: {metadatos.get('generado') or 'no disponible'}")
+        canvas.saveState()
+        canvas.setFont("Helvetica", 8)
+        canvas.drawString(documento.leftMargin, 8 * mm, texto)
+        canvas.restoreState()
 
     centro = resultado["centroide"]["coordinates"]
     contenido = [
@@ -164,7 +185,9 @@ def generar_pdf(resultado):
         Spacer(1, 5 * mm),
         parrafo("Aviso: cribado preliminar, requiere revisión experta y no sustituye el trabajo de campo ni una evaluación legal. "
                 "Las coincidencias pendientes no son categorías legales confirmadas. "
-                "La ausencia de coincidencias no demuestra ausencia de especies o protección."),
+                "Las regiones calculadas mediante cajas geográficas son aproximadas y requieren comprobación. "
+                "La ausencia en el catálogo no implica ausencia de protección; no incluye Directivas europeas, "
+                "CITES ni catálogos autonómicos. La ausencia de coincidencias no demuestra ausencia de especies."),
         parrafo(f"Registros con taxonomía GBIF incompleta para el catálogo: "
                 f"{resultado.get('registros_taxonomia_incompleta', 0)}."),
         parrafo("Atribución GBIF", "Heading2"),
@@ -186,5 +209,5 @@ def generar_pdf(resultado):
             f"organización publicadora: {', '.join(organizaciones) or 'no disponible'}; "
             f"licencias: {', '.join(licencias) or 'no disponibles'}; {len(registros)} registros. {enlace}"
         ))
-    doc.build(contenido)
+    doc.build(contenido, onFirstPage=pie, onLaterPages=pie)
     return salida.getvalue()

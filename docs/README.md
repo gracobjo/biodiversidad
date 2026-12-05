@@ -98,6 +98,9 @@ Arranque, selección de parcela y catálogo legal, consultas espaciales, mapa, e
 Uso detallado del cribado, descarga de nombres y explicación de las consultas,
 filtros, atribución y cruce de citas de GBIF con el catálogo legal.
 
+### 11. **[Catálogos para el cribado](../datos/catalogos/README.md)**
+Fuentes, instantáneas, avisos y procedimiento de generación, revisión y comparación.
+
 ### Material histórico
 [VISION_GENERAL.md](./VISION_GENERAL.md) y [RESUMEN_EJECUTIVO.md](./RESUMEN_EJECUTIVO.md) describen la versión 0.1. Los documentos de [exportaciones](./exportaciones/) conservan copias de cuadernos anteriores, no procedimientos vigentes. Para la aplicación actual consulta la guía de uso y los cuadernos versionados.
 

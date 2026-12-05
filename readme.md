@@ -162,6 +162,9 @@ El script de creación está en [`docs/schema_gbif.sql`](./docs/schema_gbif.sql)
 * **Descarga en segundo plano (`src/gui/`):** La descarga HTTP paginada y los *upserts* por lotes (`tamano_lote=250`) corren en un `threading.Thread` (`gui/hilos.py`). El progreso y el resto de cambios de la ventana se encolan en una lista; el hilo principal la vacía cada 150 ms (`gui/app.py`). En este Python, llamar a `after()` desde el hilo de la descarga no programa nada. Cancelar usa un `threading.Event`: si se cancela antes de guardar, no se escribe. `src/gui_tk.py` solo reexporta `lanzar_gui`, así que `app_tkinter.py` no cambia. Una pestaña nueva es un módulo y una línea en `PESTANAS`. Al abrir `app_tkinter.py`, si hay migraciones sin anotar la ventana avisa y no guarda hasta `uv run python -m herramientas.migrar`.
 
 ### Flujo operativo y exportación
+El flujo de ingesta ORM descrito aquí es independiente del cribado ambiental:
+no usa el catálogo JSON de cribado ni almacena sus categorías legales.
+
 1. **Fase A (Ingesta Idempotente):** Resuelve el nombre con Taxon API v2, adapta `taxonID` a `usageKey` y pagina las ocurrencias con coordenadas y consulta una única vez cada `publishingOrgKey` y `datasetKey` en el *Registry* de GBIF. Inserta mediante `ON DUPLICATE KEY UPDATE`, permitiendo ampliar años o países sin duplicar registros.
    Una ocurrencia guarda `taxon_key` (el taxón concreto de GBIF, a veces una subespecie o un sinónimo) y `species_key` (la especie). Filtrar por especie usa cualquiera de las dos, así que *Canis familiaris* y *Canis lupus familiaris* cuentan dentro de *Canis lupus*. Las listas solo muestran rango SPECIES, o sin rango, con estado ACCEPTED, DOUBTFUL o vacío: el sinónimo no aparece. El perro es el epíteto `familiaris`, sea el específico o el infraespecífico; el lobo es `lupus` con el infraespecífico vacío o distinto. Una base creada antes de estas columnas se actualiza con `uv run python -m herramientas.migrar` y, si faltan fichas de taxón, `uv run python -m herramientas.reparar_taxones`. `uv run python -m herramientas.reparar_taxones --simular` enseña el resumen sin escribir. Al guardar una especie de rango SPECIES y estado ACCEPTED, o sin estado, se pide la categoría global de la UICN y los nombres comunes (`spa`, y si existen `cat`, `glg`, `eus` y `por`). Un sinónimo o una subespecie no genera llamadas: donde se muestra la categoría, hereda la de su especie por `species_key`. Esa categoría es la global, no la del Catálogo Español de Especies Amenazadas. El conejo (*Oryctolagus cuniculus*) sale EN a escala global y es abundante en la península: la etiqueta no dice cuántos hay aquí. Para las especies ya guardadas: `uv run python -m herramientas.enriquecer_taxones` (salta las enriquecidas hace menos de 30 días; `--forzar` las vuelve a pedir). Una base anterior a esas columnas se actualiza con `uv run python -m herramientas.migrar`. La segunda ejecución no cambia nada. `--recalcular-nombres` vuelve a elegir el nombre español con los vernáculos ya guardados, sin llamar a GBIF. El máximo de la descarga sale de `DESCARGA_MAX` (20.000 si no está en `.env`) y es de toda la consulta, no de cada país. Cada página pide 300 registros. Si GBIF anuncia más de 100.000, la búsqueda no admite seguir (`offset` + `limit`). Una especie con más de 100.000 registros en un año se descarga acotando por comunidad (`gadmGid`) hasta la Fase 8, que es cuando llega la descarga completa. Antes de bajar se enseña el total de GBIF y cuántos se van a traer. Traer datos acepta también una clase, un orden o una familia (`Mammalia`, `Corvidae`): Taxon API v2 busca la clase en GBIF Backbone y devuelve su `taxonID`; `occurrence/search` trae todas sus especies. La comunidad se acota con `gadmGid` (nivel 1, por ejemplo `ESP.12_1` Galicia). Cada descarga deja una fila en `ingestas`. `uv run python -m herramientas.descargar --especie Mammalia --paises ES --desde 2024 --hasta 2024 --gadm ESP.12_1`. Si más adelante se quiere el catálogo nacional, se añadirá una tabla de categorías por ámbito.
 2. **Fase B (Consulta, Indicadores y Exportación):**
@@ -337,6 +340,25 @@ La API FastAPI de `src/cribado/` está limitada al cribado ambiental; no hay
 | **Credenciales** | `.env` fuera de git | Secretos del Cloud / `.env` local; nunca en el código |
 
 ---
+
+## Cribado ambiental preliminar
+
+El cribado local consulta Catastro y GBIF para una parcela o archivo vectorial,
+cruza las citas con un catálogo JSON y ofrece mapa, Excel, PDF y lista de
+nombres. El conversor
+[`herramientas/construir_catalogo.py`](./herramientas/construir_catalogo.py)
+genera catálogos a partir de las tablas LESRPE/CEEA y CEEEI; en
+[`datos/catalogos/`](./datos/catalogos/README.md) están las instantáneas,
+avisos, fuentes y el procedimiento de actualización y comparación. Deben
+seleccionarse expresamente y revisarse: no son catálogos oficiales.
+
+El cruce territorial es aproximado y distingue coincidencias aplicadas,
+descartadas y pendientes. Las instantáneas no incluyen Directivas Hábitats o
+Aves, CITES ni catálogos autonómicos. Se omiten subespecies por defecto,
+las categorías sin confirmar no se incorporan y los ámbitos no normalizables
+quedan pendientes sin filtrarse. Una ausencia de coincidencias no demuestra
+ausencia de protección. Todo resultado es preliminar y requiere revisión
+experta y contraste de la normativa.
 
 ## ⚠️ Lectura responsable de los datos y documentación adicional
 

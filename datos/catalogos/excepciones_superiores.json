@@ -1,0 +1,80 @@
+{
+  "fuente": "https://www.boe.es/buscar/act.php?id=BOE-A-2013-8565",
+  "fuente_generos": "Tabla CEEEI del MITECO, nota de la familia Ampullariidae",
+  "taxones": [
+    {
+      "rango": "genero",
+      "nombre": "Hydrocharis",
+      "sha256_fila": "acc788f6226439d4fd8a784b3b186902896959e134ef4a4b31224165dc9e1966",
+      "excepciones": ["Hydrocharis morsus-ranae"]
+    },
+    {
+      "rango": "genero",
+      "nombre": "Ludwigia",
+      "sha256_fila": "8737571633e433091451920c8b3eba624a913d9456edac9c3d800db1a93029c7",
+      "excepciones": ["Ludwigia palustris"]
+    },
+    {
+      "rango": "genero",
+      "nombre": "Mauremys",
+      "sha256_fila": "e195a0cc0930414819439b70273204393f3c122a12317fe531a116cbfc8827b0",
+      "excepciones": ["Mauremys leprosa"]
+    },
+    {
+      "rango": "familia",
+      "nombre": "Herpestidae",
+      "sha256_fila": "6d3d547fe3b992b6412ed6e5b230bf1ef42c351da0127a72b3a2dc972249f950",
+      "excepciones": ["Herpestes ichneumon"]
+    },
+    {
+      "rango": "familia",
+      "nombre": "Sciuridae",
+      "sha256_fila": "e09ade61b093b1969c5574ca071ffbd20934706d40337e16c6e4bff047ea3911",
+      "excepciones": ["Sciurus vulgaris", "Marmota marmota"]
+    },
+    {
+      "rango": "genero",
+      "nombre": "Cylindropuntia",
+      "sha256_fila": "df94171f4a295da40de355c4129f9f5fea9db32b334089e856940a13522f0969",
+      "especies_incluidas": [
+        "Austrocylindropuntia cylindrica",
+        "Austrocylindropuntia floccosa",
+        "Austrocylindropuntia pachypus",
+        "Austrocylindropuntia shaferi",
+        "Austrocylindropuntia subulata",
+        "Austrocylindropuntia verschaffeltii",
+        "Austrocylindropuntia vestita"
+      ]
+    },
+    {
+      "rango": "familia",
+      "nombre": "Ampullariidae",
+      "sha256_fila": "29da32f76fb41f577afdf849457289118d63d785c95cbe958b69d71b15d1f2dd",
+      "generos_incluidos": [
+        "Afropomus", "Asolene", "Felipponea", "Forbesopomus", "Lanistes",
+        "Marisa", "Pila", "Pomacea", "Saulea"
+      ]
+    },
+    {
+      "rango": "familia",
+      "nombre": "Colubridae",
+      "sha256_fila": "12554b0486883b60dabc9f8ce3bffc4bfd10de283f507ba5a386d095920bdcbc",
+      "requiere_revision_manual": true,
+      "motivo_revision": "El BOE exceptúa especies nativas en Mallorca y Menorca; revisar la isla y la especie."
+    },
+    {
+      "rango": "genero",
+      "nombre": "Vespa",
+      "sha256_fila": "ee91ff109d89b87742a14ef41f6448a29524ebd69e373824212a3419b3325547",
+      "requiere_lista_manual": true,
+      "motivo_revision": "La condición de especie no europea requiere una lista curada."
+    },
+    {
+      "rango": "genero",
+      "nombre": "Monochamus",
+      "sha256_fila": "2f2766eda5bd959d4095dc1fd0cc2e1eada4233369b56a598aed48db9e086001",
+      "requiere_lista_manual": true,
+      "motivo_revision": "La condición de especie no europea requiere una lista curada."
+    }
+  ]
+}

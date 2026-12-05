@@ -17,14 +17,16 @@ de cada registro, que es un binomio SIN autoría):
   * Subespecies (por el nombre actualizado): GBIF resuelve su speciesKey al de la especie madre, así que asignarlo
     marcaría TODA la especie. Por defecto se OMITEN (--subespecies especie las incluye
     a nivel de especie, como sobreinclusión conservadora).
-  * Taxones con población referida (p. ej. solo Canarias): el motor no distingue
-    ámbito. Se incluyen y se anota `poblaciones`; todos pasan a revisión.
+  * Taxones con población referida (p. ej. solo Canarias): se conservan las
+    poblaciones y sus ámbitos reconocidos para el cruce territorial preliminar.
+    Los ámbitos desconocidos requieren revisión.
   * Filas sin categoría, descatalogadas o sin binomio se omiten y van a revisión.
     Los géneros y familias invasores se conservan para revisión en el cribado.
 Este archivo es una ayuda de preparación, no una validación jurídica.
 """
 import argparse
 import csv
+import hashlib
 import json
 import re
 import sys
@@ -35,6 +37,14 @@ from pathlib import Path
 
 from openpyxl import load_workbook
 from requests import RequestException
+
+_SRC = Path(__file__).resolve().parents[1] / "src"
+if str(_SRC) not in sys.path:
+    sys.path.insert(0, str(_SRC))
+
+from cribado.ambito import normalizar_ambito
+from cribado.reglas import validar_reglas_superior
+from cribado.servicio import ErrorCribado, cargar_catalogo
 
 HOJA_TAXONOMIA = "Taxonomía Especies LESRPE"
 HOJA_NORMATIVA = "Normativa Especies"
@@ -47,6 +57,9 @@ RE_BINOMIO = re.compile(r"^([A-Z][a-zà-ÿ-]+)\s+([a-z][a-zà-ÿ-]+)(?=[\s(\[A-Z
 RE_SUBGENERO = re.compile(r"^([A-Z][a-zà-ÿ-]+)\s+\([A-Z][a-zà-ÿ-]+\)\s+")
 RE_INFRA = re.compile(r"\b(subsp|ssp|var|nothosubsp)\.\s*[a-z]")
 GBIF_MATCH = "https://api.gbif.org/v1/species/match"
+REGLAS_SUPERIORES = Path(__file__).resolve().parents[1] / "datos" / "catalogos" / "excepciones_superiores.json"
+CORRECCIONES_GBIF = Path(__file__).resolve().parents[1] / "datos" / "catalogos" / "correcciones_gbif.json"
+CATEGORIAS_PENDIENTES = Path(__file__).resolve().parents[1] / "datos" / "catalogos" / "categorias_pendientes.json"
 
 
 def limpiar(valor):
@@ -146,8 +159,80 @@ def buscar_registro(taxones, nombre, clave):
     return registro
 
 
-def construir(filas, args, sesion=None, cache=None):
+def _leer_registros(ruta, campo):
+    if not ruta.exists():
+        return []
+    datos = json.loads(ruta.read_text(encoding="utf-8"))
+    if not isinstance(datos, dict) or not isinstance(datos.get(campo), list):
+        raise ValueError(f"Archivo {ruta} inválido: se requiere la lista {campo}.")
+    return datos[campo]
+
+
+def cargar_correcciones(ruta):
+    correcciones = {}
+    for entrada in _leer_registros(ruta, "correcciones"):
+        if (not isinstance(entrada, dict)
+                or not all(isinstance(entrada.get(c), str) and entrada[c].strip()
+                           for c in ("nombre_excel", "motivo", "fuente"))):
+            raise ValueError("Corrección GBIF inválida: requiere nombre_excel, motivo y fuente.")
+        nombre, clave = entrada.get("nombre_aceptado"), entrada.get("speciesKey")
+        if (nombre is not None and (not isinstance(nombre, str) or binomio(nombre) != nombre)):
+            raise ValueError("Corrección GBIF con nombre aceptado no binomial.")
+        if clave is not None and (isinstance(clave, bool) or not isinstance(clave, int) or clave <= 0):
+            raise ValueError("Corrección GBIF con speciesKey inválida.")
+        if nombre is None and clave is None:
+            raise ValueError("Corrección GBIF sin nombre aceptado ni speciesKey.")
+        identidad = limpiar(entrada["nombre_excel"]).casefold()
+        if identidad in correcciones:
+            raise ValueError(f"Corrección GBIF duplicada: {entrada['nombre_excel']}.")
+        correcciones[identidad] = entrada
+    return correcciones
+
+
+def cargar_categorias(ruta):
+    categorias = {}
+    for entrada in _leer_registros(ruta, "categorias"):
+        if (not isinstance(entrada, dict) or isinstance(entrada.get("id_taxon"), bool)
+                or not isinstance(entrada.get("id_taxon"), int) or entrada["id_taxon"] <= 0
+                or not all(isinstance(entrada.get(c), str) and entrada[c].strip()
+                           for c in ("nombre_excel", "estatus", "motivo", "fuente"))
+                or not isinstance(entrada.get("poblacion"), str)
+                or entrada["estatus"] not in CATEGORIAS.values()):
+            raise ValueError("Categoría pendiente inválida: revise id_taxon, nombre_excel, poblacion, estatus, motivo y fuente.")
+        identidad = (entrada["id_taxon"], limpiar(entrada["nombre_excel"]).casefold(),
+                     limpiar(entrada["poblacion"]).casefold())
+        if identidad in categorias:
+            raise ValueError(f"Categoría pendiente duplicada: {entrada['id_taxon']}, {entrada['nombre_excel']}.")
+        categorias[identidad] = entrada
+    return categorias
+
+
+def _correccion(correcciones, nombre_excel):
+    return correcciones.get(limpiar(nombre_excel).casefold())
+
+
+def _resolver_gbif(nombre, candidatos, correccion, sesion, cache, subespecie=False):
+    if correccion:
+        nombre = correccion.get("nombre_aceptado") or nombre
+        if correccion.get("speciesKey") is not None:
+            return nombre, correccion["speciesKey"], False, None
+        candidatos = [nombre]
+    if sesion is None:
+        return nombre, None, False, None
+    respuesta = None
+    for candidato in candidatos:
+        respuesta = consultar_gbif(candidato, cache, sesion)
+        if respuesta.get("matchType") == "EXACT" and respuesta.get("rank") == "SPECIES" and respuesta.get("speciesKey"):
+            return respuesta.get("canonicalName") or binomio(candidato) or nombre, respuesta["speciesKey"], False, respuesta
+        if respuesta.get("matchType") == "EXACT" and respuesta.get("speciesKey") and subespecie:
+            return nombre, respuesta["speciesKey"], False, respuesta
+    return nombre, None, True, respuesta
+
+
+def construir(filas, args, sesion=None, cache=None, correcciones=None, categorias=None):
     revision, taxones = [], OrderedDict()
+    correcciones = correcciones or {}
+    categorias = categorias or {}
 
     def avisar(fila, motivo, detalle, nombre_cat=""):
         revision.append({"id_taxon": fila["id"], "grupo": fila["grupo"] or "", "nombre_excel": fila["actualizado"],
@@ -156,10 +241,14 @@ def construir(filas, args, sesion=None, cache=None):
 
     for fila in filas:
         cat = fila["categoria"].lower()
+        categoria = categorias.get((fila["id"], limpiar(fila["actualizado"]).casefold(),
+                                    limpiar(fila["poblacion"]).casefold()))
+        if categoria and cat:
+            raise ValueError(f"La fila {fila['id']} ya tiene categoría; revisar la categoría curada.")
         if cat.startswith("desc"):
             avisar(fila, "DESCATALOGADA", "Taxón excluido del Listado/Catálogo; no se incluye.")
             continue
-        estatus = CATEGORIAS.get(cat)
+        estatus = categoria["estatus"] if categoria else CATEGORIAS.get(cat)
         if not estatus:
             avisar(fila, "SIN_CATEGORIA", "El Excel no indica categoría (suele ser una nota al pie sobre género/familia). "
                    "No se incluye hasta confirmarla en el BOE.")
@@ -179,18 +268,13 @@ def construir(filas, args, sesion=None, cache=None):
         if subesp and args.subespecies == "omitir":
             avisar(fila, "SUBESPECIE", f"Omitida: GBIF asignaría el speciesKey de {nombre}, marcando toda la especie.", nombre)
             continue
-        clave, gbif_pendiente = None, False
-        if sesion is not None:
-            r = consultar_gbif(fila["actualizado"], cache, sesion)
-            tipo, rango = r.get("matchType"), r.get("rank")
-            if tipo == "EXACT" and rango == "SPECIES" and r.get("speciesKey"):
-                clave, nombre = r["speciesKey"], r.get("canonicalName") or nombre
-            elif tipo == "EXACT" and r.get("speciesKey") and subesp:
-                clave = r["speciesKey"]
-            else:
-                gbif_pendiente = True
-                avisar(fila, "GBIF_SIN_COINCIDENCIA_EXACTA",
-                       f"matchType={tipo}, rank={rango}, canonico={r.get('canonicalName')}; se deja solo el nombre.", nombre)
+        correccion = _correccion(correcciones, fila["actualizado"])
+        nombre, clave, gbif_pendiente, respuesta = _resolver_gbif(
+            nombre, [fila["actualizado"]], correccion, sesion, cache, subespecie=subesp)
+        if gbif_pendiente:
+            avisar(fila, "GBIF_SIN_COINCIDENCIA_EXACTA",
+                   f"matchType={respuesta.get('matchType')}, rank={respuesta.get('rank')}, "
+                   f"canonico={respuesta.get('canonicalName')}; se deja solo el nombre.", nombre)
         reg = buscar_registro(taxones, nombre, clave)
         if reg is None:
             reg = taxones[nombre] = {"nombre_cientifico": nombre, "speciesKey": clave, "estatus": [],
@@ -204,9 +288,14 @@ def construir(filas, args, sesion=None, cache=None):
             reg["speciesKey"] = clave
         if estatus not in reg["estatus"]:
             reg["estatus"].append(estatus)
-        poblacion = {"poblacion": fila["poblacion"], "estatus": estatus}
-        if fila["poblacion"] and poblacion not in reg["poblaciones"]:
-            reg["poblaciones"].append(poblacion)
+        if fila["poblacion"]:
+            ambito = normalizar_ambito(fila["poblacion"])
+            poblacion = {"poblacion": fila["poblacion"], "estatus": estatus, "ambito": ambito}
+            if poblacion not in reg["poblaciones"]:
+                reg["poblaciones"].append(poblacion)
+            if ambito is None:
+                avisar(fila, "AMBITO_NO_NORMALIZABLE",
+                       "Población no reconocida; requiere revisión y no se filtra por ámbito.", nombre)
         if subesp:
             anadir_nota(reg, "Subespecie incluida a nivel de especie (sobreinclusión conservadora).")
             avisar(fila, "SUBESPECIE_A_NIVEL_ESPECIE", "Incluida con el binomio de la especie; revisar.", nombre)
@@ -214,6 +303,14 @@ def construir(filas, args, sesion=None, cache=None):
             anadir_nota(reg, "La norma lista una subespecie y el nombre actualizado es una especie; revisar.")
         if gbif_pendiente:
             anadir_nota(reg, "Sin coincidencia exacta de especie en GBIF; revisar identificación.")
+        if correccion:
+            detalle = f"Corrección GBIF manual: {correccion['motivo']} Fuente: {correccion['fuente']}"
+            anadir_nota(reg, detalle)
+            avisar(fila, "CORRECCION_GBIF", detalle, nombre)
+        if categoria:
+            detalle = f"Categoría curada: {categoria['estatus']}. {categoria['motivo']} Fuente: {categoria['fuente']}"
+            anadir_nota(reg, detalle)
+            avisar(fila, "CATEGORIA_CURADA", detalle, nombre)
         if nombre.casefold() != nombre_original.casefold():
             nota = f"GBIF asigna {nombre} a {nombre_original} (MITECO {fila['id']}); revisar equivalencia."
             anadir_nota(reg, nota)
@@ -225,7 +322,7 @@ def construir(filas, args, sesion=None, cache=None):
         if reg["poblaciones"]:
             avisar({"id": reg["taxon_id_mite"], "grupo": reg["grupo"], "actualizado": reg["nombre_cientifico"],
                     "categoria": "/".join(reg["estatus"]), "poblacion": "; ".join(p["poblacion"] for p in reg["poblaciones"])},
-                   "AMBITO_TERRITORIAL", "Protección limitada a una población/zona; el motor no filtra por ámbito.",
+                   "AMBITO_TERRITORIAL", "Protección referida a una población/zona; el filtro es preliminar y requiere revisión.",
                    reg["nombre_cientifico"])
         if len(reg["estatus"]) > 1:
             avisar({"id": reg["taxon_id_mite"], "grupo": reg["grupo"], "actualizado": reg["nombre_cientifico"],
@@ -262,8 +359,32 @@ def leer_invasoras(ruta):
     return filas, meta
 
 
-def fusionar_invasoras(taxones, filas, args, sesion, cache, revision, superiores):
+def cargar_reglas_superiores(ruta):
+    datos = json.loads(Path(ruta).read_text(encoding="utf-8"))
+    if not isinstance(datos, dict) or not isinstance(datos.get("taxones"), list):
+        raise ValueError("Archivo de excepciones de taxones superiores inválido.")
+    reglas = {}
+    for regla in datos["taxones"]:
+        if (not isinstance(regla, dict) or regla.get("rango") not in ("genero", "familia")
+                or not isinstance(regla.get("nombre"), str) or not regla["nombre"].strip()):
+            raise ValueError("Taxón superior inválido en el archivo de excepciones.")
+        validar_reglas_superior(regla)
+        if not re.fullmatch(r"[a-f0-9]{64}", str(regla.get("sha256_fila", ""))):
+            raise ValueError(f"Falta la huella de la fila de {regla['nombre']}.")
+        if ((regla.get("requiere_lista_manual") or regla.get("requiere_revision_manual"))
+                and not regla.get("motivo_revision")):
+            raise ValueError(f"Falta el motivo de revisión de {regla['nombre']}.")
+        clave = regla["rango"], regla["nombre"].strip().casefold()
+        if clave in reglas:
+            raise ValueError(f"Taxón superior duplicado en el archivo de excepciones: {regla['nombre']}")
+        reglas[clave] = regla
+    return reglas
+
+
+def fusionar_invasoras(taxones, filas, args, sesion, cache, revision, superiores, correcciones=None):
     """Añade invasoras y conserva géneros y familias para su revisión."""
+    reglas = cargar_reglas_superiores(REGLAS_SUPERIORES)
+    correcciones = correcciones or {}
     def avisar(fila, motivo, detalle, nombre_cat=""):
         revision.append({"id_taxon": "", "grupo": fila["grupo"], "nombre_excel": fila["actualizado"] or fila["nombre"],
                          "nombre_catalogo": nombre_cat, "categoria_excel": "INVASORA", "poblacion": fila["ambito"],
@@ -276,9 +397,27 @@ def fusionar_invasoras(taxones, filas, args, sesion, cache, revision, superiores
             nombre, rango = (m.group(1), "familia") if m else (crudo.split()[0], "genero")
             exc = re.search(r"\((?:[Ee]xcepto|especies no europeas)[^)]*\)?|\[[Ee]xcepto[^\]]*\]|\[incluye[^\]]*\]", crudo)
             notas = [texto for texto in (exc.group(0) if exc else "", fila["obs"]) if texto]
-            superiores.append({"rango": rango, "nombre": nombre, "estatus": ["INVASORA"], "ambito": fila["ambito"] or None,
-                               "texto_original": crudo, "nota": "\n".join(notas) or None})
+            ambito = normalizar_ambito(fila["ambito"]) if fila["ambito"] else None
+            superior = {"rango": rango, "nombre": nombre, "estatus": ["INVASORA"], "ambito": fila["ambito"] or None,
+                        "ambito_normalizado": ambito, "texto_original": crudo, "nota": "\n".join(notas) or None}
+            regla = reglas.get((rango, nombre.casefold()), {})
+            contenido = json.dumps([crudo, fila["obs"], fila["ambito"]], ensure_ascii=False, separators=(",", ":"))
+            if regla and hashlib.sha256(contenido.encode("utf-8")).hexdigest() != regla["sha256_fila"]:
+                avisar(fila, "REGLA_SUPERIOR_DESACTUALIZADA",
+                       "La fila cambió desde su revisión; no se aplican las excepciones curadas.", nombre)
+                regla = {"requiere_revision_manual": True,
+                         "motivo_revision": "La fila cambió desde la revisión de sus reglas."}
+            for campo in ("excepciones", "generos_incluidos", "especies_incluidas",
+                          "requiere_lista_manual", "requiere_revision_manual", "motivo_revision"):
+                if campo in regla:
+                    superior[campo] = regla[campo]
+            superiores.append(superior)
             avisar(fila, "TAXON_SUPERIOR", f"{rango} {nombre}: queda en `taxones_superiores` para revisión.", nombre)
+            if regla.get("requiere_lista_manual") or regla.get("requiere_revision_manual"):
+                avisar(fila, "REQUIERE_REVISION_MANUAL", regla["motivo_revision"], nombre)
+            if fila["ambito"] and ambito is None:
+                avisar(fila, "AMBITO_NO_NORMALIZABLE",
+                       "Ámbito no reconocido; requiere revisión y no se filtra por ámbito.", nombre)
             continue
         if fila["rango"] == "subespecie" or RE_INFRA.search(crudo):
             avisar(fila, "SUBESPECIE_INVASORA", "Omitida: marcaría toda la especie (p. ej. Sus scrofa var. domestica).",
@@ -293,15 +432,13 @@ def fusionar_invasoras(taxones, filas, args, sesion, cache, revision, superiores
         rango_discrepante = fila["rango"] in {"género", "familia"}
         if rango_discrepante:
             avisar(fila, "RANGO_DISCREPANTE", "El Excel lo rotula como género/familia pero es una especie; se incluye.", nombre)
-        if sesion is not None:
-            for cand in candidatos:
-                r = consultar_gbif(cand, cache, sesion)
-                if r.get("matchType") == "EXACT" and r.get("rank") == "SPECIES" and r.get("speciesKey"):
-                    clave, nombre = r["speciesKey"], r.get("canonicalName") or binomio(cand)
-                    break
-            else:
-                gbif_pendiente = True
-                avisar(fila, "GBIF_SIN_COINCIDENCIA_EXACTA", f"Probados: {candidatos}; se deja solo el nombre.", nombre)
+        correccion = _correccion(correcciones, fila["actualizado"] or crudo)
+        nombre, clave, gbif_pendiente, respuesta = _resolver_gbif(nombre, candidatos, correccion, sesion, cache)
+        if gbif_pendiente:
+            probados = [correccion["nombre_aceptado"]] if correccion and correccion.get("nombre_aceptado") else candidatos
+            avisar(fila, "GBIF_SIN_COINCIDENCIA_EXACTA",
+                   f"Probados: {probados}; matchType={respuesta.get('matchType')}, rank={respuesta.get('rank')}; "
+                   "se deja solo el nombre.", nombre)
         reg = buscar_registro(taxones, nombre, clave)
         if reg is None:
             reg = taxones[nombre] = {"nombre_cientifico": nombre, "speciesKey": clave, "estatus": [],
@@ -320,7 +457,12 @@ def fusionar_invasoras(taxones, filas, args, sesion, cache, revision, superiores
             reg["estatus"].append("INVASORA")
         if fila["ambito"]:
             reg["ambito_invasora"] = fila["ambito"]
-            avisar(fila, "AMBITO_TERRITORIAL", f"Invasora solo/excepto: {fila['ambito']}. El motor no filtra por ámbito.", nombre)
+            reg["ambito"] = normalizar_ambito(fila["ambito"])
+            avisar(fila, "AMBITO_TERRITORIAL",
+                   f"Invasora solo/excepto: {fila['ambito']}. El filtro es preliminar y requiere revisión.", nombre)
+            if reg["ambito"] is None:
+                avisar(fila, "AMBITO_NO_NORMALIZABLE",
+                       "Ámbito no reconocido; requiere revisión y no se filtra por ámbito.", nombre)
         if fila["actualizado"] and binomio(fila["actualizado"]) != binomio(crudo):
             nota = f"BOE: {crudo} -> actualizado: {fila['actualizado']}; revisar equivalencia."
             anadir_nota(reg, nota)
@@ -329,6 +471,10 @@ def fusionar_invasoras(taxones, filas, args, sesion, cache, revision, superiores
             anadir_nota(reg, "El Excel indica género o familia para una especie; revisar.")
         if gbif_pendiente:
             anadir_nota(reg, "Sin coincidencia exacta de especie en GBIF; revisar identificación.")
+        if correccion:
+            detalle = f"Corrección GBIF manual: {correccion['motivo']} Fuente: {correccion['fuente']}"
+            anadir_nota(reg, detalle)
+            avisar(fila, "CORRECCION_GBIF", detalle, nombre)
         if nombre.casefold() != nombre_original.casefold():
             nota = f"GBIF asigna {nombre} a invasora {nombre_original}; revisar equivalencia."
             anadir_nota(reg, nota)
@@ -337,6 +483,69 @@ def fusionar_invasoras(taxones, filas, args, sesion, cache, revision, superiores
             anadir_nota(reg, f"Observación del Excel de invasoras: {fila['obs']}")
             avisar(fila, "OBSERVACION_EXCEL", fila["obs"][:300], nombre)
     return nuevos
+
+
+def _ambito_comparable(ambito):
+    if ambito is None:
+        return None
+    return {campo: sorted(ambito[campo]) for campo in ("incluye", "excluye")}
+
+
+def _datos_comparables(fila, rango):
+    if rango == "especie":
+        poblaciones = [
+            {"poblacion": p["poblacion"], "estatus": p["estatus"], "ambito": _ambito_comparable(p.get("ambito"))}
+            for p in fila.get("poblaciones", [])
+        ]
+        poblaciones.sort(key=lambda p: json.dumps(p, ensure_ascii=False, sort_keys=True))
+        ambito = {"ambito_invasora": fila.get("ambito_invasora"), "poblaciones": poblaciones}
+        if "ambito" in fila:
+            ambito["ambito"] = _ambito_comparable(fila["ambito"])
+    else:
+        ambito = {"texto": fila.get("ambito"), "normalizado": _ambito_comparable(fila.get("ambito_normalizado"))}
+    return {"estatus": sorted(set(fila["estatus"])), "ambito": ambito}
+
+
+def comparar_catalogos(anterior, nuevo):
+    def indexar(catalogo):
+        indice = {}
+        entradas = [("especie", fila) for fila in catalogo["especies"]]
+        entradas.extend((fila["rango"], fila) for fila in catalogo.get("taxones_superiores", []))
+        for rango, fila in entradas:
+            nombre = fila.get("nombre_cientifico") if rango == "especie" else fila["nombre"]
+            if isinstance(nombre, str) and nombre.strip():
+                nombre = nombre.strip()
+                identidad = ("nombre", nombre.casefold())
+            elif rango == "especie" and fila.get("speciesKey") is not None:
+                nombre = f"speciesKey:{fila['speciesKey']}"
+                identidad = ("speciesKey", str(fila["speciesKey"]))
+            else:
+                raise ValueError(f"Taxón sin nombre ni speciesKey en {catalogo['version']}.")
+            clave = (rango, *identidad)
+            if clave in indice:
+                raise ValueError(f"Taxón duplicado al comparar: {rango} {nombre}.")
+            indice[clave] = (nombre, _datos_comparables(fila, rango))
+        return indice
+
+    antes, despues = indexar(anterior), indexar(nuevo)
+    cambios = []
+    for clave in sorted(antes.keys() | despues.keys()):
+        previo, actual = antes.get(clave), despues.get(clave)
+        nombre = (actual or previo)[0]
+        if previo is None or actual is None:
+            cambios.append({"tipo": "alta" if previo is None else "baja", "rango": clave[0], "nombre": nombre,
+                            "anterior": previo[1] if previo else None, "nuevo": actual[1] if actual else None})
+            continue
+        for campo, tipo in (("estatus", "cambio_categoria"), ("ambito", "cambio_ambito")):
+            if previo[1][campo] != actual[1][campo]:
+                cambios.append({"tipo": tipo, "rango": clave[0], "nombre": nombre,
+                                "anterior": previo[1][campo], "nuevo": actual[1][campo]})
+    return {
+        "version_anterior": anterior["version"], "version_nueva": nuevo["version"],
+        "resumen": {tipo: sum(c["tipo"] == tipo for c in cambios)
+                    for tipo in ("alta", "baja", "cambio_categoria", "cambio_ambito")},
+        "cambios": cambios,
+    }
 
 
 def main(argv=None):
@@ -348,8 +557,28 @@ def main(argv=None):
     p.add_argument("--cache", default=".cache_gbif_match.json")
     p.add_argument("--subespecies", choices=("omitir", "especie"), default="omitir")
     p.add_argument("--invasoras", help="Tabla_CEEEI_*.xlsx del MITECO (o TXT con un nombre científico por línea)")
+    p.add_argument("--comparar", help="catálogo JSON anterior; guarda el informe junto a --salida")
     args = p.parse_args(argv)
 
+    anterior = ruta_comparacion = None
+    if args.comparar:
+        ruta_comparacion = Path(args.salida).with_suffix(".comparacion.json")
+        protegidas = [Path(args.comparar), Path(args.excel), Path(args.salida), Path(args.revision)]
+        if args.invasoras:
+            protegidas.append(Path(args.invasoras))
+        if args.gbif:
+            protegidas.append(Path(args.cache))
+        rutas = [ruta.resolve() for ruta in protegidas]
+        if rutas[0] in rutas[1:] or ruta_comparacion.resolve() in rutas:
+            p.error("El catálogo anterior y el informe de comparación deben tener rutas distintas de las demás entradas y salidas.")
+        try:
+            anterior = cargar_catalogo(args.comparar)[0]
+            comparar_catalogos(anterior, anterior)
+        except (OSError, UnicodeError, ErrorCribado, ValueError) as error:
+            p.error(f"No se puede comparar el catálogo anterior: {error}")
+
+    correcciones = cargar_correcciones(CORRECCIONES_GBIF)
+    categorias = cargar_categorias(CATEGORIAS_PENDIENTES)
     filas, meta = leer_excel(args.excel)
     sesion = cache = None
     if args.gbif:
@@ -358,19 +587,38 @@ def main(argv=None):
         sesion.headers["User-Agent"] = "biodiversidad-catalogo/1.0"
         ruta_cache = Path(args.cache)
         cache = json.loads(ruta_cache.read_text(encoding="utf-8")) if ruta_cache.exists() else {}
-    taxones, revision = construir(filas, args, sesion, cache)
-    nuevas, superiores, meta_inv = 0, [], {}
-    if args.invasoras:
-        filas_inv, meta_inv = leer_invasoras(args.invasoras)
-        if meta_inv.get("declarados") and meta_inv["declarados"] != len(filas_inv):
-            print(f"AVISO: el Excel de invasoras declara {meta_inv['declarados']} taxones y se leyeron {len(filas_inv)}; "
-                  "compara con el BOE.")
-        nuevas = fusionar_invasoras(taxones, filas_inv, args, sesion, cache, revision, superiores)
-    if cache is not None:
-        Path(args.cache).write_text(json.dumps(cache, ensure_ascii=False), encoding="utf-8")
+    try:
+        taxones, revision = construir(filas, args, sesion, cache, correcciones, categorias)
+        nuevas, superiores, meta_inv = 0, [], {}
+        if args.invasoras:
+            filas_inv, meta_inv = leer_invasoras(args.invasoras)
+            if meta_inv.get("declarados") and meta_inv["declarados"] != len(filas_inv):
+                print(f"AVISO: el Excel de invasoras declara {meta_inv['declarados']} taxones y se leyeron {len(filas_inv)}; "
+                      "compara con el BOE.")
+            nuevas = fusionar_invasoras(taxones, filas_inv, args, sesion, cache, revision, superiores, correcciones)
+        correcciones_usadas = {limpiar(r["nombre_excel"]).casefold() for r in revision if r["motivo"] == "CORRECCION_GBIF"}
+        categorias_usadas = {(r["id_taxon"], limpiar(r["nombre_excel"]).casefold(), limpiar(r["poblacion"]).casefold())
+                            for r in revision if r["motivo"] == "CATEGORIA_CURADA"}
+        for identidad, entrada in correcciones.items():
+            if identidad not in correcciones_usadas:
+                revision.append({"id_taxon": "", "grupo": "", "nombre_excel": entrada["nombre_excel"],
+                                 "nombre_catalogo": "", "categoria_excel": "", "poblacion": "",
+                                 "motivo": "CORRECCION_NO_UTILIZADA",
+                                 "detalle": "Corrección no aplicada; comprobar el nombre y las tablas utilizadas."})
+        for identidad, entrada in categorias.items():
+            if identidad not in categorias_usadas:
+                revision.append({"id_taxon": entrada["id_taxon"], "grupo": "", "nombre_excel": entrada["nombre_excel"],
+                                 "nombre_catalogo": "", "categoria_excel": "", "poblacion": entrada["poblacion"],
+                                 "motivo": "CATEGORIA_NO_UTILIZADA",
+                                 "detalle": "Categoría curada no aplicada; comprobar la fila y la población."})
+    finally:
+        if cache is not None:
+            Path(args.cache).write_text(json.dumps(cache, ensure_ascii=False), encoding="utf-8")
 
-    version = f"LESRPE-CEEA {meta['fecha_listado'] or 'sin-fecha'}" + (" + CEEEI" if args.invasoras else "")
+    version = (f"LESRPE-CEEA {meta['fecha_listado'] or 'sin-fecha'}"
+               + (" + CEEEI" if args.invasoras else "") + (" + GBIF" if args.gbif else ""))
     catalogo = {"version": version, "generado": date.today().isoformat(),
+                "modo_cruce": "territorial_preliminar_v1",
                 "fuente": "MITECO - Tabla LESRPE/CEEA", "ultima_norma_en_excel": meta["ultima_norma"],
                 "aviso": "Catálogo de apoyo al cribado preliminar; requiere revisión experta y contraste con el BOE "
                          "y la normativa autonómica.",
@@ -378,6 +626,7 @@ def main(argv=None):
     if args.invasoras:
         catalogo["ultima_norma_ceeei_en_excel"] = meta_inv.get("ultima_norma")
         catalogo["taxones_superiores"] = superiores
+    informe = comparar_catalogos(anterior, catalogo) if anterior is not None else None
     Path(args.salida).write_text(json.dumps(catalogo, ensure_ascii=False, indent=1), encoding="utf-8")
     campos = ["id_taxon", "grupo", "nombre_excel", "nombre_catalogo", "categoria_excel", "poblacion", "motivo", "detalle"]
     with open(args.revision, "w", newline="", encoding="utf-8-sig") as f:
@@ -390,6 +639,10 @@ def main(argv=None):
     con_clave = sum(1 for t in taxones.values() if t.get("speciesKey"))
     print(f"{version}: {len(taxones)} taxones en {args.salida} ({con_clave} con speciesKey, {nuevas} invasoras nuevas, {len(superiores)} géneros/familias aparte)")
     print(f"{len(revision)} avisos en {args.revision}: {motivos}")
+    if informe is not None:
+        texto = json.dumps(informe, ensure_ascii=False, indent=2)
+        ruta_comparacion.write_text(texto + "\n", encoding="utf-8")
+        print(f"Comparación guardada en {ruta_comparacion}:\n{texto}")
 
 
 if __name__ == "__main__":

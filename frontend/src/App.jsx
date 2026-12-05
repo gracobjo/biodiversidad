@@ -30,12 +30,15 @@ function descargar(blob, nombre) {
 
 function DetalleLegal({ coincidencias }) {
   if (!coincidencias?.length) return null;
+  const estados = { pendiente_revision: "Pendiente de revisión", aplicada: "Coincidencia aplicada",
+    fuera_ambito: "Fuera de ámbito", excepcion: "Excluida por excepción" };
   return <details><summary>Detalles del catálogo</summary>
     {coincidencias.map((c, i) => <div key={i}>
       <strong>{c.rango}: {c.nombre || "Sin nombre"} — {c.estatus.join(", ")}</strong>
-      <small>{c.estado === "pendiente_revision" ? "Pendiente de revisión" : "Coincidencia directa"}</small>
+      <small>{estados[c.estado] || `Estado: ${c.estado}`}</small>
       {c.motivos?.map((motivo) => <small key={motivo}>{motivo}</small>)}
       {c.ambito && <small>Ámbito: {c.ambito}</small>}
+      {c.region_aproximada && <small>Región aproximada: {c.region_aproximada}</small>}
       {c.nota && <small>Nota: {c.nota}</small>}
       {c.texto_original && <small>Texto original: {c.texto_original}</small>}
       {c.origen && <small>Origen: {c.origen}</small>}
@@ -187,6 +190,7 @@ export default function App() {
         </ol>
         <p>Un catálogo vacío o incompleto no identifica toda la protección; la lista de citas no es un catálogo legal.</p>
         <p>Las coincidencias pendientes no se incorporan al estatus aplicado; requieren revisión experta.</p>
+        <p>Las regiones calculadas mediante cajas geográficas son aproximadas y requieren comprobación.</p>
         {resultado.catalogo_metadata?.fuente && <p>Fuente del catálogo: {resultado.catalogo_metadata.fuente}.</p>}
         {resultado.catalogo_metadata?.aviso && <p className="aviso">{resultado.catalogo_metadata.aviso}</p>}
         <div className="acciones">
@@ -201,8 +205,14 @@ export default function App() {
             Distancia {orden === "asc" ? "↑" : "↓"}</button></th></tr></thead>
           <tbody>{especies.map((e) => <tr key={e.speciesKey ?? e.nombre_cientifico}>
             <td><i style={{ backgroundColor: COLORES[e.prioridad] }} /><em>{e.nombre_cientifico}</em>
-              <small>{e.estatus_legal.join(", ") || (e.estatus_pendiente?.length ? "Sin estatus aplicado" : "Sin coincidencia legal")}</small>
+              <small>{e.estatus_legal.join(", ") || (e.estatus_pendiente?.length || e.coincidencias_legales?.length
+                ? "Sin estatus aplicado" : "Sin coincidencia legal")}</small>
+              {!!e.coincidencias_legales?.some((c) => c.rango === "genero" || c.rango === "familia") &&
+                <small>Taxones superiores: {[...new Set(e.coincidencias_legales
+                  .filter((c) => c.rango === "genero" || c.rango === "familia")
+                  .map((c) => `${c.rango}: ${c.nombre}`))].join(", ")}</small>}
               {!!e.estatus_pendiente?.length && <small>Pendiente de revisión: {e.estatus_pendiente.join(", ")}</small>}
+              {!!e.estatus_fuera_ambito?.length && <small>Fuera de ámbito: {e.estatus_fuera_ambito.join(", ")}</small>}
               {e.taxonomia_incompleta && <small>Taxonomía GBIF incompleta para el catálogo.</small>}
               <DetalleLegal coincidencias={e.coincidencias_legales} /></td>
             <td>{e.registros}</td><td>{e.distancia_minima_m.toFixed(0)} m</td></tr>)}</tbody></table></div>

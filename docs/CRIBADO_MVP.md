@@ -51,18 +51,61 @@ El catálogo ampliado puede añadir `poblaciones`, `ambito_invasora`, `nota`,
 con rango `genero` o `familia`, nombre, estatus, ámbito, texto original y nota.
 También puede incluir fuente, fecha, normas y aviso en la raíz.
 
-Las categorías de especies con poblaciones indicadas y las invasoras con
-ámbito indicado se muestran como **pendientes de revisión** para la categoría
-correspondiente; una nota de especie deja todas sus categorías pendientes.
-El servicio no interpreta automáticamente esas condiciones ni determina la
-provincia o el municipio de la parcela. Las coincidencias por género o familia
-GBIF son siempre pendientes, incluso sin excepción explícita: hay que
-comprobar taxonomía, ámbito y excepciones. El campo `estatus_pendiente` no se
-incorpora a `estatus_legal`; si no hay estatus aplicado, la prioridad visual es
-`revision`. Cuando hay ambos, la prioridad corresponde al estatus aplicado y
-se muestran también los pendientes. Un mismo estatus puede figurar en ambas
-listas si procede de coincidencias distintas. Si faltan género o familia en
-GBIF, se avisa de que no se han podido comprobar todos los taxones superiores.
+Ejemplo ampliado **ilustrativo**, no normativo:
+
+```json
+{
+  "version": "ejemplo",
+  "modo_cruce": "territorial_preliminar_v1",
+  "especies": [{
+    "nombre_cientifico": "Ejemplo protegida",
+    "speciesKey": null,
+    "estatus": ["VULNERABLE"],
+    "poblaciones": [{
+      "poblacion": "Canarias",
+      "estatus": "VULNERABLE",
+      "ambito": {"incluye": ["CANARIAS"], "excluye": []}
+    }]
+  }],
+  "taxones_superiores": [{
+    "rango": "genero",
+    "nombre": "Otra",
+    "estatus": ["INVASORA"],
+    "ambito": "Canarias",
+    "ambito_normalizado": {"incluye": ["CANARIAS"], "excluye": []},
+    "excepciones": ["Otra nativa"]
+  }]
+}
+```
+
+En especies invasoras, el ámbito textual va en `ambito_invasora` y el
+estructurado en `ambito`. En taxones superiores se conserva `ambito` como
+texto y se usa `ambito_normalizado` para su representación estructurada.
+El catálogo puede incorporar también inclusiones explícitas y marcas de
+revisión manual; consulta el formato y las reglas curadas en la
+[documentación de los datos](../datos/catalogos/README.md).
+
+Los catálogos sin `modo_cruce` mantienen el comportamiento anterior: los
+ámbitos y las coincidencias por género o familia quedan pendientes, y se
+conservan también las coincidencias superiores junto con la especie.
+El conversor genera `modo_cruce: territorial_preliminar_v1`: una entrada de
+especie prevalece sobre las superiores; si no existe, se comprueban género,
+familia e inclusiones explícitas. Las excepciones solo afectan a su taxón.
+
+En ese modo, un ámbito conocido puede aplicar o dejar fuera una categoría
+según la región aproximada de cada cita; en poblaciones se resuelve cada
+estatus por separado. Sin región o ámbito reconocidos, o si ninguna población
+coincide, las categorías quedan pendientes. Una nota de especie, una cita de
+subespecie o una regla superior que exige revisión también quedan pendientes.
+Una nota de taxón superior se revisa manualmente, salvo que la especie esté
+expresamente exceptuada. Si faltan datos taxonómicos se avisa o se deja la
+coincidencia pendiente.
+
+`estatus_pendiente` no se incorpora a `estatus_legal`; si no hay estatus
+aplicado, la prioridad visual es `revision`. Cuando hay ambos, la prioridad
+corresponde al estatus aplicado. `estatus_fuera_ambito` conserva los estatus
+descartados, y los detalles distinguen las excepciones. La región se calcula
+con cajas aproximadas, por lo que todas las conclusiones requieren revisión.
 
 Las coincidencias, sus motivos y los datos disponibles del catálogo se
 devuelven en `coincidencias_legales`, por cita y en el resumen de especie;
@@ -73,9 +116,31 @@ especie. No se han resuelto automáticamente subespecies,
 diferencias autonómicas, sinónimos ni vigencia de las normas; todo el resultado
 es preliminar y requiere revisión experta.
 
+El conversor reconoce expresiones territoriales completas y conserva el
+resultado como `incluye` y `excluye`: en `ambito` para invasoras, en cada
+elemento de `poblaciones` para protegidas y en `ambito_normalizado` para
+taxones superiores, sin modificar su `ambito` textual. Un texto desconocido
+produce `null` y un aviso en el CSV, no una suposición territorial.
+
+Cada cita incluye `region_aproximada`, calculada con cajas WGS84, o `null`
+fuera de ellas. Las cajas (longitud oeste, latitud sur, longitud este,
+latitud norte) son: Canarias `[-18.25, 27.5, -13.25, 29.5]`; Baleares
+`[1.0, 38.5, 4.4, 40.2]`; Ceuta `[-5.37, 35.85, -5.27, 35.92]`; Melilla
+`[-3.00, 35.25, -2.91, 35.32]`; península `[-9.6, 36.0, 3.4, 44.1]`.
+Se comprueban en ese orden. Incluyen mar y territorios vecinos, no son límites
+administrativos y no determinan por sí solas el ámbito jurídico. Si la
+incertidumbre de coordenadas cruza el borde de una caja, el ámbito queda
+pendiente.
+
 ### Cómo preparar el catálogo para los avistamientos
 
-El catálogo clasifica **taxones**, no parcelas ni observaciones. Para prepararlo:
+El catálogo clasifica **taxones**, no parcelas ni observaciones. El conversor
+[`construir_catalogo.py`](../herramientas/construir_catalogo.py) genera un
+JSON y un CSV de avisos a partir de las tablas MITECO LESRPE/CEEA y CEEEI.
+Puede consultar GBIF con `--gbif` y comparar con una versión anterior mediante
+`--comparar`. Las [instrucciones de actualización](../datos/catalogos/README.md#actualización-y-comparación)
+describen la regeneración, caché, correcciones y revisión manual. También se
+puede preparar un catálogo propio:
 
 1. Consulta la [relación oficial LESRPE/CEEA del MITECO](https://www.miteco.gob.es/es/biodiversidad/temas/conservacion-de-especies/especies-proteccion-especial/ce-proteccion-listado-situacion.html),
    que ofrece un Excel de taxones, y el [Catálogo Español de Especies Exóticas Invasoras](https://www.miteco.gob.es/es/biodiversidad/temas/conservacion-de-especies/especies-exoticas-invasoras/ce-eei-catalogo.html).
@@ -96,6 +161,22 @@ esas fuentes oficiales. También puedes descargar una lista de nombres en TXT,
 independiente del filtro de la tabla. Un catálogo limitado a esas especies **no es completo**
 para otras parcelas. Un catálogo vacío clasifica todas las citas como generales,
 pero no significa que estén desprotegidas.
+
+### Limitaciones de las instantáneas distribuidas
+
+- No incluyen las Directivas Hábitats y Aves, CITES ni catálogos autonómicos.
+  La ausencia en el catálogo no implica ausencia de protección.
+- Un ámbito o población no normalizable no se filtra automáticamente: su
+  estatus queda pendiente de revisión. Las cajas geográficas son aproximadas.
+- El conversor omite subespecies por defecto; `--subespecies especie` puede
+  incluir las de LESRPE/CEEA al nivel de especie, con nota y revisión, pero
+  no las invasoras. Una cita de subespecie en el modo territorial tampoco
+  recibe automáticamente el estatus de su especie: queda pendiente.
+- Las filas sin categoría no se incorporan hasta que una persona las cure con
+  las fuentes. Las notas, las claves compartidas y las coincidencias dudosas
+  requieren revisión; el CSV de avisos no se consulta durante el cribado.
+- *Vespa*, *Monochamus* y Colubridae contienen condiciones pendientes de
+  revisión manual. Ninguna instantánea acredita vigencia o validez jurídica.
 
 ### Relación entre parcela y citas
 
@@ -150,17 +231,22 @@ y pueden cambiar o no estar disponibles.
    distancia sin cambiar el resultado ni las exportaciones.
 3. **Exportar Excel** descarga `cribado.xlsx`: `Resumen_Especies` contiene
    nombre, estatus aplicado y pendiente, coincidencias, citas, distancia, último
-   año e incertidumbre mínima;
+   año e incertidumbre mínima. Las columnas `via_catalogo`, `ambito_aplicado`
+   y `estatus_fuera_ambito` reúnen los valores disponibles de todas las citas;
+   pueden contener varios valores separados por comas. Son vías consultadas,
+   no necesariamente coincidencias aplicadas;
    `Registros_Detalle`, coordenadas, fecha, licencia y datos de trazabilidad
-   disponibles; `Atribucion_GBIF`, recuentos por dataset. Si el catálogo incluye
-   metadatos, la hoja `Catalogo` conserva fuente, normas, aviso y versión.
+   disponibles; `Atribucion_GBIF`, recuentos por dataset. La hoja `Catalogo`
+   incluye siempre la versión y conserva fecha, fuente, normas y aviso cuando
+   están disponibles.
 4. **Descargar nombres (.txt)** genera en el navegador
    `especies_detectadas.txt`, con un nombre científico único por línea,
    ordenados alfabéticamente e independientes del filtro de la tabla. No se
    ofrece la descarga si no hay especies. La lista no es un catálogo legal.
 5. **Exportar PDF** descarga `cribado.pdf` con datos de parcela, coincidencias
    legales y pendientes, sus ámbitos y notas disponibles, aviso preliminar y
-   atribución. No incluye mapa.
+   atribución. El pie de cada página muestra la versión y la fecha de generación
+   del catálogo, si está disponible. No incluye mapa.
    Contrasta los nombres con las fuentes oficiales indicadas arriba, prepara
    el catálogo revisado y repite el análisis con él.
 

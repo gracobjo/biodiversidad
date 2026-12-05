@@ -94,7 +94,7 @@ El producto se articula en un recorrido lineal de **4 pasos** orientado a resolv
    * **Azul:** Coincidencias pendientes de revisión, sin estatus aplicado.
    * **Gris:** Sin coincidencia aplicada ni pendiente en el catálogo suministrado (activable bajo demanda; no significa ausencia de protección).
 4. **Exportación directa a trabajo:**
-   * **Excel (`.xlsx`):** resumen por especie con estatus aplicados y pendientes, detalle de registros y hoja de atribución de fuentes GBIF; hoja `Catalogo` si hay metadatos.
+   * **Excel (`.xlsx`):** resumen por especie con estatus aplicados y pendientes, detalle de registros, atribución de fuentes GBIF y hoja `Catalogo` con la versión y los metadatos disponibles.
    * **PDF:** datos de parcela, coincidencias aplicadas y pendientes, aviso preliminar y atribución de conjuntos GBIF. Actualmente no incluye una imagen del mapa.
    * **TXT:** nombres científicos detectados para contrastarlos con las fuentes oficiales; no es un catálogo legal.
 
@@ -134,31 +134,28 @@ Excel y las advertencias de interpretación están en
 
 ### Funcionalidad disponible
 * `POST /cribados` acepta referencia catastral o geometría GeoJSON; `POST /cribados/archivo` admite GeoJSON, KML o ZIP con shapefile y sus componentes obligatorios.
-* El servicio calcula buffer, consulta GBIF de forma paginada, filtra espacialmente y cruza el catálogo por `speciesKey` o nombre exacto. También detecta coincidencias por género y familia para revisión, y separa los estatus pendientes por población, ámbito o nota. Los registros sin nombre se cuentan aparte y no se exportan.
+* El servicio calcula buffer, consulta GBIF de forma paginada, filtra espacialmente y cruza el catálogo por `speciesKey` o nombre exacto. Con el modo territorial preliminar, si no hay especie propia comprueba género, familia y excepciones; evalúa ámbitos reconocidos con regiones aproximadas y deja pendientes los casos dudosos. Los catálogos sin ese modo conservan el comportamiento anterior. Los registros sin nombre se cuentan aparte y no se exportan.
 * La respuesta contiene `parcela`, `buffer`, `ocurrencias`, `especies` y metadatos en el nivel raíz. `POST /exportar/excel` y `POST /exportar/pdf` generan documentos a partir del JSON enviado por el cliente; el Excel incluye atribución por `datasetKey`.
 * El panel ofrece referencias de ejemplo, filtros, conteos, la lista de nombres y una guía para contrastarlos con las fuentes oficiales.
 
 ### Pendientes y límites
-1. Preparar y mantener un catálogo legal completo y revisado. No se distribuye uno oficial ni se resuelven automáticamente sinónimos, subespecies, poblaciones o ámbitos autonómicos; las coincidencias pendientes requieren revisión experta.
+1. Mantener y revisar las instantáneas derivadas; no se distribuye un catálogo oficial. No resuelven automáticamente sinónimos, subespecies o ámbitos autonómicos, ni incluyen Directivas Hábitats/Aves o CITES. Las categorías pendientes y los ámbitos desconocidos requieren revisión experta; la ausencia de coincidencias no demuestra ausencia de protección.
 2. Completar la atribución y el registro de conjuntos derivados cuando proceda; el PDF no incorpora captura del mapa.
 3. Para un SaaS comercial faltan autenticación, aislamiento entre clientes, observabilidad, gestión de grandes descargas y revisión legal. La consulta de GBIF falla explícitamente al alcanzar el límite de paginación en vez de presentar resultados truncados como completos.
 4. Validar disponibilidad y rendimiento de los servicios externos; las pruebas automatizadas no garantizan que una consulta real termine en 30 segundos.
 
 ---
 
-## 6. Script de Generación Automática de `catalogo.json`
+## 6. Generación y revisión del catálogo
 
-**No está implementado** `scripts/generar_catalogo.py`, ni se suministran
-`data/catalogo.json` o `data/revision_manual.json` generados por ese proceso.
-Actualmente el JSON debe prepararse y revisarse externamente, siguiendo el
-[esquema y las fuentes oficiales](./CRIBADO_MVP.md#catálogo-legal).
-El siguiente flujo es una propuesta para una futura implementación, no una
-descripción de capacidades disponibles:
-
-1. **Lectura y normalización:** estudiar la importación de CSV, Excel y Darwin Core, conservando el nombre original y su procedencia.
-2. **Mapeo normativo:** revisar las categorías y sus ámbitos antes de asignar `EN_PELIGRO`, `VULNERABLE`, `LESRPE` o `INVASORA`.
-3. **Resolución taxonómica:** contrastar nombres e identificadores GBIF sin aceptar silenciosamente coincidencias ambiguas, sinónimos o taxones de distinto rango.
-4. **Control de calidad:** producir un catálogo candidato y una lista de revisión manual, con versiones y fuentes; una persona experta debe validar el resultado antes de usarlo.
+La propuesta histórica `scripts/generar_catalogo.py` no se implementó. El
+conversor disponible es
+[`herramientas/construir_catalogo.py`](../herramientas/construir_catalogo.py):
+procesa los Excel LESRPE/CEEA y CEEEI, genera un JSON y un CSV de avisos y
+permite resolver claves GBIF y comparar versiones. Las instantáneas,
+instrucciones y reglas curadas están en
+[datos/catalogos/README.md](../datos/catalogos/README.md). La generación no
+valida la vigencia legal ni sustituye la revisión experta del resultado.
 
 ---
 

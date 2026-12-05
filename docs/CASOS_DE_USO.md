@@ -193,18 +193,18 @@ uv run python -m herramientas.esfuerzo --clase Mammalia --paises ES,PT
 
 **Disparador.** Se va a poner en marcha el cribado ambiental.
 
-**Precondición.** La persona responsable dispone de una clasificación revisada y de identificadores o nombres de especie adecuados para el cruce.
+**Precondición.** La persona responsable dispone de las fuentes y puede revisar la clasificación y los identificadores o nombres adecuados para el cruce.
 
 **Flujo.**
 
-1. Prepara un JSON UTF-8 con `version` y una lista `especies`; cada entrada contiene `speciesKey` o `nombre_cientifico` y uno o varios `estatus`.
+1. Prepara un JSON UTF-8 con `version` y una lista `especies`, usa una de las instantáneas derivadas o genera una nueva con las tablas MITECO siguiendo la [guía de actualización](../datos/catalogos/README.md). Cada especie necesita `speciesKey` o `nombre_cientifico` y uno o varios `estatus`.
 2. Usa los valores `EN_PELIGRO`, `VULNERABLE`, `LESRPE` o `INVASORA`.
-3. Si utiliza el formato ampliado, conserva poblaciones, ámbitos, notas y taxones superiores para su revisión; comprueba las fuentes y los avisos antes de utilizarlo.
+3. Si utiliza el formato ampliado, revisa poblaciones, ámbitos, notas, taxones superiores y excepciones; comprueba las fuentes y los avisos antes de utilizarlo.
 4. Selecciona el JSON al arrancar desde Streamlit (CU-21) o configura la ruta en `CRIBADO_CATALOGO` antes de iniciar la API. El esquema y el arranque están en [CRIBADO_MVP.md](./CRIBADO_MVP.md).
 
 **Postcondición.** El cribado puede cargar ese catálogo y devuelve su versión.
 
-**Excepciones y límites.** Si falta el archivo, la API responde 503; un catálogo inválido produce un error de validación. El proyecto no proporciona un catálogo oficial ni resuelve automáticamente sinónimos, subespecies o legislación autonómica.
+**Excepciones y límites.** Si falta el archivo, la API responde 503; un catálogo inválido produce un error de validación. El proyecto no proporciona un catálogo oficial ni resuelve automáticamente sinónimos, subespecies o legislación autonómica. Las instantáneas no incluyen Directivas Hábitats o Aves ni CITES; los ámbitos desconocidos y categorías pendientes requieren revisión.
 
 ## CU-17 Cribar una referencia catastral
 
@@ -263,7 +263,7 @@ uv run python -m herramientas.esfuerzo --clase Mammalia --paises ES,PT
 **Flujo.**
 
 1. Pulsa **Exportar Excel** o **Exportar PDF**; el cliente envía el resultado a la API.
-2. El Excel incluye resumen por especie, detalle de citas y recuentos por `datasetKey`; si hay metadatos, también una hoja `Catalogo`. El PDF incluye los datos de parcela, las coincidencias aplicadas y pendientes, sus detalles disponibles, el aviso preliminar y la atribución.
+2. El Excel incluye resumen por especie, detalle de citas, recuentos por `datasetKey` y hoja `Catalogo` con la versión y los metadatos disponibles. El PDF incluye los datos de parcela, las coincidencias aplicadas y pendientes, sus detalles disponibles, el aviso preliminar y la atribución.
 3. Revisa las licencias y los datos de publicación antes de utilizar o publicar los resultados.
 
 **Postcondición.** El navegador descarga el archivo; no se registra automáticamente ningún DOI ni conjunto derivado en GBIF.

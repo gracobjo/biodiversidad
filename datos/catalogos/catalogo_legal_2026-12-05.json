@@ -1,6 +1,7 @@
 {
  "version": "LESRPE-CEEA 2026-10-19 + CEEEI",
  "generado": "2026-12-05",
+ "modo_cruce": "territorial_preliminar_v1",
  "fuente": "MITECO - Tabla LESRPE/CEEA",
  "ultima_norma_en_excel": "Orden TED/1096/2026, de 6 de octubre, por la que se modifican los anexos del Real Decreto 139/2011, de 4 de febrero, para el desarrollo del Listado de Especies Silvestres en Régimen de Protección Especial y del Catálogo Español de Especies Amenazadas y del Real Decreto 630/2013, de 2 de agosto, por el que se regula el Catálogo Español de Especies Exóticas Invasoras",
  "aviso": "Catálogo de apoyo al cribado preliminar; requiere revisión experta y contraste con el BOE y la normativa autonómica.",
@@ -30,11 +31,23 @@
    "poblaciones": [
     {
      "poblacion": "Canarias",
-     "estatus": "VULNERABLE"
+     "estatus": "VULNERABLE",
+     "ambito": {
+      "incluye": [
+       "CANARIAS"
+      ],
+      "excluye": []
+     }
     },
     {
      "poblacion": "Península",
-     "estatus": "EN_PELIGRO"
+     "estatus": "EN_PELIGRO",
+     "ambito": {
+      "incluye": [
+       "PENINSULA"
+      ],
+      "excluye": []
+     }
     }
    ],
    "origen": "LESRPE-CEEA"
@@ -209,11 +222,23 @@
    "poblaciones": [
     {
      "poblacion": "Canarias",
-     "estatus": "VULNERABLE"
+     "estatus": "VULNERABLE",
+     "ambito": {
+      "incluye": [
+       "CANARIAS"
+      ],
+      "excluye": []
+     }
     },
     {
      "poblacion": "Península",
-     "estatus": "EN_PELIGRO"
+     "estatus": "EN_PELIGRO",
+     "ambito": {
+      "incluye": [
+       "PENINSULA"
+      ],
+      "excluye": []
+     }
     }
    ],
    "origen": "LESRPE-CEEA"
@@ -688,7 +713,13 @@
    "poblaciones": [
     {
      "poblacion": "Baleares",
-     "estatus": "LESRPE"
+     "estatus": "LESRPE",
+     "ambito": {
+      "incluye": [
+       "BALEARES"
+      ],
+      "excluye": []
+     }
     }
    ],
    "origen": "LESRPE-CEEA"
@@ -1089,7 +1120,8 @@
    "poblaciones": [
     {
      "poblacion": "Gran Canaria",
-     "estatus": "EN_PELIGRO"
+     "estatus": "EN_PELIGRO",
+     "ambito": null
     }
    ],
    "origen": "LESRPE-CEEA"
@@ -1899,11 +1931,18 @@
    "poblaciones": [
     {
      "poblacion": "Mediterráneo y Atlántico de la Península Ibérica",
-     "estatus": "LESRPE"
+     "estatus": "LESRPE",
+     "ambito": null
     },
     {
      "poblacion": "Canarias",
-     "estatus": "VULNERABLE"
+     "estatus": "VULNERABLE",
+     "ambito": {
+      "incluye": [
+       "CANARIAS"
+      ],
+      "excluye": []
+     }
     }
    ],
    "origen": "LESRPE-CEEA"
@@ -3228,7 +3267,8 @@
    "poblaciones": [
     {
      "poblacion": "Mediterráneo",
-     "estatus": "LESRPE"
+     "estatus": "LESRPE",
+     "ambito": null
     }
    ],
    "origen": "LESRPE-CEEA"
@@ -3642,7 +3682,8 @@
    "poblaciones": [
     {
      "poblacion": "Mediterráneo",
-     "estatus": "LESRPE"
+     "estatus": "LESRPE",
+     "ambito": null
     }
    ],
    "origen": "LESRPE-CEEA"
@@ -3660,11 +3701,18 @@
    "poblaciones": [
     {
      "poblacion": "Canarias",
-     "estatus": "VULNERABLE"
+     "estatus": "VULNERABLE",
+     "ambito": {
+      "incluye": [
+       "CANARIAS"
+      ],
+      "excluye": []
+     }
     },
     {
      "poblacion": "Mediterráneo y Atlántico de la Península Ibérica",
-     "estatus": "LESRPE"
+     "estatus": "LESRPE",
+     "ambito": null
     }
    ],
    "origen": "LESRPE-CEEA"
@@ -3825,7 +3873,8 @@
    "poblaciones": [
     {
      "poblacion": "Mediterráneo",
-     "estatus": "LESRPE"
+     "estatus": "LESRPE",
+     "ambito": null
     }
    ],
    "origen": "LESRPE-CEEA"
@@ -3866,7 +3915,8 @@
    "poblaciones": [
     {
      "poblacion": "Mediterráneo",
-     "estatus": "LESRPE"
+     "estatus": "LESRPE",
+     "ambito": null
     }
    ],
    "origen": "LESRPE-CEEA"
@@ -3883,7 +3933,8 @@
    "poblaciones": [
     {
      "poblacion": "Mediterráneo",
-     "estatus": "LESRPE"
+     "estatus": "LESRPE",
+     "ambito": null
     }
    ],
    "origen": "LESRPE-CEEA"
@@ -3900,7 +3951,8 @@
    "poblaciones": [
     {
      "poblacion": "Mediterráneo",
-     "estatus": "LESRPE"
+     "estatus": "LESRPE",
+     "ambito": null
     }
    ],
    "origen": "LESRPE-CEEA"
@@ -3917,7 +3969,8 @@
    "poblaciones": [
     {
      "poblacion": "Mediterráneo",
-     "estatus": "LESRPE"
+     "estatus": "LESRPE",
+     "ambito": null
     }
    ],
    "origen": "LESRPE-CEEA"
@@ -3934,7 +3987,8 @@
    "poblaciones": [
     {
      "poblacion": "Mediterráneo",
-     "estatus": "LESRPE"
+     "estatus": "LESRPE",
+     "ambito": null
     }
    ],
    "origen": "LESRPE-CEEA"
@@ -3951,7 +4005,8 @@
    "poblaciones": [
     {
      "poblacion": "Mediterráneo",
-     "estatus": "LESRPE"
+     "estatus": "LESRPE",
+     "ambito": null
     }
    ],
    "origen": "LESRPE-CEEA"
@@ -3968,7 +4023,8 @@
    "poblaciones": [
     {
      "poblacion": "Mediterráneo",
-     "estatus": "LESRPE"
+     "estatus": "LESRPE",
+     "ambito": null
     }
    ],
    "origen": "LESRPE-CEEA"
@@ -3985,7 +4041,8 @@
    "poblaciones": [
     {
      "poblacion": "Mediterráneo",
-     "estatus": "LESRPE"
+     "estatus": "LESRPE",
+     "ambito": null
     }
    ],
    "origen": "LESRPE-CEEA"
@@ -4002,7 +4059,8 @@
    "poblaciones": [
     {
      "poblacion": "Mediterráneo",
-     "estatus": "LESRPE"
+     "estatus": "LESRPE",
+     "ambito": null
     }
    ],
    "origen": "LESRPE-CEEA"
@@ -4019,7 +4077,13 @@
    "poblaciones": [
     {
      "poblacion": "Canarias",
-     "estatus": "VULNERABLE"
+     "estatus": "VULNERABLE",
+     "ambito": {
+      "incluye": [
+       "CANARIAS"
+      ],
+      "excluye": []
+     }
     }
    ],
    "origen": "LESRPE-CEEA"
@@ -4036,7 +4100,8 @@
    "poblaciones": [
     {
      "poblacion": "Mediterráneo",
-     "estatus": "LESRPE"
+     "estatus": "LESRPE",
+     "ambito": null
     }
    ],
    "origen": "LESRPE-CEEA"
@@ -4053,7 +4118,8 @@
    "poblaciones": [
     {
      "poblacion": "Mediterráneo",
-     "estatus": "LESRPE"
+     "estatus": "LESRPE",
+     "ambito": null
     }
    ],
    "origen": "LESRPE-CEEA"
@@ -4070,7 +4136,8 @@
    "poblaciones": [
     {
      "poblacion": "Mediterráneo",
-     "estatus": "LESRPE"
+     "estatus": "LESRPE",
+     "ambito": null
     }
    ],
    "origen": "LESRPE-CEEA"
@@ -4087,7 +4154,8 @@
    "poblaciones": [
     {
      "poblacion": "Mediterráneo",
-     "estatus": "LESRPE"
+     "estatus": "LESRPE",
+     "ambito": null
     }
    ],
    "origen": "LESRPE-CEEA"
@@ -4104,7 +4172,8 @@
    "poblaciones": [
     {
      "poblacion": "Mediterráneo",
-     "estatus": "LESRPE"
+     "estatus": "LESRPE",
+     "ambito": null
     }
    ],
    "origen": "LESRPE-CEEA"
@@ -4121,7 +4190,8 @@
    "poblaciones": [
     {
      "poblacion": "Mediterráneo",
-     "estatus": "LESRPE"
+     "estatus": "LESRPE",
+     "ambito": null
     }
    ],
    "origen": "LESRPE-CEEA"
@@ -4174,7 +4244,8 @@
    "poblaciones": [
     {
      "poblacion": "Mediterráneo",
-     "estatus": "LESRPE"
+     "estatus": "LESRPE",
+     "ambito": null
     }
    ],
    "origen": "LESRPE-CEEA"
@@ -4827,7 +4898,8 @@
    "poblaciones": [
     {
      "poblacion": "Mediterráneo",
-     "estatus": "LESRPE"
+     "estatus": "LESRPE",
+     "ambito": null
     }
    ],
    "origen": "LESRPE-CEEA"
@@ -4844,7 +4916,8 @@
    "poblaciones": [
     {
      "poblacion": "Mediterráneo",
-     "estatus": "LESRPE"
+     "estatus": "LESRPE",
+     "ambito": null
     }
    ],
    "origen": "LESRPE-CEEA"
@@ -4885,7 +4958,8 @@
    "poblaciones": [
     {
      "poblacion": "Mediterráneo",
-     "estatus": "LESRPE"
+     "estatus": "LESRPE",
+     "ambito": null
     }
    ],
    "origen": "LESRPE-CEEA"
@@ -4914,7 +4988,8 @@
    "poblaciones": [
     {
      "poblacion": "Mediterráneo",
-     "estatus": "LESRPE"
+     "estatus": "LESRPE",
+     "ambito": null
     }
    ],
    "origen": "LESRPE-CEEA"
@@ -4931,7 +5006,8 @@
    "poblaciones": [
     {
      "poblacion": "Mediterráneo",
-     "estatus": "LESRPE"
+     "estatus": "LESRPE",
+     "ambito": null
     }
    ],
    "origen": "LESRPE-CEEA"
@@ -4948,7 +5024,8 @@
    "poblaciones": [
     {
      "poblacion": "Mediterráneo",
-     "estatus": "LESRPE"
+     "estatus": "LESRPE",
+     "ambito": null
     }
    ],
    "origen": "LESRPE-CEEA"
@@ -5013,7 +5090,8 @@
    "poblaciones": [
     {
      "poblacion": "Mediterráneo",
-     "estatus": "LESRPE"
+     "estatus": "LESRPE",
+     "ambito": null
     }
    ],
    "origen": "LESRPE-CEEA"
@@ -5030,7 +5108,8 @@
    "poblaciones": [
     {
      "poblacion": "Mediterráneo",
-     "estatus": "LESRPE"
+     "estatus": "LESRPE",
+     "ambito": null
     }
    ],
    "origen": "LESRPE-CEEA"
@@ -5047,7 +5126,8 @@
    "poblaciones": [
     {
      "poblacion": "Mediterráneo",
-     "estatus": "LESRPE"
+     "estatus": "LESRPE",
+     "ambito": null
     }
    ],
    "origen": "LESRPE-CEEA"
@@ -5100,7 +5180,8 @@
    "poblaciones": [
     {
      "poblacion": "Mediterráneo",
-     "estatus": "LESRPE"
+     "estatus": "LESRPE",
+     "ambito": null
     }
    ],
    "origen": "LESRPE-CEEA"
@@ -5117,7 +5198,8 @@
    "poblaciones": [
     {
      "poblacion": "Mediterráneo",
-     "estatus": "LESRPE"
+     "estatus": "LESRPE",
+     "ambito": null
     }
    ],
    "origen": "LESRPE-CEEA"
@@ -5134,7 +5216,8 @@
    "poblaciones": [
     {
      "poblacion": "Mediterráneo",
-     "estatus": "LESRPE"
+     "estatus": "LESRPE",
+     "ambito": null
     }
    ],
    "origen": "LESRPE-CEEA"
@@ -5163,7 +5246,8 @@
    "poblaciones": [
     {
      "poblacion": "Mediterráneo",
-     "estatus": "LESRPE"
+     "estatus": "LESRPE",
+     "ambito": null
     }
    ],
    "origen": "LESRPE-CEEA"
@@ -5265,7 +5349,8 @@
    "poblaciones": [
     {
      "poblacion": "Mediterráneo",
-     "estatus": "LESRPE"
+     "estatus": "LESRPE",
+     "ambito": null
     }
    ],
    "origen": "LESRPE-CEEA"
@@ -5282,7 +5367,8 @@
    "poblaciones": [
     {
      "poblacion": "Mediterráneo",
-     "estatus": "LESRPE"
+     "estatus": "LESRPE",
+     "ambito": null
     }
    ],
    "origen": "LESRPE-CEEA"
@@ -5299,7 +5385,8 @@
    "poblaciones": [
     {
      "poblacion": "Mediterráneo",
-     "estatus": "LESRPE"
+     "estatus": "LESRPE",
+     "ambito": null
     }
    ],
    "origen": "LESRPE-CEEA"
@@ -5328,7 +5415,8 @@
    "poblaciones": [
     {
      "poblacion": "Mediterráneo",
-     "estatus": "LESRPE"
+     "estatus": "LESRPE",
+     "ambito": null
     }
    ],
    "origen": "LESRPE-CEEA"
@@ -5357,7 +5445,8 @@
    "poblaciones": [
     {
      "poblacion": "Mediterráneo",
-     "estatus": "LESRPE"
+     "estatus": "LESRPE",
+     "ambito": null
     }
    ],
    "origen": "LESRPE-CEEA"
@@ -5374,7 +5463,8 @@
    "poblaciones": [
     {
      "poblacion": "Mediterráneo",
-     "estatus": "LESRPE"
+     "estatus": "LESRPE",
+     "ambito": null
     }
    ],
    "origen": "LESRPE-CEEA"
@@ -5391,7 +5481,8 @@
    "poblaciones": [
     {
      "poblacion": "Mediterráneo",
-     "estatus": "LESRPE"
+     "estatus": "LESRPE",
+     "ambito": null
     }
    ],
    "origen": "LESRPE-CEEA"
@@ -5408,7 +5499,8 @@
    "poblaciones": [
     {
      "poblacion": "Mediterráneo",
-     "estatus": "LESRPE"
+     "estatus": "LESRPE",
+     "ambito": null
     }
    ],
    "origen": "LESRPE-CEEA"
@@ -5425,7 +5517,8 @@
    "poblaciones": [
     {
      "poblacion": "Mediterráneo",
-     "estatus": "LESRPE"
+     "estatus": "LESRPE",
+     "ambito": null
     }
    ],
    "origen": "LESRPE-CEEA"
@@ -5442,7 +5535,8 @@
    "poblaciones": [
     {
      "poblacion": "Mediterráneo",
-     "estatus": "LESRPE"
+     "estatus": "LESRPE",
+     "ambito": null
     }
    ],
    "origen": "LESRPE-CEEA"
@@ -5459,7 +5553,8 @@
    "poblaciones": [
     {
      "poblacion": "Mediterráneo",
-     "estatus": "LESRPE"
+     "estatus": "LESRPE",
+     "ambito": null
     }
    ],
    "origen": "LESRPE-CEEA"
@@ -5476,7 +5571,8 @@
    "poblaciones": [
     {
      "poblacion": "Mediterráneo",
-     "estatus": "LESRPE"
+     "estatus": "LESRPE",
+     "ambito": null
     }
    ],
    "origen": "LESRPE-CEEA"
@@ -5493,7 +5589,8 @@
    "poblaciones": [
     {
      "poblacion": "Mediterráneo",
-     "estatus": "LESRPE"
+     "estatus": "LESRPE",
+     "ambito": null
     }
    ],
    "origen": "LESRPE-CEEA"
@@ -5510,7 +5607,8 @@
    "poblaciones": [
     {
      "poblacion": "Mediterráneo",
-     "estatus": "LESRPE"
+     "estatus": "LESRPE",
+     "ambito": null
     }
    ],
    "origen": "LESRPE-CEEA"
@@ -5527,7 +5625,8 @@
    "poblaciones": [
     {
      "poblacion": "Mediterránea",
-     "estatus": "LESRPE"
+     "estatus": "LESRPE",
+     "ambito": null
     }
    ],
    "origen": "LESRPE-CEEA"
@@ -5544,7 +5643,8 @@
    "poblaciones": [
     {
      "poblacion": "Mediterráneo",
-     "estatus": "LESRPE"
+     "estatus": "LESRPE",
+     "ambito": null
     }
    ],
    "origen": "LESRPE-CEEA"
@@ -5561,7 +5661,8 @@
    "poblaciones": [
     {
      "poblacion": "Mediterráneo",
-     "estatus": "LESRPE"
+     "estatus": "LESRPE",
+     "ambito": null
     }
    ],
    "origen": "LESRPE-CEEA"
@@ -5578,7 +5679,8 @@
    "poblaciones": [
     {
      "poblacion": "Mediterráneo",
-     "estatus": "LESRPE"
+     "estatus": "LESRPE",
+     "ambito": null
     }
    ],
    "origen": "LESRPE-CEEA"
@@ -5595,7 +5697,8 @@
    "poblaciones": [
     {
      "poblacion": "Mediterráneo",
-     "estatus": "LESRPE"
+     "estatus": "LESRPE",
+     "ambito": null
     }
    ],
    "origen": "LESRPE-CEEA"
@@ -5612,7 +5715,8 @@
    "poblaciones": [
     {
      "poblacion": "Mediterráneo",
-     "estatus": "LESRPE"
+     "estatus": "LESRPE",
+     "ambito": null
     }
    ],
    "origen": "LESRPE-CEEA"
@@ -5629,7 +5733,8 @@
    "poblaciones": [
     {
      "poblacion": "Mediterráneo",
-     "estatus": "LESRPE"
+     "estatus": "LESRPE",
+     "ambito": null
     }
    ],
    "origen": "LESRPE-CEEA"
@@ -5646,7 +5751,8 @@
    "poblaciones": [
     {
      "poblacion": "Mediterráneo",
-     "estatus": "LESRPE"
+     "estatus": "LESRPE",
+     "ambito": null
     }
    ],
    "origen": "LESRPE-CEEA"
@@ -5663,7 +5769,8 @@
    "poblaciones": [
     {
      "poblacion": "Mediterráneo",
-     "estatus": "LESRPE"
+     "estatus": "LESRPE",
+     "ambito": null
     }
    ],
    "origen": "LESRPE-CEEA"
@@ -5692,7 +5799,8 @@
    "poblaciones": [
     {
      "poblacion": "Ríos Guadiana, Guadalquivir y Ebro y Cuenca Sur",
-     "estatus": "EN_PELIGRO"
+     "estatus": "EN_PELIGRO",
+     "ambito": null
     }
    ],
    "origen": "LESRPE-CEEA"
@@ -5709,7 +5817,8 @@
    "poblaciones": [
     {
      "poblacion": "Mediterráneo",
-     "estatus": "LESRPE"
+     "estatus": "LESRPE",
+     "ambito": null
     }
    ],
    "origen": "LESRPE-CEEA"
@@ -5726,7 +5835,8 @@
    "poblaciones": [
     {
      "poblacion": "Mediterráneo",
-     "estatus": "LESRPE"
+     "estatus": "LESRPE",
+     "ambito": null
     }
    ],
    "origen": "LESRPE-CEEA"
@@ -5743,7 +5853,8 @@
    "poblaciones": [
     {
      "poblacion": "Mediterráneo",
-     "estatus": "LESRPE"
+     "estatus": "LESRPE",
+     "ambito": null
     }
    ],
    "origen": "LESRPE-CEEA"
@@ -5760,7 +5871,8 @@
    "poblaciones": [
     {
      "poblacion": "Mediterráneo",
-     "estatus": "LESRPE"
+     "estatus": "LESRPE",
+     "ambito": null
     }
    ],
    "origen": "LESRPE-CEEA"
@@ -5777,7 +5889,8 @@
    "poblaciones": [
     {
      "poblacion": "Mediterráneo y Atlántico ibérico",
-     "estatus": "LESRPE"
+     "estatus": "LESRPE",
+     "ambito": null
     }
    ],
    "origen": "LESRPE-CEEA"
@@ -5806,7 +5919,8 @@
    "poblaciones": [
     {
      "poblacion": "Mediterráneo",
-     "estatus": "LESRPE"
+     "estatus": "LESRPE",
+     "ambito": null
     }
    ],
    "origen": "LESRPE-CEEA"
@@ -5823,7 +5937,8 @@
    "poblaciones": [
     {
      "poblacion": "Mediterráneo",
-     "estatus": "LESRPE"
+     "estatus": "LESRPE",
+     "ambito": null
     }
    ],
    "origen": "LESRPE-CEEA"
@@ -5840,7 +5955,8 @@
    "poblaciones": [
     {
      "poblacion": "Mediterráneo",
-     "estatus": "LESRPE"
+     "estatus": "LESRPE",
+     "ambito": null
     }
    ],
    "origen": "LESRPE-CEEA"
@@ -5857,7 +5973,8 @@
    "poblaciones": [
     {
      "poblacion": "Mediterráneo",
-     "estatus": "LESRPE"
+     "estatus": "LESRPE",
+     "ambito": null
     }
    ],
    "origen": "LESRPE-CEEA"
@@ -5874,7 +5991,8 @@
    "poblaciones": [
     {
      "poblacion": "Mediterráneo",
-     "estatus": "LESRPE"
+     "estatus": "LESRPE",
+     "ambito": null
     }
    ],
    "origen": "LESRPE-CEEA"
@@ -5891,7 +6009,8 @@
    "poblaciones": [
     {
      "poblacion": "Mediterráneo",
-     "estatus": "LESRPE"
+     "estatus": "LESRPE",
+     "ambito": null
     }
    ],
    "origen": "LESRPE-CEEA"
@@ -5908,7 +6027,8 @@
    "poblaciones": [
     {
      "poblacion": "Mediterráneo",
-     "estatus": "LESRPE"
+     "estatus": "LESRPE",
+     "ambito": null
     }
    ],
    "origen": "LESRPE-CEEA"
@@ -5925,7 +6045,8 @@
    "poblaciones": [
     {
      "poblacion": "Mediterráneo",
-     "estatus": "LESRPE"
+     "estatus": "LESRPE",
+     "ambito": null
     }
    ],
    "origen": "LESRPE-CEEA"
@@ -5942,7 +6063,8 @@
    "poblaciones": [
     {
      "poblacion": "Mediterráneo",
-     "estatus": "LESRPE"
+     "estatus": "LESRPE",
+     "ambito": null
     }
    ],
    "origen": "LESRPE-CEEA"
@@ -5959,7 +6081,8 @@
    "poblaciones": [
     {
      "poblacion": "Mediterráneo",
-     "estatus": "LESRPE"
+     "estatus": "LESRPE",
+     "ambito": null
     }
    ],
    "origen": "LESRPE-CEEA"
@@ -5976,7 +6099,8 @@
    "poblaciones": [
     {
      "poblacion": "Mediterráneo",
-     "estatus": "LESRPE"
+     "estatus": "LESRPE",
+     "ambito": null
     }
    ],
    "origen": "LESRPE-CEEA"
@@ -5993,7 +6117,8 @@
    "poblaciones": [
     {
      "poblacion": "Mediterráneo",
-     "estatus": "LESRPE"
+     "estatus": "LESRPE",
+     "ambito": null
     }
    ],
    "origen": "LESRPE-CEEA"
@@ -6010,7 +6135,8 @@
    "poblaciones": [
     {
      "poblacion": "Mediterráneo",
-     "estatus": "LESRPE"
+     "estatus": "LESRPE",
+     "ambito": null
     }
    ],
    "origen": "LESRPE-CEEA"
@@ -6028,11 +6154,18 @@
    "poblaciones": [
     {
      "poblacion": "Mediterráneo",
-     "estatus": "LESRPE"
+     "estatus": "LESRPE",
+     "ambito": null
     },
     {
      "poblacion": "Canarias",
-     "estatus": "EN_PELIGRO"
+     "estatus": "EN_PELIGRO",
+     "ambito": {
+      "incluye": [
+       "CANARIAS"
+      ],
+      "excluye": []
+     }
     }
    ],
    "origen": "LESRPE-CEEA"
@@ -6050,11 +6183,18 @@
    "poblaciones": [
     {
      "poblacion": "Mediterráneo",
-     "estatus": "LESRPE"
+     "estatus": "LESRPE",
+     "ambito": null
     },
     {
      "poblacion": "Canarias",
-     "estatus": "EN_PELIGRO"
+     "estatus": "EN_PELIGRO",
+     "ambito": {
+      "incluye": [
+       "CANARIAS"
+      ],
+      "excluye": []
+     }
     }
    ],
    "origen": "LESRPE-CEEA"
@@ -6072,11 +6212,18 @@
    "poblaciones": [
     {
      "poblacion": "Mediterráneo",
-     "estatus": "LESRPE"
+     "estatus": "LESRPE",
+     "ambito": null
     },
     {
      "poblacion": "Canarias",
-     "estatus": "EN_PELIGRO"
+     "estatus": "EN_PELIGRO",
+     "ambito": {
+      "incluye": [
+       "CANARIAS"
+      ],
+      "excluye": []
+     }
     }
    ],
    "origen": "LESRPE-CEEA"
@@ -6105,7 +6252,8 @@
    "poblaciones": [
     {
      "poblacion": "Mediterráneo y Atlántico ibérico",
-     "estatus": "LESRPE"
+     "estatus": "LESRPE",
+     "ambito": null
     }
    ],
    "origen": "LESRPE-CEEA"
@@ -6494,7 +6642,14 @@
    "poblaciones": [
     {
      "poblacion": "Península y Baleares",
-     "estatus": "LESRPE"
+     "estatus": "LESRPE",
+     "ambito": {
+      "incluye": [
+       "PENINSULA",
+       "BALEARES"
+      ],
+      "excluye": []
+     }
     }
    ],
    "origen": "LESRPE-CEEA"
@@ -6620,11 +6775,23 @@
    "poblaciones": [
     {
      "poblacion": "Baleares",
-     "estatus": "LESRPE"
+     "estatus": "LESRPE",
+     "ambito": {
+      "incluye": [
+       "BALEARES"
+      ],
+      "excluye": []
+     }
     },
     {
      "poblacion": "Península",
-     "estatus": "EN_PELIGRO"
+     "estatus": "EN_PELIGRO",
+     "ambito": {
+      "incluye": [
+       "PENINSULA"
+      ],
+      "excluye": []
+     }
     }
    ],
    "origen": "LESRPE-CEEA"
@@ -6737,7 +6904,14 @@
    "poblaciones": [
     {
      "poblacion": "Península y Baleares",
-     "estatus": "LESRPE"
+     "estatus": "LESRPE",
+     "ambito": {
+      "incluye": [
+       "PENINSULA",
+       "BALEARES"
+      ],
+      "excluye": []
+     }
     }
    ],
    "origen": "LESRPE-CEEA"
@@ -7150,7 +7324,8 @@
    "poblaciones": [
     {
      "poblacion": "Menorca",
-     "estatus": "LESRPE"
+     "estatus": "LESRPE",
+     "ambito": null
     }
    ],
    "origen": "LESRPE-CEEA"
@@ -7347,7 +7522,15 @@
    "poblaciones": [
     {
      "poblacion": "Península, Ceuta y Melilla",
-     "estatus": "LESRPE"
+     "estatus": "LESRPE",
+     "ambito": {
+      "incluye": [
+       "PENINSULA",
+       "CEUTA",
+       "MELILLA"
+      ],
+      "excluye": []
+     }
     }
    ],
    "origen": "LESRPE-CEEA"
@@ -8169,7 +8352,14 @@
    "poblaciones": [
     {
      "poblacion": "Península y Baleares",
-     "estatus": "VULNERABLE"
+     "estatus": "VULNERABLE",
+     "ambito": {
+      "incluye": [
+       "PENINSULA",
+       "BALEARES"
+      ],
+      "excluye": []
+     }
     }
    ],
    "origen": "LESRPE-CEEA"
@@ -8487,11 +8677,23 @@
    "poblaciones": [
     {
      "poblacion": "Península",
-     "estatus": "LESRPE"
+     "estatus": "LESRPE",
+     "ambito": {
+      "incluye": [
+       "PENINSULA"
+      ],
+      "excluye": []
+     }
     },
     {
      "poblacion": "Canarias",
-     "estatus": "VULNERABLE"
+     "estatus": "VULNERABLE",
+     "ambito": {
+      "incluye": [
+       "CANARIAS"
+      ],
+      "excluye": []
+     }
     }
    ],
    "origen": "LESRPE-CEEA"
@@ -8521,11 +8723,24 @@
    "poblaciones": [
     {
      "poblacion": "Península y Baleares",
-     "estatus": "LESRPE"
+     "estatus": "LESRPE",
+     "ambito": {
+      "incluye": [
+       "PENINSULA",
+       "BALEARES"
+      ],
+      "excluye": []
+     }
     },
     {
      "poblacion": "Canarias",
-     "estatus": "VULNERABLE"
+     "estatus": "VULNERABLE",
+     "ambito": {
+      "incluye": [
+       "CANARIAS"
+      ],
+      "excluye": []
+     }
     }
    ],
    "origen": "LESRPE-CEEA"
@@ -8735,11 +8950,13 @@
    "poblaciones": [
     {
      "poblacion": "Excepto Galicia",
-     "estatus": "LESRPE"
+     "estatus": "LESRPE",
+     "ambito": null
     },
     {
      "poblacion": "Galicia",
-     "estatus": "EN_PELIGRO"
+     "estatus": "EN_PELIGRO",
+     "ambito": null
     }
    ],
    "origen": "LESRPE-CEEA"
@@ -9086,7 +9303,8 @@
    "poblaciones": [
     {
      "poblacion": "Mediterráneo",
-     "estatus": "LESRPE"
+     "estatus": "LESRPE",
+     "ambito": null
     }
    ],
    "origen": "LESRPE-CEEA",
@@ -9181,11 +9399,13 @@
    "poblaciones": [
     {
      "poblacion": "No reproductora",
-     "estatus": "LESRPE"
+     "estatus": "LESRPE",
+     "ambito": null
     },
     {
      "poblacion": "Reproductora",
-     "estatus": "EN_PELIGRO"
+     "estatus": "EN_PELIGRO",
+     "ambito": null
     }
    ],
    "origen": "LESRPE-CEEA"
@@ -10788,7 +11008,13 @@
    "poblaciones": [
     {
      "poblacion": "Canarias",
-     "estatus": "LESRPE"
+     "estatus": "LESRPE",
+     "ambito": {
+      "incluye": [
+       "CANARIAS"
+      ],
+      "excluye": []
+     }
     }
    ],
    "origen": "LESRPE-CEEA"
@@ -10937,7 +11163,14 @@
    "poblaciones": [
     {
      "poblacion": "Península y Baleares",
-     "estatus": "LESRPE"
+     "estatus": "LESRPE",
+     "ambito": {
+      "incluye": [
+       "PENINSULA",
+       "BALEARES"
+      ],
+      "excluye": []
+     }
     }
    ],
    "origen": "LESRPE-CEEA"
@@ -11618,11 +11851,13 @@
    "poblaciones": [
     {
      "poblacion": "Atlántico",
-     "estatus": "LESRPE"
+     "estatus": "LESRPE",
+     "ambito": null
     },
     {
      "poblacion": "Mediterráneo",
-     "estatus": "VULNERABLE"
+     "estatus": "VULNERABLE",
+     "ambito": null
     }
    ],
    "origen": "LESRPE-CEEA"
@@ -11652,11 +11887,13 @@
    "poblaciones": [
     {
      "poblacion": "Mediterráneo",
-     "estatus": "VULNERABLE"
+     "estatus": "VULNERABLE",
+     "ambito": null
     },
     {
      "poblacion": "Atlántico",
-     "estatus": "LESRPE"
+     "estatus": "LESRPE",
+     "ambito": null
     }
    ],
    "origen": "LESRPE-CEEA"
@@ -11698,11 +11935,13 @@
    "poblaciones": [
     {
      "poblacion": "Excepto Estrecho de Gibraltar y Golfo de Cádiz",
-     "estatus": "LESRPE"
+     "estatus": "LESRPE",
+     "ambito": null
     },
     {
      "poblacion": "Estrecho de Gibraltar y Golfo de Cádiz",
-     "estatus": "VULNERABLE"
+     "estatus": "VULNERABLE",
+     "ambito": null
     }
    ],
    "origen": "LESRPE-CEEA"
@@ -11878,7 +12117,13 @@
    "nombre_comun": null,
    "grupo": "ALGAS",
    "origen": "CEEEI",
-   "ambito_invasora": "Excepto Canarias"
+   "ambito_invasora": "Excepto Canarias",
+   "ambito": {
+    "incluye": [],
+    "excluye": [
+     "CANARIAS"
+    ]
+   }
   },
   {
    "nombre_cientifico": "Caulerpa racemosa",
@@ -11889,7 +12134,13 @@
    "nombre_comun": null,
    "grupo": "ALGAS",
    "origen": "CEEEI",
-   "ambito_invasora": "Excepto Canarias"
+   "ambito_invasora": "Excepto Canarias",
+   "ambito": {
+    "incluye": [],
+    "excluye": [
+     "CANARIAS"
+    ]
+   }
   },
   {
    "nombre_cientifico": "Caulerpa taxifolia",
@@ -12011,7 +12262,14 @@
    "nombre_comun": "Mimosa, acacia, acacia francesa",
    "grupo": "FLORA",
    "origen": "CEEEI",
-   "ambito_invasora": "Excepto Canarias y Baleares"
+   "ambito_invasora": "Excepto Canarias y Baleares",
+   "ambito": {
+    "incluye": [],
+    "excluye": [
+     "CANARIAS",
+     "BALEARES"
+    ]
+   }
   },
   {
    "nombre_cientifico": "Acacia farnesiana",
@@ -12022,7 +12280,13 @@
    "nombre_comun": "Acacia, aromo, carambuco, mimosa",
    "grupo": "FLORA",
    "origen": "CEEEI",
-   "ambito_invasora": "Canarias"
+   "ambito_invasora": "Canarias",
+   "ambito": {
+    "incluye": [
+     "CANARIAS"
+    ],
+    "excluye": []
+   }
   },
   {
    "nombre_cientifico": "Acacia melanoxylon",
@@ -12043,7 +12307,13 @@
    "nombre_comun": "Acacia de hoja de sauce",
    "grupo": "FLORA",
    "origen": "CEEEI",
-   "ambito_invasora": "Canarias"
+   "ambito_invasora": "Canarias",
+   "ambito": {
+    "incluye": [
+     "CANARIAS"
+    ],
+    "excluye": []
+   }
   },
   {
    "nombre_cientifico": "Agave americana",
@@ -12064,7 +12334,13 @@
    "nombre_comun": "Matoespuma",
    "grupo": "FLORA",
    "origen": "CEEEI",
-   "ambito_invasora": "Canarias"
+   "ambito_invasora": "Canarias",
+   "ambito": {
+    "incluye": [
+     "CANARIAS"
+    ],
+    "excluye": []
+   }
   },
   {
    "nombre_cientifico": "Ageratina riparia",
@@ -12075,7 +12351,13 @@
    "nombre_comun": "Matoespuma fino",
    "grupo": "FLORA",
    "origen": "CEEEI",
-   "ambito_invasora": "Canarias"
+   "ambito_invasora": "Canarias",
+   "ambito": {
+    "incluye": [
+     "CANARIAS"
+    ],
+    "excluye": []
+   }
   },
   {
    "nombre_cientifico": "Ailanthus altissima",
@@ -12126,7 +12408,13 @@
    "nombre_comun": "Madroño",
    "grupo": "FLORA",
    "origen": "CEEEI",
-   "ambito_invasora": "Canarias"
+   "ambito_invasora": "Canarias",
+   "ambito": {
+    "incluye": [
+     "CANARIAS"
+    ],
+    "excluye": []
+   }
   },
   {
    "nombre_cientifico": "Arundo donax",
@@ -12137,7 +12425,13 @@
    "nombre_comun": "Caña, cañavera, bardiza, caña silvestre",
    "grupo": "FLORA",
    "origen": "CEEEI",
-   "ambito_invasora": "Canarias"
+   "ambito_invasora": "Canarias",
+   "ambito": {
+    "incluye": [
+     "CANARIAS"
+    ],
+    "excluye": []
+   }
   },
   {
    "nombre_cientifico": "Asparagus asparagoides",
@@ -12158,7 +12452,13 @@
    "nombre_comun": "Amuelle",
    "grupo": "FLORA",
    "origen": "CEEEI",
-   "ambito_invasora": "Canarias"
+   "ambito_invasora": "Canarias",
+   "ambito": {
+    "incluye": [
+     "CANARIAS"
+    ],
+    "excluye": []
+   }
   },
   {
    "nombre_cientifico": "Axonopus fissifolius",
@@ -12209,7 +12509,13 @@
    "nombre_comun": "Algodón de seda",
    "grupo": "FLORA",
    "origen": "CEEEI",
-   "ambito_invasora": "Canarias"
+   "ambito_invasora": "Canarias",
+   "ambito": {
+    "incluye": [
+     "CANARIAS"
+    ],
+    "excluye": []
+   }
   },
   {
    "nombre_cientifico": "Carpobrotus acinaciformis",
@@ -12220,7 +12526,13 @@
    "nombre_comun": "Hierba del cuchillo, uña de gato, uña de león",
    "grupo": "FLORA",
    "origen": "CEEEI",
-   "ambito_invasora": "Excepto Canarias"
+   "ambito_invasora": "Excepto Canarias",
+   "ambito": {
+    "incluye": [],
+    "excluye": [
+     "CANARIAS"
+    ]
+   }
   },
   {
    "nombre_cientifico": "Carpobrotus edulis",
@@ -12241,7 +12553,14 @@
    "nombre_comun": "Césped kikuyu, Quicuyo",
    "grupo": "FLORA",
    "origen": "CEEEI",
-   "ambito_invasora": "Canarias y Baleares"
+   "ambito_invasora": "Canarias y Baleares",
+   "ambito": {
+    "incluye": [
+     "CANARIAS",
+     "BALEARES"
+    ],
+    "excluye": []
+   }
   },
   {
    "nombre_cientifico": "Cenchrus purpureus",
@@ -12252,7 +12571,13 @@
    "nombre_comun": "Pasto de elefante",
    "grupo": "FLORA",
    "origen": "CEEEI",
-   "ambito_invasora": "Canarias"
+   "ambito_invasora": "Canarias",
+   "ambito": {
+    "incluye": [
+     "CANARIAS"
+    ],
+    "excluye": []
+   }
   },
   {
    "nombre_cientifico": "Cenchrus setaceus",
@@ -12273,7 +12598,13 @@
    "nombre_comun": "Rabogato albino",
    "grupo": "FLORA",
    "origen": "CEEEI",
-   "ambito_invasora": "Baleares"
+   "ambito_invasora": "Baleares",
+   "ambito": {
+    "incluye": [
+     "BALEARES"
+    ],
+    "excluye": []
+   }
   },
   {
    "nombre_cientifico": "Centranthus ruber",
@@ -12284,7 +12615,13 @@
    "nombre_comun": "Hierba de San Jorge",
    "grupo": "FLORA",
    "origen": "CEEEI",
-   "ambito_invasora": "Canarias"
+   "ambito_invasora": "Canarias",
+   "ambito": {
+    "incluye": [
+     "CANARIAS"
+    ],
+    "excluye": []
+   }
   },
   {
    "nombre_cientifico": "Cotula coronopifolia",
@@ -12295,7 +12632,13 @@
    "nombre_comun": "Cotula",
    "grupo": "FLORA",
    "origen": "CEEEI",
-   "ambito_invasora": "Baleares"
+   "ambito_invasora": "Baleares",
+   "ambito": {
+    "incluye": [
+     "BALEARES"
+    ],
+    "excluye": []
+   }
   },
   {
    "nombre_cientifico": "Crassula helmsii",
@@ -12316,7 +12659,13 @@
    "nombre_comun": "Helecho acebo",
    "grupo": "FLORA",
    "origen": "CEEEI",
-   "ambito_invasora": "Canarias"
+   "ambito_invasora": "Canarias",
+   "ambito": {
+    "incluye": [
+     "CANARIAS"
+    ],
+    "excluye": []
+   }
   },
   {
    "nombre_cientifico": "Cytisus scoparius",
@@ -12327,7 +12676,13 @@
    "nombre_comun": "Retama negra",
    "grupo": "FLORA",
    "origen": "CEEEI",
-   "ambito_invasora": "Canarias"
+   "ambito_invasora": "Canarias",
+   "ambito": {
+    "incluye": [
+     "CANARIAS"
+    ],
+    "excluye": []
+   }
   },
   {
    "nombre_cientifico": "Egeria densa",
@@ -12368,7 +12723,13 @@
    "nombre_comun": "Amapola de California, dedal de oro",
    "grupo": "FLORA",
    "origen": "CEEEI",
-   "ambito_invasora": "Canarias"
+   "ambito_invasora": "Canarias",
+   "ambito": {
+    "incluye": [
+     "CANARIAS"
+    ],
+    "excluye": []
+   }
   },
   {
    "nombre_cientifico": "Fallopia baldschuanica",
@@ -12389,7 +12750,13 @@
    "nombre_comun": "Pitera abierta",
    "grupo": "FLORA",
    "origen": "CEEEI",
-   "ambito_invasora": "Canarias"
+   "ambito_invasora": "Canarias",
+   "ambito": {
+    "incluye": [
+     "CANARIAS"
+    ],
+    "excluye": []
+   }
   },
   {
    "nombre_cientifico": "Hedychium gardnerianum",
@@ -12440,7 +12807,14 @@
    "nombre_comun": "Campanilla morada, batatilla de Indias",
    "grupo": "FLORA",
    "origen": "CEEEI",
-   "ambito_invasora": "Canarias y Baleares"
+   "ambito_invasora": "Canarias y Baleares",
+   "ambito": {
+    "incluye": [
+     "CANARIAS",
+     "BALEARES"
+    ],
+    "excluye": []
+   }
   },
   {
    "nombre_cientifico": "Leucaena leucocephala",
@@ -12451,7 +12825,13 @@
    "nombre_comun": "Aromo blanco",
    "grupo": "FLORA",
    "origen": "CEEEI",
-   "ambito_invasora": "Canarias"
+   "ambito_invasora": "Canarias",
+   "ambito": {
+    "incluye": [
+     "CANARIAS"
+    ],
+    "excluye": []
+   }
   },
   {
    "nombre_cientifico": "Maireana brevifolia",
@@ -12462,7 +12842,13 @@
    "nombre_comun": "Mato azul",
    "grupo": "FLORA",
    "origen": "CEEEI",
-   "ambito_invasora": "Canarias"
+   "ambito_invasora": "Canarias",
+   "ambito": {
+    "incluye": [
+     "CANARIAS"
+    ],
+    "excluye": []
+   }
   },
   {
    "nombre_cientifico": "Myoporum laetum",
@@ -12493,7 +12879,13 @@
    "nombre_comun": "Flechilla",
    "grupo": "FLORA",
    "origen": "CEEEI",
-   "ambito_invasora": "Canarias"
+   "ambito_invasora": "Canarias",
+   "ambito": {
+    "incluye": [
+     "CANARIAS"
+    ],
+    "excluye": []
+   }
   },
   {
    "nombre_cientifico": "Nicotiana glauca",
@@ -12505,6 +12897,12 @@
    "grupo": "FLORA",
    "origen": "CEEEI",
    "ambito_invasora": "Canarias",
+   "ambito": {
+    "incluye": [
+     "CANARIAS"
+    ],
+    "excluye": []
+   },
    "nota": "Observación del Excel de invasoras: Se declara nula la inclusión (del 2013) de la especie de flora Nicotiana glauca por Sentencia TS de 21 de enero de 2015. Con la publicación del Real Decreto 216/2019, de 29 de marzo la especie queda incluida con ámbito de aplicación Canarias."
   },
   {
@@ -12546,7 +12944,14 @@
    "nombre_comun": "Chumbera",
    "grupo": "FLORA",
    "origen": "CEEEI",
-   "ambito_invasora": "Península Ibérica y Baleares"
+   "ambito_invasora": "Península Ibérica y Baleares",
+   "ambito": {
+    "incluye": [
+     "PENINSULA",
+     "BALEARES"
+    ],
+    "excluye": []
+   }
   },
   {
    "nombre_cientifico": "Oxalis pes-caprae",
@@ -12597,7 +13002,13 @@
    "nombre_comun": "Palmera datilera",
    "grupo": "FLORA",
    "origen": "CEEEI",
-   "ambito_invasora": "Canarias"
+   "ambito_invasora": "Canarias",
+   "ambito": {
+    "incluye": [
+     "CANARIAS"
+    ],
+    "excluye": []
+   }
   },
   {
    "nombre_cientifico": "Pistia stratiotes",
@@ -12628,7 +13039,13 @@
    "nombre_comun": "Tartaguero",
    "grupo": "FLORA",
    "origen": "CEEEI",
-   "ambito_invasora": "Canarias"
+   "ambito_invasora": "Canarias",
+   "ambito": {
+    "incluye": [
+     "CANARIAS"
+    ],
+    "excluye": []
+   }
   },
   {
    "nombre_cientifico": "Senecio inaequidens",
@@ -12679,7 +13096,13 @@
    "nombre_comun": "Retama de olor",
    "grupo": "FLORA",
    "origen": "CEEEI",
-   "ambito_invasora": "Canarias"
+   "ambito_invasora": "Canarias",
+   "ambito": {
+    "incluye": [
+     "CANARIAS"
+    ],
+    "excluye": []
+   }
   },
   {
    "nombre_cientifico": "Stenotaphrum secundatum",
@@ -12710,7 +13133,13 @@
    "nombre_comun": "Tojo",
    "grupo": "FLORA",
    "origen": "CEEEI",
-   "ambito_invasora": "Canarias"
+   "ambito_invasora": "Canarias",
+   "ambito": {
+    "incluye": [
+     "CANARIAS"
+    ],
+    "excluye": []
+   }
   },
   {
    "nombre_cientifico": "Lissachatina fulica",
@@ -12921,7 +13350,13 @@
    "nombre_comun": "Araña roja, Disdera invasora",
    "grupo": "ARTRÓPODOS NO CRUSTÁCEOS",
    "origen": "CEEEI",
-   "ambito_invasora": "Canarias"
+   "ambito_invasora": "Canarias",
+   "ambito": {
+    "incluye": [
+     "CANARIAS"
+    ],
+    "excluye": []
+   }
   },
   {
    "nombre_cientifico": "Harmonia axyridis",
@@ -13012,7 +13447,13 @@
    "nombre_comun": "Milpiés portugués, milpiés cardador, milpiés invasor",
    "grupo": "ARTRÓPODOS NO CRUSTÁCEOS",
    "origen": "CEEEI",
-   "ambito_invasora": "Canarias"
+   "ambito_invasora": "Canarias",
+   "ambito": {
+    "incluye": [
+     "CANARIAS"
+    ],
+    "excluye": []
+   }
   },
   {
    "nombre_cientifico": "Paratrechina longicornis",
@@ -13094,7 +13535,13 @@
    "nombre_comun": "Cochinita común",
    "grupo": "CRUSTÁCEOS",
    "origen": "CEEEI",
-   "ambito_invasora": "Canarias"
+   "ambito_invasora": "Canarias",
+   "ambito": {
+    "incluye": [
+     "CANARIAS"
+    ],
+    "excluye": []
+   }
   },
   {
    "nombre_cientifico": "Carcinus maenas",
@@ -13105,7 +13552,13 @@
    "nombre_comun": "Cangrejo atlántico, cangrejo verde",
    "grupo": "CRUSTÁCEOS",
    "origen": "CEEEI",
-   "ambito_invasora": "Canarias"
+   "ambito_invasora": "Canarias",
+   "ambito": {
+    "incluye": [
+     "CANARIAS"
+    ],
+    "excluye": []
+   }
   },
   {
    "nombre_cientifico": "Cherax destructor",
@@ -13176,7 +13629,13 @@
    "nombre_comun": null,
    "grupo": "CRUSTÁCEOS",
    "origen": "CEEEI",
-   "ambito_invasora": "Excepto Canarias"
+   "ambito_invasora": "Excepto Canarias",
+   "ambito": {
+    "incluye": [],
+    "excluye": [
+     "CANARIAS"
+    ]
+   }
   },
   {
    "nombre_cientifico": "Procambarus clarkii",
@@ -13490,6 +13949,12 @@
    "grupo": "REPTILES",
    "origen": "CEEEI",
    "ambito_invasora": "Baleares",
+   "ambito": {
+    "incluye": [
+     "BALEARES"
+    ],
+    "excluye": []
+   },
    "nota": "BOE: Elaphe guttata (Linnaeus, 1766). -> actualizado: Pantherophis guttatus (Linnaeus, 1766); revisar equivalencia."
   },
   {
@@ -13733,6 +14198,12 @@
    "grupo": "MAMÍFEROS",
    "origen": "CEEEI",
    "ambito_invasora": "Canarias",
+   "ambito": {
+    "incluye": [
+     "CANARIAS"
+    ],
+    "excluye": []
+   },
    "nota": "BOE: Ovis musimon Pallas, 1762. -> actualizado: Ovis gmelini Blyth, 1841; revisar equivalencia."
   },
   {
@@ -13764,7 +14235,13 @@
    "nombre_comun": "Rata parda",
    "grupo": "MAMÍFEROS",
    "origen": "CEEEI",
-   "ambito_invasora": "Canarias"
+   "ambito_invasora": "Canarias",
+   "ambito": {
+    "incluye": [
+     "CANARIAS"
+    ],
+    "excluye": []
+   }
   },
   {
    "nombre_cientifico": "Rattus rattus",
@@ -13775,7 +14252,13 @@
    "nombre_comun": "Rata negra",
    "grupo": "MAMÍFEROS",
    "origen": "CEEEI",
-   "ambito_invasora": "Canarias"
+   "ambito_invasora": "Canarias",
+   "ambito": {
+    "incluye": [
+     "CANARIAS"
+    ],
+    "excluye": []
+   }
   }
  ],
  "ultima_norma_ceeei_en_excel": "Orden TED/1096/2026",
@@ -13787,6 +14270,7 @@
     "INVASORA"
    ],
    "ambito": null,
+   "ambito_normalizado": null,
    "texto_original": "Azolla spp.",
    "nota": null
   },
@@ -13797,6 +14281,7 @@
     "INVASORA"
    ],
    "ambito": null,
+   "ambito_normalizado": null,
    "texto_original": "Cortaderia spp.",
    "nota": "Se amplía el ámibito de aplicación a toda España con la publicación del Real Decreto 216/2019"
   },
@@ -13807,8 +14292,18 @@
     "INVASORA"
    ],
    "ambito": null,
+   "ambito_normalizado": null,
    "texto_original": "Cylindropuntia spp. [incluye Austrocylindropuntia cylindrica, A. floccosa, A. pachypus, A. shaferi, A. subulata, A. verschaffeltii y A. vestita]1",
-   "nota": "[incluye Austrocylindropuntia cylindrica, A. floccosa, A. pachypus, A. shaferi, A. subulata, A. verschaffeltii y A. vestita]\nSe incluye precisión taxonómica con la publicación de la Orden TED/1126/2020"
+   "nota": "[incluye Austrocylindropuntia cylindrica, A. floccosa, A. pachypus, A. shaferi, A. subulata, A. verschaffeltii y A. vestita]\nSe incluye precisión taxonómica con la publicación de la Orden TED/1126/2020",
+   "especies_incluidas": [
+    "Austrocylindropuntia cylindrica",
+    "Austrocylindropuntia floccosa",
+    "Austrocylindropuntia pachypus",
+    "Austrocylindropuntia shaferi",
+    "Austrocylindropuntia subulata",
+    "Austrocylindropuntia verschaffeltii",
+    "Austrocylindropuntia vestita"
+   ]
   },
   {
    "rango": "genero",
@@ -13817,8 +14312,12 @@
     "INVASORA"
    ],
    "ambito": null,
+   "ambito_normalizado": null,
    "texto_original": "Hydrocharis spp L. (Excepto Hydrocharis morsus-ranae L.)",
-   "nota": "(Excepto Hydrocharis morsus-ranae L.)"
+   "nota": "(Excepto Hydrocharis morsus-ranae L.)",
+   "excepciones": [
+    "Hydrocharis morsus-ranae"
+   ]
   },
   {
    "rango": "genero",
@@ -13827,8 +14326,12 @@
     "INVASORA"
    ],
    "ambito": null,
+   "ambito_normalizado": null,
    "texto_original": "Ludwigia spp. [Excepto L. palustris (L.) Elliott].",
-   "nota": "[Excepto L. palustris (L.) Elliott]"
+   "nota": "[Excepto L. palustris (L.) Elliott]",
+   "excepciones": [
+    "Ludwigia palustris"
+   ]
   },
   {
    "rango": "genero",
@@ -13837,6 +14340,7 @@
     "INVASORA"
    ],
    "ambito": null,
+   "ambito_normalizado": null,
    "texto_original": "Salvinia spp.",
    "nota": null
   },
@@ -13847,8 +14351,20 @@
     "INVASORA"
    ],
    "ambito": null,
+   "ambito_normalizado": null,
    "texto_original": "Familia Ampullariidae J. E. Gray 1824.2",
-   "nota": "En esta familia se incluyen las especies de los géneros Afropomus, Asolene, Felipponea, Forbesopomus, Lanistes, Marisa, Pila, Pomacea y Saulea"
+   "nota": "En esta familia se incluyen las especies de los géneros Afropomus, Asolene, Felipponea, Forbesopomus, Lanistes, Marisa, Pila, Pomacea y Saulea",
+   "generos_incluidos": [
+    "Afropomus",
+    "Asolene",
+    "Felipponea",
+    "Forbesopomus",
+    "Lanistes",
+    "Marisa",
+    "Pila",
+    "Pomacea",
+    "Saulea"
+   ]
   },
   {
    "rango": "genero",
@@ -13857,8 +14373,11 @@
     "INVASORA"
    ],
    "ambito": null,
+   "ambito_normalizado": null,
    "texto_original": "Monochamus spp. (especies no europeas).",
-   "nota": "(especies no europeas)"
+   "nota": "(especies no europeas)",
+   "requiere_lista_manual": true,
+   "motivo_revision": "La condición de especie no europea requiere una lista curada."
   },
   {
    "rango": "genero",
@@ -13867,8 +14386,11 @@
     "INVASORA"
    ],
    "ambito": null,
+   "ambito_normalizado": null,
    "texto_original": "Vespa spp. (especies no europeas ).",
-   "nota": "(especies no europeas )"
+   "nota": "(especies no europeas )",
+   "requiere_lista_manual": true,
+   "motivo_revision": "La condición de especie no europea requiere una lista curada."
   },
   {
    "rango": "genero",
@@ -13877,6 +14399,7 @@
     "INVASORA"
    ],
    "ambito": null,
+   "ambito_normalizado": null,
    "texto_original": "Channa spp.",
    "nota": null
   },
@@ -13887,8 +14410,17 @@
     "INVASORA"
    ],
    "ambito": "Canarias y todo el archipiélago balear",
+   "ambito_normalizado": {
+    "incluye": [
+     "CANARIAS",
+     "BALEARES"
+    ],
+    "excluye": []
+   },
    "texto_original": "Todas las especies de la Familia Colubridae sensu lato.4",
-   "nota": "En esta familia se incluyen las especies de los géneros Adelophis, Adelphicos, Aeluroglena, Afronatrix, Ahaetulla, Alsophis, Amastridium, Amnesteophis, Amphiesma, Amphiesmoides, Anoplohydrus, Apostolepis, Aprosdoketophis, Arcanumophis, Archelaphe, Argyrogena, Arizona, Arrhyton, Aspidura, Atractus, Atretium, Baliodryas, Bamanophis, Blythia, Bogertophis, Boiga, Boiruna, Borikenophis, Caaeteboia, Calamaria, Calamodontophis, Calamorhabdium, Caraiba, Carphophis, Cemophora, Cenaspis, Cercophis, Chapinophis, Chersodromus, Chironius, Chlorosoma, Chrysopelea, Clelia, Clonophis, Coelognathus, Collorhabdium, Coluber, Colubroelaps, Coniophanes, Conophis, Conopsis, Contia, Coronelaps, Coronella, Crisantophis, Crotaphopeltis, Cryophis, Cubophis, Dasypeltis, Dendrelaphis, Dendrophidion, Diadophis, Diaphorolepis, Dipsadoboa, Dipsas, Dispholidus, Ditaxodon, Dolichophis, Drepanoides, Drymarchon, Drymobius, Drymoluber, Dryophiops, Echinanthera, Eirenis, Elaphe, Elapoidis, Elapomorphus, Emmochliophis, Enuliophis, Enulius, Erythrolamprus, Etheridgeum, Euprepiophis, Eutrachelophis, Farancia, Ficimia, Fowlea, Geagras, Geophis, Gomesophis, Gongylosoma, Gonyosoma, Grayia, Gyalopion, Haitiophis, Haldea, Hapsidophrys, Hebius, Helicops, Helophis, Hemerophis, Hemorrhois, Herpetoreas, Heterodon, Hierophis, Hydrablabes, Hydraethiops, Hydrodynastes, Hydromorphus, Hydrops, Hypsiglena, Hypsirrhynchus, Ialtris, Iguanognathus, Imantoides, Incaspis, Isanophis, Lampropeltis, Leptodeira, Leptodrymus, Leptophis, Limnophis, Liodytes, Lioheterophis, Liopeltis, Lycodon, Lycognathophis, Lygophis, Lytorhynchus, Macrocalamus, Macroprotodon, Magliophis, Manolepis, Masticophis, Mastigodryas, Meizodon, Mopanveldophis, Muhtarophis, Mussurana, Natriciteres, Natrix, Nerodia, Ninia, Nothopsis, Oligodon, Omoadiphas, Oocatochus, Opheodrys, Opisthotropis, Oreocalamus, Oreocryptophis, Orientocoluber, Oxybelis, Oxyrhopus, Palusophis, Pantherophis, Paraphimophis, Paratapinophis, Persiophis, Phalotris, Philodryas, Phimophis Philothamnus, Phrynonax, Phyllorhynchus, Pituophis, Plagiopholis, Platyceps, Plesiodipsas, Pliocercus, Proahaetulla, Pseudagkistrodon, Pseudalsophis, Pseudelaphe, Pseudoboa, Pseudoeryx, Pseudoficimia, Pseudoleptodeira, Pseudorabdion, Pseudotomodon, Pseudoxenodon, Psomophis, Ptyas, Ptychophis, Rabdion, Regina, Rhabdophis, Rhabdops, Rhachidelus, Rhadinaea, Rhadinella, Rhadinophanes, Rhamnophis, Rhinobothryum, Rhinocheilus, Rhynchocalamus, Rodriguesophis, Salvadora, Saphenophis, Scaphiodontophis, Scaphiophis, Scolecophis, Senticolus, Sibon, Sibynophis, Simophis, Siphlophis, Smithophis, Sonora, Sordellina, Spalerosophis, Spilotes, Stegonotus, Stenorrhina, Stichophanes, Storeria, Symphimus, Sympholis, Synophis, Tachymenis, Taeniophallus, Tantalophis, Tantilla, Tantillita, Telescopus, Tetralepis, Thamnodynastes, Thamnophis, Thelotornis, Thermophis, Thrasops, Tomodon, Toxicodryas, Trachischium, Tretanorhinus, Trimerodytes, Trimetopon, Trimorphodon, Tropidoclonion, Tropidodipsas, Tropidodryas, Tropidonophis, Uromacer, Urotheca, Virginia, Wallaceophis, Xenelaphis, Xenochrophis, Xenodon, Xenopholis, Xenoxybelis, Xyelodontophis y Zamenis"
+   "nota": "En esta familia se incluyen las especies de los géneros Adelophis, Adelphicos, Aeluroglena, Afronatrix, Ahaetulla, Alsophis, Amastridium, Amnesteophis, Amphiesma, Amphiesmoides, Anoplohydrus, Apostolepis, Aprosdoketophis, Arcanumophis, Archelaphe, Argyrogena, Arizona, Arrhyton, Aspidura, Atractus, Atretium, Baliodryas, Bamanophis, Blythia, Bogertophis, Boiga, Boiruna, Borikenophis, Caaeteboia, Calamaria, Calamodontophis, Calamorhabdium, Caraiba, Carphophis, Cemophora, Cenaspis, Cercophis, Chapinophis, Chersodromus, Chironius, Chlorosoma, Chrysopelea, Clelia, Clonophis, Coelognathus, Collorhabdium, Coluber, Colubroelaps, Coniophanes, Conophis, Conopsis, Contia, Coronelaps, Coronella, Crisantophis, Crotaphopeltis, Cryophis, Cubophis, Dasypeltis, Dendrelaphis, Dendrophidion, Diadophis, Diaphorolepis, Dipsadoboa, Dipsas, Dispholidus, Ditaxodon, Dolichophis, Drepanoides, Drymarchon, Drymobius, Drymoluber, Dryophiops, Echinanthera, Eirenis, Elaphe, Elapoidis, Elapomorphus, Emmochliophis, Enuliophis, Enulius, Erythrolamprus, Etheridgeum, Euprepiophis, Eutrachelophis, Farancia, Ficimia, Fowlea, Geagras, Geophis, Gomesophis, Gongylosoma, Gonyosoma, Grayia, Gyalopion, Haitiophis, Haldea, Hapsidophrys, Hebius, Helicops, Helophis, Hemerophis, Hemorrhois, Herpetoreas, Heterodon, Hierophis, Hydrablabes, Hydraethiops, Hydrodynastes, Hydromorphus, Hydrops, Hypsiglena, Hypsirrhynchus, Ialtris, Iguanognathus, Imantoides, Incaspis, Isanophis, Lampropeltis, Leptodeira, Leptodrymus, Leptophis, Limnophis, Liodytes, Lioheterophis, Liopeltis, Lycodon, Lycognathophis, Lygophis, Lytorhynchus, Macrocalamus, Macroprotodon, Magliophis, Manolepis, Masticophis, Mastigodryas, Meizodon, Mopanveldophis, Muhtarophis, Mussurana, Natriciteres, Natrix, Nerodia, Ninia, Nothopsis, Oligodon, Omoadiphas, Oocatochus, Opheodrys, Opisthotropis, Oreocalamus, Oreocryptophis, Orientocoluber, Oxybelis, Oxyrhopus, Palusophis, Pantherophis, Paraphimophis, Paratapinophis, Persiophis, Phalotris, Philodryas, Phimophis Philothamnus, Phrynonax, Phyllorhynchus, Pituophis, Plagiopholis, Platyceps, Plesiodipsas, Pliocercus, Proahaetulla, Pseudagkistrodon, Pseudalsophis, Pseudelaphe, Pseudoboa, Pseudoeryx, Pseudoficimia, Pseudoleptodeira, Pseudorabdion, Pseudotomodon, Pseudoxenodon, Psomophis, Ptyas, Ptychophis, Rabdion, Regina, Rhabdophis, Rhabdops, Rhachidelus, Rhadinaea, Rhadinella, Rhadinophanes, Rhamnophis, Rhinobothryum, Rhinocheilus, Rhynchocalamus, Rodriguesophis, Salvadora, Saphenophis, Scaphiodontophis, Scaphiophis, Scolecophis, Senticolus, Sibon, Sibynophis, Simophis, Siphlophis, Smithophis, Sonora, Sordellina, Spalerosophis, Spilotes, Stegonotus, Stenorrhina, Stichophanes, Storeria, Symphimus, Sympholis, Synophis, Tachymenis, Taeniophallus, Tantalophis, Tantilla, Tantillita, Telescopus, Tetralepis, Thamnodynastes, Thamnophis, Thelotornis, Thermophis, Thrasops, Tomodon, Toxicodryas, Trachischium, Tretanorhinus, Trimerodytes, Trimetopon, Trimorphodon, Tropidoclonion, Tropidodipsas, Tropidodryas, Tropidonophis, Uromacer, Urotheca, Virginia, Wallaceophis, Xenelaphis, Xenochrophis, Xenodon, Xenopholis, Xenoxybelis, Xyelodontophis y Zamenis",
+   "requiere_revision_manual": true,
+   "motivo_revision": "El BOE exceptúa especies nativas en Mallorca y Menorca; revisar la isla y la especie."
   },
   {
    "rango": "genero",
@@ -13897,8 +14429,12 @@
     "INVASORA"
    ],
    "ambito": null,
+   "ambito_normalizado": null,
    "texto_original": "Mauremys spp. Ritgen, 1828. (Excepto Mauremys leprosa (Galápago leproso)6",
-   "nota": "(Excepto Mauremys leprosa (Galápago leproso)"
+   "nota": "(Excepto Mauremys leprosa (Galápago leproso)",
+   "excepciones": [
+    "Mauremys leprosa"
+   ]
   },
   {
    "rango": "genero",
@@ -13907,6 +14443,7 @@
     "INVASORA"
    ],
    "ambito": null,
+   "ambito_normalizado": null,
    "texto_original": "Pseudemys spp. Gray, 1856.7",
    "nota": null
   },
@@ -13917,6 +14454,7 @@
     "INVASORA"
    ],
    "ambito": null,
+   "ambito_normalizado": null,
    "texto_original": "Acridotheres spp.",
    "nota": null
   },
@@ -13927,6 +14465,7 @@
     "INVASORA"
    ],
    "ambito": null,
+   "ambito_normalizado": null,
    "texto_original": "Estrilda spp.",
    "nota": null
   },
@@ -13937,6 +14476,7 @@
     "INVASORA"
    ],
    "ambito": null,
+   "ambito_normalizado": null,
    "texto_original": "Euplectes spp.",
    "nota": null
   },
@@ -13947,6 +14487,7 @@
     "INVASORA"
    ],
    "ambito": null,
+   "ambito_normalizado": null,
    "texto_original": "Ploceus spp.",
    "nota": null
   },
@@ -13957,8 +14498,12 @@
     "INVASORA"
    ],
    "ambito": null,
+   "ambito_normalizado": null,
    "texto_original": "Familia Herpestidae Bonaparte, 1845 (Excepto Herpestes ichneumon)3",
-   "nota": "(Excepto Herpestes ichneumon)\nEn esta familia se incluyen las especies de los géneros Atilax, Bdeogale, Crossarchus, Cynictis, Dologale, Galerella, Helogale, Herpestes, Ichneumia, Liberiictis, Mungos, Paracynictis, Rhynchogale y Suricata"
+   "nota": "(Excepto Herpestes ichneumon)\nEn esta familia se incluyen las especies de los géneros Atilax, Bdeogale, Crossarchus, Cynictis, Dologale, Galerella, Helogale, Herpestes, Ichneumia, Liberiictis, Mungos, Paracynictis, Rhynchogale y Suricata",
+   "excepciones": [
+    "Herpestes ichneumon"
+   ]
   },
   {
    "rango": "genero",
@@ -13967,6 +14512,7 @@
     "INVASORA"
    ],
    "ambito": null,
+   "ambito_normalizado": null,
    "texto_original": "Nasua spp.",
    "nota": null
   },
@@ -13977,8 +14523,13 @@
     "INVASORA"
    ],
    "ambito": null,
+   "ambito_normalizado": null,
    "texto_original": "Familia Sciuridae Hemprich, 1820 (Excepto Sciurus vulgaris y Marmota marmota)5",
-   "nota": "(Excepto Sciurus vulgaris y Marmota marmota)\nEn esta familia se incluyen las especies de los géneros Aeretes, Aeromys, Ammospermophilus, Atlantoxerus, Belomys, Biswamoyopterus, Callosciurus, Cynomys, Dremomys, Epixerus, Eupetaurus, Exilisciurus, Funambulus, Funisciurus, Glaucomys, Glyphotes, Heliosciurus, Hylopetes, Hyosciurus, Iomys, Lariscus, Marmota, Menetes, Microsciurus, Myosciurus, Nannosciurus, Paraxerus, Peteurillus, Petaurista, Petinomys, Prosciurillus, Protoxerus, Pteromys, Pteromyscus, Ratufa, Rheithrosciurus, Rhinosciurus, Rubrisciurus, Sciurillus, Sciurotamias, Sciurus, Spermophilopsis, Spermophilus, Sundasciurus, Syntheosciurus, Tamias, Tamiasciurus, Tamiops, Trogopterus y Xerus"
+   "nota": "(Excepto Sciurus vulgaris y Marmota marmota)\nEn esta familia se incluyen las especies de los géneros Aeretes, Aeromys, Ammospermophilus, Atlantoxerus, Belomys, Biswamoyopterus, Callosciurus, Cynomys, Dremomys, Epixerus, Eupetaurus, Exilisciurus, Funambulus, Funisciurus, Glaucomys, Glyphotes, Heliosciurus, Hylopetes, Hyosciurus, Iomys, Lariscus, Marmota, Menetes, Microsciurus, Myosciurus, Nannosciurus, Paraxerus, Peteurillus, Petaurista, Petinomys, Prosciurillus, Protoxerus, Pteromys, Pteromyscus, Ratufa, Rheithrosciurus, Rhinosciurus, Rubrisciurus, Sciurillus, Sciurotamias, Sciurus, Spermophilopsis, Spermophilus, Sundasciurus, Syntheosciurus, Tamias, Tamiasciurus, Tamiops, Trogopterus y Xerus",
+   "excepciones": [
+    "Sciurus vulgaris",
+    "Marmota marmota"
+   ]
   }
  ]
 }

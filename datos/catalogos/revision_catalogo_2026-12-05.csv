@@ -9,10 +9,12 @@
 866,FLORA,Ceropegia dichotoma subsp. krainzii (Svent.) Bruyns,Ceropegia dichotoma,LESRPE,,SUBESPECIE,"Omitida: GBIF asignaría el speciesKey de Ceropegia dichotoma, marcando toda la especie."
 926,FLORA,Ilex perado subsp. lopezlilloi (G.Kunkel) A.Hansen & Sunding,Ilex perado,En peligro de extinción,,SUBESPECIE,"Omitida: GBIF asignaría el speciesKey de Ilex perado, marcando toda la especie."
 157,FLORA,Cheirolophus sventenii subsp. gracilis A.Santos,Cheirolophus sventenii,En peligro de extinción,,SUBESPECIE,"Omitida: GBIF asignaría el speciesKey de Cheirolophus sventenii, marcando toda la especie."
+1391,FLORA,Pericallis appendiculata (L.f.) B.Nord.,Pericallis appendiculata,En peligro de extinción,Gran Canaria,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
 795,FLORA,Tephroseris balbisiana subsp. elodes (DC.) P. Vargas & Luceño,Tephroseris balbisiana,En peligro de extinción,,SUBESPECIE,"Omitida: GBIF asignaría el speciesKey de Tephroseris balbisiana, marcando toda la especie."
 33079,FLORA,"Iberodes littoralis subsp. gallaecica (M. Laínz) M. Serrano, R. Carbajal & S. Ortiz",Iberodes littoralis,En peligro de extinción,,SUBESPECIE,"Omitida: GBIF asignaría el speciesKey de Iberodes littoralis, marcando toda la especie."
 3616,FLORA,Cistus heterophyllus subsp. carthaginensis (Pau) M.B.Crespo & Mateo,Cistus heterophyllus,En peligro de extinción,,SUBESPECIE,"Omitida: GBIF asignaría el speciesKey de Cistus heterophyllus, marcando toda la especie."
 1716,FLORA,Coincya rupestris Porta & Rigo ex Rouy subsp. rupestris,Coincya rupestris,En peligro de extinción,,SUBESPECIE,"Omitida: GBIF asignaría el speciesKey de Coincya rupestris, marcando toda la especie."
+3911,FLORA,Cymodocea nodosa (Ucria) Asch.,Cymodocea nodosa,LESRPE,Mediterráneo y Atlántico de la Península Ibérica,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
 4509,FLORA,Euphorbia nevadensis Boiss. & Reut. subsp. nevadensis,Euphorbia nevadensis,LESRPE,,SUBESPECIE,"Omitida: GBIF asignaría el speciesKey de Euphorbia nevadensis, marcando toda la especie."
 1339,FLORA,Teline rosmarinifolia Webb & Berthel. subsp. rosmarinifolia,Teline rosmarinifolia,LESRPE,,SUBESPECIE,"Omitida: GBIF asignaría el speciesKey de Teline rosmarinifolia, marcando toda la especie."
 24289,FLORA,Teline rosmarinifolia subsp. eurifolia del Arco,Teline rosmarinifolia,En peligro de extinción,,SUBESPECIE,"Omitida: GBIF asignaría el speciesKey de Teline rosmarinifolia, marcando toda la especie."
@@ -33,25 +35,105 @@
 9336,FLORA,Veronica micrantha Hoffmanns. & Link,Veronica micrantha,LESRPE,,OBSERVACION_EXCEL,Familia Plantaginaceae (antes Scrophulariaceae en RD 139/2011)
 24238,FLORA,Festuca yvesii subsp. summilusitana (Franco & Rocha Afonso) Mart.-Sagarra & Devesa,Festuca yvesii,LESRPE,,SUBESPECIE,"Omitida: GBIF asignaría el speciesKey de Festuca yvesii, marcando toda la especie."
 372,FLORA,Holcus annuus subsp. duriensis (P. Silva) Franco & Rocha Afonso,Holcus annuus,LESRPE,,SUBESPECIE,"Omitida: GBIF asignaría el speciesKey de Holcus annuus, marcando toda la especie."
+7303,FLORA,Posidonia oceanica (L.) Delile,Posidonia oceanica,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
 2243,FLORA,Aquilegia pyrenaica subsp. cazorlensis (Heywood) Galiano & Rivas Mart.,Aquilegia pyrenaica,En peligro de extinción,,SUBESPECIE,"Omitida: GBIF asignaría el speciesKey de Aquilegia pyrenaica, marcando toda la especie."
 7652,FLORA,Reseda jacquinii Rchb.,Reseda jacquinii,Vulnerable,,RANGO_DISCREPANTE,"La norma lista una subespecie, pero el nombre actualizado es una especie; se incluye a nivel de especie. Confirmar en el BOE."
 758,FLORA,Solanum vespertilio subsp. doramae Marrero Rodr. & Gonz.-Martín,Solanum vespertilio,En peligro de extinción,,SUBESPECIE,"Omitida: GBIF asignaría el speciesKey de Solanum vespertilio, marcando toda la especie."
+9444,FLORA,Zostera marina L.,Zostera marina,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+9445,FLORA,Nanozostera noltei (Hornem.) Toml. & Posl.,Nanozostera noltei,LESRPE,Mediterráneo y Atlántico de la Península Ibérica,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+12471,FLORA,Caulerpa prolifera (Forsskál) J.V.Lamouroux,Caulerpa prolifera,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+13796,FLORA,Gymnogongrus crenulatus (Turner) J. Agardh,Gymnogongrus crenulatus,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+13789,FLORA,Kallymenia spathulata (J. Agardh) Codomier ex Parkinson,Kallymenia spathulata,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+13296,FLORA,Lithophyllum byssoides (Lamarck) Foslie,Lithophyllum byssoides,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+36627,FLORA,"Ptilophora dentata (Kützing) Alongi, Cormaci & G. Furnari",Ptilophora dentata,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+13366,FLORA,Schimmelmannia schousboei (J. Agardh) J. Agardh,Schimmelmannia schousboei,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+13821,FLORA,Sphaerococcus rhizophylloides J.J. Rodríguez y Femenías,Sphaerococcus rhizophylloides,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+24290,FLORA,"Tenarea tortuosa (Esper) Me.Lemoine, 1910",Tenarea tortuosa,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+13337,FLORA,Titanoderma ramosissimum (Heydrich) Bressan et Cabioch,Titanoderma ramosissimum,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+24293,FLORA,"Titanoderma trochanter (Bory) Benhissoune, Boudouresque, Perret-Boudouresque & Verlaque",Titanoderma trochanter,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
 208082,FLORA,"Cystoseira C.Agardh,1820",,LESRPE,Mediterráneo,NOMBRE_NO_BINOMIAL,"Género, familia o híbrido: el motor necesita especie."
+13132,FLORA,Laminaria rodriguezii Bornet,Laminaria rodriguezii,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+13116,FLORA,Sargassum acinarium (Linnaeus) Setchell,Sargassum acinarium,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+13120,FLORA,Sargassum flavifolium Kützing,Sargassum flavifolium,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+13122,FLORA,Sargassum hornschuchii C. Agardh,Sargassum hornschuchii,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+13126,FLORA,Sargassum trichocarpum J. Agardh,Sargassum trichocarpum,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+24265,INVERTEBRADOS,"Pachylasma giganteum (Philippi, 1836)",Pachylasma giganteum,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+24259,INVERTEBRADOS,"Ocypode cursor (Linnaeus, 1758)",Ocypode cursor,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
 24243,INVERTEBRADOS,"Halophiloscia canariensis Dalens, 1973",,DESCATALOGADA,,DESCATALOGADA,Taxón excluido del Listado/Catálogo; no se incluye.
+22590,INVERTEBRADOS,"Charonia variegata (Lamarck, 1816)",Charonia variegata,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+22052,INVERTEBRADOS,"Cymbula safiana (Lamarck, 1819)",Cymbula safiana,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+33102,INVERTEBRADOS,"Naria spurca (Linnaeus, 1758)",Naria spurca,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+36631,INVERTEBRADOS,"Steromphala nivosa (A. Adams, 1853)",Steromphala nivosa,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+22520,INVERTEBRADOS,"Luria lurida (Linnaeus, 1758)",Luria lurida,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+34207,INVERTEBRADOS,"Episcomitra zonata (Marryat, 1819)",Episcomitra zonata,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
 70515,INVERTEBRADOS,"Patella candei candei D' Orbigny, 1840",Patella candei,En peligro de extinción,,SUBESPECIE,"Omitida: GBIF asignaría el speciesKey de Patella candei, marcando toda la especie."
+22603,INVERTEBRADOS,"Ranella olearium (Linnaeus, 1758)",Ranella olearium,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+22521,INVERTEBRADOS,"Schilderia achatidea (Gray in G. B. Sowerby I, 1837)",Schilderia achatidea,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
 77005,INVERTEBRADOS,"Theodoxus meridionalis (Philippi, 1836)",,DESCTALOGADA,,DESCATALOGADA,Taxón excluido del Listado/Catálogo; no se incluye.
+22763,INVERTEBRADOS,"Tonna galea (Linnaeus, 1758)",Tonna galea,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+22522,INVERTEBRADOS,"Zonaria pyrum (Gmelin, 1791)",Zonaria pyrum,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+21351,INVERTEBRADOS,"Lithophaga lithophaga (Linnaeus, 1758)",Lithophaga lithophaga,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+21325,INVERTEBRADOS,"Pholas dactylus Linnaeus, 1758",Pholas dactylus,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+21447,INVERTEBRADOS,"Pinna rudis Linnaeus, 1758",Pinna rudis,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
 11662,INVERTEBRADOS,"Margaritifera margaritifera (Linnaeus, 1758)",Margaritifera margaritifera,En peligro de extinción,,OBSERVACION_EXCEL,Nombre común anterior: Mejillón de río (Real Decreto 139/2011)
+20878,INVERTEBRADOS,"Ophidiaster ophidianus (Lamarck, 1816)",Ophidiaster ophidianus,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+20276,INVERTEBRADOS,"Antipathella subpinnata (Ellis & Solander, 1786)",Antipathella subpinnata,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+20266,INVERTEBRADOS,"Antipathes dichotoma Pallas, 1766",Antipathes dichotoma,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+20259,INVERTEBRADOS,"Callogorgia verticillata (Pallas, 1766)",Callogorgia verticillata,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+20375,INVERTEBRADOS,"Cladocora debilis Milne Edwards & Haime, 1849",Cladocora debilis,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+20356,INVERTEBRADOS,"Dendrophyllia cornigera (Lamarck, 1816)",Dendrophyllia cornigera,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+20358,INVERTEBRADOS,"Dendrophyllia ramea(Linnaeus, 1758)",Dendrophyllia ramea,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+27476,INVERTEBRADOS,"Desmophyllum dianthus (Esper, 1794)",Desmophyllum dianthus,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+20219,INVERTEBRADOS,"Ellisella paraplexauroides Stiasny, 1936",Ellisella paraplexauroides,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
 20235,INVERTEBRADOS,"Isidella elongata (Esper, 1794)",,,Mediterráneo,SIN_CATEGORIA,El Excel no indica categoría (suele ser una nota al pie sobre género/familia). No se incluye hasta confirmarla en el BOE.
+20274,INVERTEBRADOS,"Leiopathes glaberrima (Esper, 1792)",Leiopathes glaberrima,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+34803,INVERTEBRADOS,"Desmophyllum pertusum (Linnaeus, 1758)",Desmophyllum pertusum,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+20372,INVERTEBRADOS,"Madrepora oculata Linnaeus, 1758",Madrepora oculata,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+20283,INVERTEBRADOS,"Parantipathes larix (Esper, 1790)",Parantipathes larix,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+20394,INVERTEBRADOS,"Savalia savaglia (Bertoloni, 1819)",Savalia savaglia,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+20480,INVERTEBRADOS,"Errina aspera (Linnaeus, 1767)",Errina aspera,LESRPE,Mediterránea,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+14608,INVERTEBRADOS,"Hornera lichenoides (Linnaeus, 1758)",Hornera lichenoides,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+34208,INVERTEBRADOS,"Lycopodina hypogea (Vacelet & Boury-Esnault, 1996)",Lycopodina hypogea,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
 237523,INVERTEBRADOS,"Aplysina Nardo, 1834",,LESRPE,Mediterráneo,NOMBRE_NO_BINOMIAL,"Género, familia o híbrido: el motor necesita especie."
+24224,INVERTEBRADOS,"Axinella cannabina (Esper, 1794)",Axinella cannabina,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+24225,INVERTEBRADOS,"Axinella polypoides Schmidt, 1862",Axinella polypoides,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+24241,INVERTEBRADOS,"Geodia cydonium (Linnaeus, 1767)",Geodia cydonium,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+24267,INVERTEBRADOS,"Petrobiona massiliana Vacelet & Lévi, 1958",Petrobiona massiliana,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+32347,INVERTEBRADOS,"Sarcotragus foetidus Schmidt, 1862",Sarcotragus foetidus,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+24280,INVERTEBRADOS,"Sarcotragus pipetta (Schmidt, 1868)",Sarcotragus pipetta,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
 207981,INVERTEBRADOS,"Tethya Lamarck, 1815",,LESRPE,Mediterráneo,NOMBRE_NO_BINOMIAL,"Género, familia o híbrido: el motor necesita especie."
+11673,PECES,"Petromyzon marinus Linnaeus, 1758",Petromyzon marinus,En peligro de extinción,"Ríos Guadiana, Guadalquivir y Ebro y Cuenca Sur",AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
 201574,PECES,"Sphyrnidae Bonaparte,1840",,LESRPE,,NOMBRE_NO_BINOMIAL,"Género, familia o híbrido: el motor necesita especie."
+15982,PECES,"Galeorhinus galeus (Linnaeus, 1758)",Galeorhinus galeus,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+15994,PECES,"Carcharodon carcharias (Linnaeus, 1758)",Carcharodon carcharias,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+15995,PECES,"Isurus oxyrinchus Rafinesque, 1810",Isurus oxyrinchus,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+15997,PECES,"Lamna nasus (Bonnaterre, 1788)",Lamna nasus,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+15993,PECES,"Cetorhinus maximus (Gunnerus, 1765)",Cetorhinus maximus,LESRPE,Mediterráneo y Atlántico ibérico,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+16000,PECES,"Odontaspis ferox (Risso, 1810)",Odontaspis ferox,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
 201579,PECES,"Alopiidae Bonaparte, 1835",,LESRPE,,NOMBRE_NO_BINOMIAL,"Género, familia o híbrido: el motor necesita especie."
+95551,PECES,"Bathytoshia lata (Garman, 1880)",Bathytoshia lata,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
 16003,PECES,"Dasyatis pastinaca (Linnaeus, 1758)",,,Mediterráneo,SIN_CATEGORIA,El Excel no indica categoría (suele ser una nota al pie sobre género/familia). No se incluye hasta confirmarla en el BOE.
 34255,PECES,"Aetomylaeus bovinus (Geoffroy Saint-Hilaire, 1817)",,,Mediterráneo,SIN_CATEGORIA,El Excel no indica categoría (suele ser una nota al pie sobre género/familia). No se incluye hasta confirmarla en el BOE.
 16014,PECES,"Rhinoptera marginata (Geoffroy Saint-Hilaire, 1817)",,,Mediterráneo,SIN_CATEGORIA,El Excel no indica categoría (suele ser una nota al pie sobre género/familia). No se incluye hasta confirmarla en el BOE.
+16007,PECES,"Gymnura altavela (Linnaeus, 1758)",Gymnura altavela,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+16010,PECES,"Mobula mobular (Bonnaterre, 1788)",Mobula mobular,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+16017,PECES,"Pristis pectinata Latham, 1794",Pristis pectinata,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+16018,PECES,"Pristis pristis (Linnaeus, 1758)",Pristis pristis,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+16020,PECES,"Dipturus batis (Linnaeus, 1758)",Dipturus batis,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+16023,PECES,"Leucoraja circularis (Couch, 1838)",Leucoraja circularis,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+24250,PECES,"Leucoraja melitensis (Clark, 1926)",Leucoraja melitensis,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+16043,PECES,"Rostroraja alba (Lacepède, 1803)",Rostroraja alba,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+16045,PECES,"Rhinobatos rhinobatos (Linnaeus, 1758)",Rhinobatos rhinobatos,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+79268,PECES,"Glaucostegus cemiculus (Geoffroy Saint-Hilaire, 1817)",Glaucostegus cemiculus,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+16060,PECES,"Oxynotus centrina (Linnaeus, 1758)",Oxynotus centrina,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+16072,PECES,"Squatina aculeata Cuvier, 1829",Squatina aculeata,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+20053,PECES,"Squatina oculata Bonaparte, 1840",Squatina oculata,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+16073,PECES,"Squatina squatina (Linnaeus, 1758)",Squatina squatina,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+15917,PECES,"Hippocampus hippocampus (Linnaeus, 1758)",Hippocampus hippocampus,LESRPE,Mediterráneo y Atlántico ibérico,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
 24211,ANFIBIOS,"Discoglossus galganoi jeanneae Busack, 1986",Discoglossus galganoi,LESRPE,,SUBESPECIE,"Omitida: GBIF asignaría el speciesKey de Discoglossus galganoi, marcando toda la especie."
 16220,ANFIBIOS,"Bufotes viridis balearicus (Boettger, 1880)",Bufotes viridis,LESRPE,,SUBESPECIE,"Omitida: GBIF asignaría el speciesKey de Bufotes viridis, marcando toda la especie."
 24239,REPTILES,Gallotia galloti insulanagae Martin 1985,Gallotia galloti,Vulnerable,,SUBESPECIE,"Omitida: GBIF asignaría el speciesKey de Gallotia galloti, marcando toda la especie."
+80028,REPTILES,"Podarcis siculus (Rafinesque, 1810)",Podarcis siculus,LESRPE,Menorca,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
 32348,AVES,"Calonectris borealis (Cory, 1881)",Calonectris borealis,LESRPE,,OBSERVACION_EXCEL,En Real Decreto 139/2011 como Calonectris diomedea borealis: Nombre común anterior: Pardela cenicienta
 11166,AVES,"Calonectris diomedea diomedea Scopoli, 1769",Calonectris diomedea,Vulnerable,,SUBESPECIE,"Omitida: GBIF asignaría el speciesKey de Calonectris diomedea, marcando toda la especie."
 79207,AVES,"Phaethon aethereus mesonauta Peters, J.L.,1930",Phaethon aethereus,LESRPE,,SUBESPECIE,"Omitida: GBIF asignaría el speciesKey de Phaethon aethereus, marcando toda la especie."
@@ -61,17 +143,22 @@
 11889,AVES,"Burhinus oedicnemus distinctus (Bannerman, 1914)",Burhinus oedicnemus,Vulnerable,Canarias islas Centrales y Occidentales,SUBESPECIE,"Omitida: GBIF asignaría el speciesKey de Burhinus oedicnemus, marcando toda la especie."
 11888,AVES,"Burhinus oedicnemus insularum (Sassi, 1908)",Burhinus oedicnemus,LESRPE,Canarias islas Orientales,SUBESPECIE,"Omitida: GBIF asignaría el speciesKey de Burhinus oedicnemus, marcando toda la especie."
 28443,AVES,"Burhinus oedicnemus oedicnemus (Linnaeus, 1758)",Burhinus oedicnemus,LESRPE,Península y Baleares,SUBESPECIE,"Omitida: GBIF asignaría el speciesKey de Burhinus oedicnemus, marcando toda la especie."
+10763,AVES,"Numenius arquata (Linnaeus, 1758)",Numenius arquata,LESRPE,Excepto Galicia,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+10763,AVES,"Numenius arquata (Linnaeus, 1758)",Numenius arquata,En peligro de extinción,Galicia,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
 14085,AVES,"Chlidonias hybrida (Pallas, 1811)",Chlidonias hybrida,LESRPE,,OBSERVACION_EXCEL,Familia Laridae (antes Sternidae)
 14087,AVES,"Chlidonias leucopterus (Temminck, 1815)",Chlidonias leucopterus,LESRPE,,OBSERVACION_EXCEL,Familia Laridae (antes Sternidae)
 14086,AVES,"Chlidonias niger (Linnaeus, 1758)",Chlidonias niger,En peligro de extinción,,OBSERVACION_EXCEL,Familia Laridae (antes Sternidae)
 14072,AVES,"Gelochelidon nilotica (Gmelin, 1789)",Gelochelidon nilotica,LESRPE,,OBSERVACION_EXCEL,Familia Laridae (antes Sternidae)
 12147,AVES,"Thalasseus sandvicensis (Latham, 1787)",Thalasseus sandvicensis,LESRPE,,OBSERVACION_EXCEL,Familia Laridae (antes Sternidae)
 14084,AVES,"Sternula albifrons (Pallas, 1764)",Sternula albifrons,LESRPE,,OBSERVACION_EXCEL,Familia Laridae (antes Sternidae)
+10831,AVES,"Thalasseus bengalensis (Lesson, 1831)",Thalasseus bengalensis,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
 10831,AVES,"Thalasseus bengalensis (Lesson, 1831)",Thalasseus bengalensis,LESRPE,Mediterráneo,OBSERVACION_EXCEL,Familia Laridae (antes Sternidae)
 14073,AVES,"Hydroprogne caspia (Pallas, 1770)",Hydroprogne caspia,LESRPE,,OBSERVACION_EXCEL,Familia Laridae (antes Sternidae)
 14078,AVES,"Sterna dougallii Montagu, 1813",Sterna dougallii,LESRPE,,OBSERVACION_EXCEL,Familia Laridae (antes Sternidae)
 14079,AVES,"Sterna hirundo Linnaeus, 1758",Sterna hirundo,LESRPE,,OBSERVACION_EXCEL,Familia Laridae (antes Sternidae)
 11938,AVES,"Sterna paradisaea Pontoppidan, 1763",Sterna paradisaea,LESRPE,,OBSERVACION_EXCEL,Familia Laridae (antes Sternidae)
+14088,AVES,"Uria aalge (Pontoppidan, 1763)",Uria aalge,LESRPE,No reproductora,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+14088,AVES,"Uria aalge (Pontoppidan, 1763)",Uria aalge,En peligro de extinción,Reproductora,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
 36632,AVES,"Tyto alba alba (Scopoli, 1769)",Tyto alba,LESRPE,,SUBESPECIE,"Omitida: GBIF asignaría el speciesKey de Tyto alba, marcando toda la especie."
 23788,AVES,"Tyto alba gracilirostris (Hartert, E, 1905)",Tyto alba,Vulnerable,,SUBESPECIE,"Omitida: GBIF asignaría el speciesKey de Tyto alba, marcando toda la especie."
 11327,AVES,"Cercotrichas galactotes (Temminck, 1820)",Cercotrichas galactotes,Vulnerable,,OBSERVACION_EXCEL,Familia Muscicapidae (antes Turdidae)
@@ -94,6 +181,12 @@
 16226,MAMÍFEROS,"Myotis escalerai Cabrera, 1904",Myotis escalerai,LESRPE,,OBSERVACION_EXCEL,"Myotis nattereri se ha dividido en dos especies M.escalerai y M. crypticus. Myotis escalerai Cabrera, 1904 Nombre común actualizado: Murciélago ratonero ibérico (SECEMU, 2024)"
 16227,MAMÍFEROS,"Myotis crypticus Ruedi, Ibáñez, Salicini, Juste & Puechmaille, 2019",Myotis crypticus,LESRPE,,OBSERVACION_EXCEL,"Myotis nattereri se ha dividido en dos especies M.escalerai y M. crypticus. Myotis crypticus Ruedi et al., 2019 Nombre común actualizado: Murciélago ratonero críptico (SECEMU, 2024)"
 11991,MAMÍFEROS,"Pipistrellus pipistrellus (Schreber, 1774)",Pipistrellus pipistrellus,LESRPE,,OBSERVACION_EXCEL,"Nombre común actualizado: Murciélago enano (SECEMU, 2024)"
+32179,MAMÍFEROS,"Delphinus delphis Linnaeus, 1758",Delphinus delphis,LESRPE,Atlántico,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+32179,MAMÍFEROS,"Delphinus delphis Linnaeus, 1758",Delphinus delphis,Vulnerable,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+32180,MAMÍFEROS,"Globicephala melas (Traill, 1809)",Globicephala melas,Vulnerable,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+32180,MAMÍFEROS,"Globicephala melas (Traill, 1809)",Globicephala melas,LESRPE,Atlántico,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+20079,MAMÍFEROS,"Orcinus orca (Linnaeus, 1758)",Orcinus orca,LESRPE,Excepto Estrecho de Gibraltar y Golfo de Cádiz,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+20079,MAMÍFEROS,"Orcinus orca (Linnaeus, 1758)",Orcinus orca,Vulnerable,Estrecho de Gibraltar y Golfo de Cádiz,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
 79323,MAMÍFEROS,Ericaria selaginoides (Linnaeus) Molinari & Guiry 2020,,,,SIN_CATEGORIA,El Excel no indica categoría (suele ser una nota al pie sobre género/familia). No se incluye hasta confirmarla en el BOE.
 79315,MAMÍFEROS,Gongolaria algeriensis (Feldmann) Molinari & Guiry 2020,,,,SIN_CATEGORIA,El Excel no indica categoría (suele ser una nota al pie sobre género/familia). No se incluye hasta confirmarla en el BOE.
 79316,MAMÍFEROS,Gongolaria baccata (S.G.Gmelin) Molinari & Guiry 2020,,,,SIN_CATEGORIA,El Excel no indica categoría (suele ser una nota al pie sobre género/familia). No se incluye hasta confirmarla en el BOE.
@@ -284,8 +377,10 @@
 ,Invertebrados no artrópodos,Familia Ampullariidae J. E. Gray 1824.2,Ampullariidae,INVASORA,,TAXON_SUPERIOR,familia Ampullariidae: queda en `taxones_superiores` para revisión.
 ,Artrópodos no crustáceos,"Dysdera crocata C. L. Koch, 1838.",Dysdera crocata,INVASORA,Canarias,AMBITO_TERRITORIAL,Invasora solo/excepto: Canarias. El motor no filtra por ámbito.
 ,Artrópodos no crustáceos,Monochamus spp. (especies no europeas).,Monochamus,INVASORA,,TAXON_SUPERIOR,genero Monochamus: queda en `taxones_superiores` para revisión.
+,Artrópodos no crustáceos,Monochamus spp. (especies no europeas).,Monochamus,INVASORA,,REQUIERE_REVISION_MANUAL,La condición de especie no europea requiere una lista curada.
 ,Artrópodos no crustáceos,"Ommatoiulus moreletii (Lucas, 1860).",Ommatoiulus moreletii,INVASORA,Canarias,AMBITO_TERRITORIAL,Invasora solo/excepto: Canarias. El motor no filtra por ámbito.
 ,Artrópodos no crustáceos,Vespa spp. (especies no europeas ).,Vespa,INVASORA,,TAXON_SUPERIOR,genero Vespa: queda en `taxones_superiores` para revisión.
+,Artrópodos no crustáceos,Vespa spp. (especies no europeas ).,Vespa,INVASORA,,REQUIERE_REVISION_MANUAL,La condición de especie no europea requiere una lista curada.
 ,Artrópodos no crustáceos,"Vespa orientalis Linnaeus, 1771.",Vespa orientalis,INVASORA,,RANGO_DISCREPANTE,El Excel lo rotula como género/familia pero es una especie; se incluye.
 ,Crustáceos,"Armadillidium vulgare Latreille, 1804.",Armadillidium vulgare,INVASORA,Canarias,AMBITO_TERRITORIAL,Invasora solo/excepto: Canarias. El motor no filtra por ámbito.
 ,Crustáceos,"Carcinus maenas (Linnaeus, 1758).",Carcinus maenas,INVASORA,Canarias,AMBITO_TERRITORIAL,Invasora solo/excepto: Canarias. El motor no filtra por ámbito.
@@ -294,6 +389,7 @@
 ,Peces,"Herychtys facetum (Jenyns, 1842).",Herychtys facetum,INVASORA,,NOMBRE_ACTUALIZADO,"BOE: Australoheros facetus (Jenyns, 1842). -> actualizado: Herychtys facetum (Jenyns, 1842).; revisar equivalencia."
 ,Anfibios,"Rhinella marina (Linnaeus, 1758)",Rhinella marina,INVASORA,,NOMBRE_ACTUALIZADO,"BOE: Bufo marinus (Linnaeus, 1758) = Rhinella marina. -> actualizado: Rhinella marina (Linnaeus, 1758); revisar equivalencia."
 ,Reptiles,Todas las especies de la Familia Colubridae sensu lato.4,Colubridae,INVASORA,Canarias y todo el archipiélago balear,TAXON_SUPERIOR,familia Colubridae: queda en `taxones_superiores` para revisión.
+,Reptiles,Todas las especies de la Familia Colubridae sensu lato.4,Colubridae,INVASORA,Canarias y todo el archipiélago balear,REQUIERE_REVISION_MANUAL,El BOE exceptúa especies nativas en Mallorca y Menorca; revisar la isla y la especie.
 ,Reptiles,"Pantherophis guttatus (Linnaeus, 1766)",Pantherophis guttatus,INVASORA,Baleares,AMBITO_TERRITORIAL,Invasora solo/excepto: Baleares. El motor no filtra por ámbito.
 ,Reptiles,"Pantherophis guttatus (Linnaeus, 1766)",Pantherophis guttatus,INVASORA,Baleares,NOMBRE_ACTUALIZADO,"BOE: Elaphe guttata (Linnaeus, 1766). -> actualizado: Pantherophis guttatus (Linnaeus, 1766); revisar equivalencia."
 ,Reptiles,"Mauremys spp. Ritgen, 1828. (Excepto Mauremys leprosa (Galápago leproso)6",Mauremys,INVASORA,,TAXON_SUPERIOR,genero Mauremys: queda en `taxones_superiores` para revisión.

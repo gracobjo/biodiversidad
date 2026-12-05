@@ -186,7 +186,9 @@ paso a paso, con la integración con GBIF, en
 
 ### Usar el cribado ambiental
 
-1. Prepara un catálogo JSON revisado. Para comprobar la aplicación sin una
+1. Prepara un catálogo JSON revisado o selecciona una de las
+   [instantáneas derivadas de tablas MITECO](../datos/catalogos/README.md),
+   después de revisar sus avisos. Para comprobar la aplicación sin una
    clasificación legal, puedes guardar en un archivo UTF-8 de prueba
    `{"version":"prueba","especies":[]}` y seleccionarlo en **Inicio**. No lo
    uses como catálogo normativo.
@@ -216,6 +218,10 @@ radio puede estar fuera de la parcela: la distancia es cero cuando el punto
 está en su interior o borde. Las coordenadas tienen incertidumbre y las citas
 no prueban presencia actual. La ausencia de coincidencias legales no prueba
 ausencia de protección; el resultado requiere revisión experta.
+Las instantáneas no incluyen Directivas Hábitats o Aves, CITES ni catálogos
+autonómicos; omiten subespecies por defecto y dejan sin incorporar las
+categorías pendientes de curación. Los ámbitos no reconocidos requieren
+revisión y no se filtran automáticamente.
 
 ### Las páginas
 

@@ -1,0 +1,87 @@
+{
+  "version_anterior": "LESRPE-CEEA 2026-10-19 + CEEEI",
+  "version_nueva": "LESRPE-CEEA 2026-10-19 + CEEEI + GBIF",
+  "resumen": {
+    "alta": 2,
+    "baja": 3,
+    "cambio_categoria": 0,
+    "cambio_ambito": 0
+  },
+  "cambios": [
+    {
+      "tipo": "baja",
+      "rango": "especie",
+      "nombre": "Agarophytum vermiculophyllum",
+      "anterior": {
+        "estatus": [
+          "INVASORA"
+        ],
+        "ambito": {
+          "ambito_invasora": null,
+          "poblaciones": []
+        }
+      },
+      "nuevo": null
+    },
+    {
+      "tipo": "alta",
+      "rango": "especie",
+      "nombre": "Australoheros facetus",
+      "anterior": null,
+      "nuevo": {
+        "estatus": [
+          "INVASORA"
+        ],
+        "ambito": {
+          "ambito_invasora": null,
+          "poblaciones": []
+        }
+      }
+    },
+    {
+      "tipo": "alta",
+      "rango": "especie",
+      "nombre": "Gracilaria vermiculophylla",
+      "anterior": null,
+      "nuevo": {
+        "estatus": [
+          "INVASORA"
+        ],
+        "ambito": {
+          "ambito_invasora": null,
+          "poblaciones": []
+        }
+      }
+    },
+    {
+      "tipo": "baja",
+      "rango": "especie",
+      "nombre": "Herychtys facetum",
+      "anterior": {
+        "estatus": [
+          "INVASORA"
+        ],
+        "ambito": {
+          "ambito_invasora": null,
+          "poblaciones": []
+        }
+      },
+      "nuevo": null
+    },
+    {
+      "tipo": "baja",
+      "rango": "especie",
+      "nombre": "Sarcocapnos integrifolia",
+      "anterior": {
+        "estatus": [
+          "VULNERABLE"
+        ],
+        "ambito": {
+          "ambito_invasora": null,
+          "poblaciones": []
+        }
+      },
+      "nuevo": null
+    }
+  ]
+}

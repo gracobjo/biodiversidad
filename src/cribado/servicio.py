@@ -15,6 +15,8 @@ from shapely import transform
 from shapely.geometry import MultiPolygon, Point, Polygon, mapping, shape
 from shapely.validation import explain_validity
 
+from cribado.ambito import REGIONES, region_de_punto
+from cribado.reglas import validar_reglas_superior
 from gbif_cliente import crear_sesion
 
 WFS = "https://ovc.catastro.meh.es/INSPIRE/wfsCP.aspx"
@@ -26,6 +28,7 @@ LICENCIAS = {
     "CC_BY_4_0": ("creativecommons.org/licenses/by/4.0", "CC_BY_4_0"),
 }
 ESTATUS = {"EN_PELIGRO", "VULNERABLE", "LESRPE", "INVASORA"}
+MODO_TERRITORIAL = "territorial_preliminar_v1"
 
 
 class ErrorCribado(ValueError):
@@ -42,6 +45,19 @@ def _validar_estatus(estatus):
 def _validar_textos(fila, campos):
     if any(fila.get(campo) is not None and not isinstance(fila[campo], str) for campo in campos):
         raise ErrorCribado("Entrada de catálogo con texto inválido.")
+
+
+def _validar_ambito(ambito):
+    if ambito is None:
+        return
+    if not isinstance(ambito, dict) or set(ambito) != {"incluye", "excluye"}:
+        raise ErrorCribado("Ámbito territorial del catálogo inválido.")
+    for valores in ambito.values():
+        if (not isinstance(valores, list) or not all(isinstance(valor, str) and valor in REGIONES for valor in valores)
+                or len(valores) != len(set(valores))):
+            raise ErrorCribado("Ámbito territorial del catálogo inválido.")
+    if set(ambito["incluye"]) & set(ambito["excluye"]):
+        raise ErrorCribado("Ámbito territorial del catálogo con regiones contradictorias.")
 
 
 def parcela_catastro(referencia: str, sesion=None):
@@ -114,12 +130,15 @@ def cargar_catalogo(ruta):
         raise ErrorCribado(f"El catálogo legal no es JSON válido: {error}") from error
     if not isinstance(catalogo, dict) or not catalogo.get("version") or not isinstance(catalogo.get("especies"), list):
         raise ErrorCribado("Catálogo legal inválido: se requieren version y especies.")
+    if "modo_cruce" in catalogo and catalogo["modo_cruce"] != MODO_TERRITORIAL:
+        raise ErrorCribado("Modo de cruce del catálogo desconocido.")
     claves, nombres = {}, {}
     for fila in catalogo["especies"]:
         if not isinstance(fila, dict):
             raise ErrorCribado("Entrada de catálogo inválida.")
         _validar_estatus(fila.get("estatus"))
         _validar_textos(fila, ("ambito_invasora", "nota", "origen", "nombre_comun", "grupo"))
+        _validar_ambito(fila.get("ambito"))
         if fila.get("taxon_id_mite") is not None and not isinstance(fila["taxon_id_mite"], (str, int)):
             raise ErrorCribado("Identificador MITECO del catálogo inválido.")
         poblaciones = fila.get("poblaciones", [])
@@ -130,6 +149,7 @@ def cargar_catalogo(ruta):
                     or not poblacion["poblacion"].strip()
                     or poblacion.get("estatus") not in fila["estatus"]):
                 raise ErrorCribado("Población del catálogo inválida.")
+            _validar_ambito(poblacion.get("ambito"))
         clave, nombre = fila.get("speciesKey"), fila.get("nombre_cientifico")
         if clave is None and not nombre:
             raise ErrorCribado("Cada entrada legal necesita speciesKey o nombre_cientifico.")
@@ -148,6 +168,11 @@ def cargar_catalogo(ruta):
             raise ErrorCribado("Taxón superior del catálogo inválido.")
         _validar_estatus(fila.get("estatus"))
         _validar_textos(fila, ("ambito", "nota", "texto_original"))
+        _validar_ambito(fila.get("ambito_normalizado"))
+        try:
+            validar_reglas_superior(fila)
+        except ValueError as error:
+            raise ErrorCribado(f"Reglas de taxón superior inválidas: {error}") from error
     return catalogo, claves, nombres
 
 
@@ -168,8 +193,10 @@ def _coincidencias_legales(fila, entrada, superiores):
                 motivos.append("Nota del catálogo: requiere revisión.")
             if estatus != "INVASORA" and entrada.get("poblaciones"):
                 motivos.append("Población o ámbito territorial sin verificar.")
-            if estatus == "INVASORA" and entrada.get("ambito_invasora"):
+            if estatus == "INVASORA" and (entrada.get("ambito_invasora") or "ambito" in entrada):
                 motivos.append("Ámbito invasor sin verificar.")
+            if estatus != "INVASORA" and "ambito" in entrada and not entrada.get("ambito_invasora"):
+                motivos.append("Ámbito territorial sin verificar.")
             grupos.setdefault(tuple(motivos), []).append(estatus)
         for motivos, estatus in grupos.items():
             coincidencias.append({
@@ -178,6 +205,8 @@ def _coincidencias_legales(fila, entrada, superiores):
                 "motivos": list(motivos),
                 "poblaciones": entrada.get("poblaciones", []) if any(e != "INVASORA" for e in estatus) else [],
                 "ambito": entrada.get("ambito_invasora") if "INVASORA" in estatus else None,
+                "ambito_normalizado": entrada.get("ambito") if (
+                    "INVASORA" in estatus or not entrada.get("ambito_invasora")) else None,
                 "nota": entrada.get("nota"),
                 "origen": entrada.get("origen"), "taxon_id_mite": entrada.get("taxon_id_mite"),
                 "nombre_comun_catalogo": entrada.get("nombre_comun"), "grupo_catalogo": entrada.get("grupo"),
@@ -192,6 +221,7 @@ def _coincidencias_legales(fila, entrada, superiores):
                 "estado": "pendiente_revision",
                 "motivos": ["Taxón superior: revisar taxonomía, ámbito y posibles excepciones."],
                 "ambito": superior.get("ambito"), "nota": superior.get("nota"),
+                "ambito_normalizado": superior.get("ambito_normalizado"),
                 "texto_original": superior.get("texto_original"),
             })
     return coincidencias
@@ -200,11 +230,160 @@ def _coincidencias_legales(fila, entrada, superiores):
 def _resumir_coincidencias(coincidencias):
     aplicados, pendientes = [], []
     for coincidencia in coincidencias:
+        if coincidencia["estado"] not in ("aplicada", "pendiente_revision"):
+            continue
         destino = aplicados if coincidencia["estado"] == "aplicada" else pendientes
         for estatus in coincidencia["estatus"]:
             if estatus not in destino:
                 destino.append(estatus)
     return aplicados, pendientes
+
+
+def _estado_ambito(ambito, region):
+    if ambito is None:
+        return "desconocido"
+    if not ambito["incluye"] and not ambito["excluye"]:
+        return "dentro"
+    if region is None:
+        return "desconocido"
+    return ("dentro" if (not ambito["incluye"] or region in ambito["incluye"])
+            and region not in ambito["excluye"] else "fuera")
+
+
+def _es_subespecie(fila):
+    if str(fila.get("taxonRank") or "").upper() in {"SUBSPECIES", "VARIETY", "FORM"}:
+        return True
+    if fila.get("infraspecificEpithet"):
+        return True
+    nombre = fila.get("scientificName")
+    return isinstance(nombre, str) and bool(re.match(
+        r"^[A-Z][\w-]+\s+[a-zà-ÿ][\w-]+\s+(?:(?:subsp|ssp|var|nothosubsp)\.\s*)?[a-zà-ÿ][\w-]+(?:\s|$)",
+        nombre,
+    ))
+
+
+def _nombre_especie(fila):
+    nombre = fila.get("species")
+    if not isinstance(nombre, str):
+        return None
+    nombre = re.sub(r"\s+", " ", nombre.strip())
+    return nombre.casefold() if re.fullmatch(r"[A-Za-zÀ-ÖØ-öø-ÿ-]+ [A-Za-zÀ-ÖØ-öø-ÿ-]+", nombre) else None
+
+
+def _region_para_cruce(lon, lat, incertidumbre):
+    region = region_de_punto(lon, lat)
+    if region is None:
+        return None
+    latitud = incertidumbre / 110000
+    longitud = latitud / math.cos(math.radians(lat))
+    for dx in (-longitud, longitud):
+        for dy in (-latitud, latitud):
+            if region_de_punto(lon + dx, lat + dy) != region:
+                return None
+    return region
+
+
+def _coincidencias_territoriales(fila, entrada, superiores, region):
+    subespecie = _es_subespecie(fila)
+    if entrada:
+        coincidencias = []
+        poblaciones = entrada.get("poblaciones", [])
+        estados_poblaciones = [_estado_ambito(p.get("ambito"), region) for p in poblaciones]
+        sin_poblacion_aplicable = bool(poblaciones) and all(e == "fuera" for e in estados_poblaciones)
+        for estatus in entrada["estatus"]:
+            copia = {**entrada, "estatus": [estatus]}
+            coincidencia = _coincidencias_legales(fila, copia, {})[0]
+            coincidencia.update({"via_catalogo": "especie", "estado": "aplicada", "motivos": []})
+            estado_territorial = "dentro"
+            if estatus != "INVASORA" and poblaciones:
+                propias = [p for p in poblaciones if p["estatus"] == estatus]
+                estados = [_estado_ambito(p.get("ambito"), region) for p in propias]
+                if sin_poblacion_aplicable or not propias:
+                    estado_territorial = "desconocido"
+                elif "dentro" in estados:
+                    estado_territorial = "dentro"
+                elif "desconocido" in estados:
+                    estado_territorial = "desconocido"
+                else:
+                    estado_territorial = "fuera"
+                coincidencia["poblaciones"] = propias
+            elif ((estatus == "INVASORA" and (entrada.get("ambito_invasora") or "ambito" in entrada))
+                  or (estatus != "INVASORA" and "ambito" in entrada and not entrada.get("ambito_invasora"))):
+                estado_territorial = _estado_ambito(entrada.get("ambito"), region)
+            if entrada.get("nota"):
+                coincidencia["motivos"].append("Nota del catálogo: requiere revisión.")
+            if subespecie:
+                coincidencia["motivos"].append("Cita de subespecie: revisar su correspondencia con el catálogo.")
+            if estado_territorial == "desconocido":
+                coincidencia["motivos"].append("Ámbito o población sin resolver para la región aproximada.")
+            if coincidencia["motivos"]:
+                coincidencia["estado"] = "pendiente_revision"
+            elif estado_territorial == "fuera":
+                coincidencia["estado"] = "fuera_ambito"
+                coincidencia["motivos"].append("Fuera del ámbito según la región aproximada.")
+            coincidencia["region_aproximada"] = region
+            coincidencias.append(coincidencia)
+        return coincidencias
+
+    nombre = _nombre_especie(fila)
+    genero = str(fila.get("genus") or "").strip().casefold()
+    familia = str(fila.get("family") or "").strip().casefold()
+    candidatos = []
+    for superior in superiores:
+        identidad = superior["nombre"].strip().casefold()
+        if ((superior["rango"] == "genero" and identidad == genero)
+                or (superior["rango"] == "familia" and identidad == familia)
+                or genero in {v.casefold() for v in superior.get("generos_incluidos", [])}
+                or nombre in {v.casefold() for v in superior.get("especies_incluidas", [])}):
+            candidatos.append(superior)
+    coincidencias = []
+    for superior in candidatos:
+        via = f"{superior['rango']}:{superior['nombre']}"
+        motivos = []
+        estado = "aplicada"
+        excepciones = {e.casefold() for e in superior.get("excepciones", [])}
+        if not nombre:
+            motivos.append("Nombre de especie insuficiente para comprobar el taxón y sus excepciones.")
+        if subespecie:
+            motivos.append("Cita de subespecie: revisar su correspondencia con el catálogo.")
+        if superior.get("nota"):
+            motivos.append("Taxón superior con nota: revisar taxonomía y excepciones.")
+        if (superior["rango"] == "familia" and familia
+                and familia != superior["nombre"].strip().casefold()):
+            motivos.append("El género incluido no coincide con la familia asignada por GBIF.")
+        if superior.get("requiere_lista_manual") or superior.get("requiere_revision_manual"):
+            motivos.append(superior.get("motivo_revision") or "Requiere revisión manual.")
+        tiene_ambito = bool(superior.get("ambito")) or superior.get("ambito_normalizado") is not None
+        estado_territorial = _estado_ambito(superior.get("ambito_normalizado"), region) if tiene_ambito else "dentro"
+        if estado_territorial == "desconocido":
+            motivos.append("Ámbito sin resolver para la región aproximada.")
+        if nombre in excepciones and not subespecie:
+            estado = "excepcion"
+            motivos = ["Especie excluida de este taxón superior."]
+        elif motivos:
+            estado = "pendiente_revision"
+        elif estado_territorial == "fuera":
+            estado = "fuera_ambito"
+            motivos = ["Fuera del ámbito según la región aproximada."]
+        coincidencias.append({
+            "rango": superior["rango"], "nombre": superior["nombre"], "estatus": superior["estatus"],
+            "estado": estado, "motivos": motivos, "ambito": superior.get("ambito"),
+            "ambito_normalizado": superior.get("ambito_normalizado"), "nota": superior.get("nota"),
+            "texto_original": superior.get("texto_original"), "via_catalogo": via,
+            "region_aproximada": region,
+        })
+    return coincidencias
+
+
+def _trazabilidad(coincidencias):
+    vias = list(dict.fromkeys(c["via_catalogo"] for c in coincidencias if c.get("via_catalogo")))
+    fuera = list(dict.fromkeys(e for c in coincidencias if c["estado"] == "fuera_ambito" for e in c["estatus"]))
+    regiones = list(dict.fromkeys(c["region_aproximada"] for c in coincidencias
+                                 if c.get("region_aproximada") and (
+                                     c.get("ambito_normalizado") is not None or c.get("poblaciones"))))
+    return {"via_catalogo": vias[0] if vias else None, "vias_catalogo": vias,
+            "ambito_aplicado": regiones[0] if len(regiones) == 1 else None,
+            "ambitos_aplicados": regiones, "estatus_fuera_ambito": fuera}
 
 
 def _licencia_exacta(valor, codigo):
@@ -265,8 +444,9 @@ def consultar_gbif(buffer, anios=15, sesion=None):
 
 def cribar(parcela, radio_m, ruta_catalogo, anios=15, sesion=None):
     catalogo, claves, nombres = cargar_catalogo(ruta_catalogo)
+    territorial = catalogo.get("modo_cruce") == MODO_TERRITORIAL
     catalogo_ampliado = ("taxones_superiores" in catalogo or any(
-        any(campo in especie for campo in ("poblaciones", "ambito_invasora", "nota"))
+        any(campo in especie for campo in ("poblaciones", "ambito_invasora", "ambito", "nota"))
         for especie in catalogo["especies"]
     ))
     superiores = defaultdict(list)
@@ -287,16 +467,22 @@ def cribar(parcela, radio_m, ruta_catalogo, anios=15, sesion=None):
         clave = fila.get("speciesKey")
         entrada = claves.get(str(clave)) if clave is not None else None
         entrada = entrada or nombres.get(str(nombre).strip().casefold())
-        coincidencias = _coincidencias_legales(fila, entrada, superiores)
+        punto = Point(float(fila["decimalLongitude"]), float(fila["decimalLatitude"]))
+        region = region_de_punto(punto.x, punto.y)
+        region_cruce = _region_para_cruce(punto.x, punto.y, float(fila["coordinateUncertaintyInMeters"]))
+        coincidencias = (_coincidencias_territoriales(fila, entrada, catalogo.get("taxones_superiores", []), region_cruce)
+                         if territorial else _coincidencias_legales(fila, entrada, superiores))
         estatus, pendientes = _resumir_coincidencias(coincidencias)
         incompleta = any(not isinstance(fila.get(campo), str) or not fila[campo].strip()
                          for campo in campos_taxonomicos)
-        punto = Point(float(fila["decimalLongitude"]), float(fila["decimalLatitude"]))
         distancia = transform(punto, ida, interleaved=False).distance(metrica)
-        propiedades = {**fila, "estatus_legal": estatus, "estatus_pendiente": pendientes,
+        propiedades = {**fila, "region_aproximada": region,
+                       "estatus_legal": estatus, "estatus_pendiente": pendientes,
                        "coincidencias_legales": coincidencias, "taxonomia_incompleta": incompleta,
                        "prioridad": _prioridad(estatus, pendientes), "distancia_m": distancia,
                        "url_gbif": f"https://www.gbif.org/occurrence/{fila['key']}"}
+        if territorial:
+            propiedades.update(_trazabilidad(coincidencias))
         puntos.append({"type": "Feature", "geometry": mapping(punto), "properties": propiedades})
         grupos[("key", str(clave)) if clave is not None else ("nombre", str(nombre).casefold())].append(propiedades)
     resumen = []
@@ -310,7 +496,7 @@ def cribar(parcela, radio_m, ruta_catalogo, anios=15, sesion=None):
                 if coincidencia not in coincidencias:
                     coincidencias.append(coincidencia)
         estatus, pendientes = _resumir_coincidencias(coincidencias)
-        resumen.append({
+        especie = {
             "nombre_cientifico": primero.get("species") or primero["scientificName"],
             "speciesKey": primero.get("speciesKey"),
             "nombre_comun": primero.get("vernacularName"), "grupo": primero.get("class"),
@@ -320,7 +506,10 @@ def cribar(parcela, radio_m, ruta_catalogo, anios=15, sesion=None):
             "registros": len(registros), "distancia_minima_m": min(r["distancia_m"] for r in registros),
             "ultima_observacion": max(fechas), "incertidumbre_media_m": sum(incertidumbres) / len(incertidumbres),
             "incertidumbre_minima_m": min(incertidumbres),
-        })
+        }
+        if territorial:
+            especie.update(_trazabilidad(coincidencias))
+        resumen.append(especie)
     resumen.sort(key=lambda r: r["distancia_minima_m"])
     centro = transform(metrica.centroid, Transformer.from_crs(epsg, 4326, always_xy=True).transform,
                        interleaved=False)

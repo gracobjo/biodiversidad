@@ -94,10 +94,12 @@ def test_excel_y_pdf_endpoint_y_atribucion():
     excel = cliente.post("/exportar/excel", json=resultado())
     assert excel.status_code == 200
     libro = load_workbook(BytesIO(excel.content))
-    assert libro.sheetnames == ["Resumen_Especies", "Registros_Detalle", "Atribucion_GBIF"]
+    assert libro.sheetnames == ["Resumen_Especies", "Registros_Detalle", "Atribucion_GBIF", "Catalogo"]
     assert libro["Resumen_Especies"]["A2"].value.startswith("'=")
     assert libro["Atribucion_GBIF"]["A2"].value == "dataset-1"
     assert libro["Atribucion_GBIF"]["B2"].value == 2
+    assert libro["Catalogo"]["B2"].value == "test"
+    assert [libro["Resumen_Especies"].cell(2, col).value for col in (10, 11, 12)] == [None, None, None]
     pdf = cliente.post("/exportar/pdf", json=resultado())
     assert pdf.status_code == 200
     assert pdf.headers["content-type"] == "application/pdf"
@@ -156,6 +158,107 @@ def test_exportaciones_conservan_coincidencias_pendientes(monkeypatch):
     assert "requiere revisión experta" in texto
 
 
+def test_exportaciones_no_presentan_exclusion_como_coincidencia_aplicada(monkeypatch):
+    import cribado.exportacion as exportacion
+
+    data = resultado()
+    especie = data["especies"][0]
+    especie["estatus_legal"] = []
+    especie["estatus_fuera_ambito"] = ["INVASORA"]
+    especie["via_catalogo"] = "genero:Ejemplo"
+    especie["coincidencias_legales"] = [{
+        "rango": "genero", "nombre": "Ejemplo", "estatus": ["INVASORA"],
+        "estado": "fuera_ambito", "via_catalogo": "genero:Ejemplo",
+        "region_aproximada": "PENINSULA", "motivos": ["Fuera de ámbito"],
+    }]
+    cliente = TestClient(app)
+    excel = cliente.post("/exportar/excel", json=data)
+    assert excel.status_code == 200
+    libro = load_workbook(BytesIO(excel.content))
+    detalle = libro["Resumen_Especies"]["H2"].value
+    assert "fuera de ámbito" in detalle
+    assert "coincidencia directa" not in detalle
+
+    contenido = []
+    documento_real = exportacion.SimpleDocTemplate
+
+    class DocumentoEspia(documento_real):
+        def build(self, flowables, *args, **kwargs):
+            contenido.extend(getattr(f, "text", "") for f in flowables)
+            return super().build(flowables, *args, **kwargs)
+
+    monkeypatch.setattr(exportacion, "SimpleDocTemplate", DocumentoEspia)
+    assert cliente.post("/exportar/pdf", json=data).status_code == 200
+    assert "fuera de ámbito" in " ".join(contenido)
+
+
+def test_trazabilidad_excel_y_pie_pdf_en_todas_las_paginas(monkeypatch):
+    from reportlab.pdfgen.canvas import Canvas
+    import cribado.exportacion as exportacion
+
+    data = resultado()
+    data["catalogo_metadata"] = {
+        "generado": "2026-12-05", "ultima_norma_en_excel": "Norma protegidas",
+        "ultima_norma_ceeei_en_excel": "Norma invasoras",
+    }
+    especie = data["especies"][0]
+    especie.update({
+        "via_catalogo": "genero:Ejemplo", "vias_catalogo": ["genero:Ejemplo", "familia:Ejemplidae"],
+        "ambito_aplicado": None, "ambitos_aplicados": ["CANARIAS", "PENINSULA"],
+        "estatus_fuera_ambito": ["INVASORA"],
+    })
+    cliente = TestClient(app)
+    excel = cliente.post("/exportar/excel", json=data)
+    assert excel.status_code == 200
+    libro = load_workbook(BytesIO(excel.content))
+    resumen = libro["Resumen_Especies"]
+    assert [resumen.cell(1, col).value for col in (10, 11, 12)] == [
+        "via_catalogo", "ambito_aplicado", "estatus_fuera_ambito",
+    ]
+    assert [resumen.cell(2, col).value for col in (10, 11, 12)] == [
+        "genero:Ejemplo, familia:Ejemplidae", "CANARIAS, PENINSULA", "INVASORA",
+    ]
+    metadatos = dict(libro["Catalogo"].values)
+    assert metadatos["Versión"] == "test"
+    assert metadatos["Generado"] == "2026-12-05"
+    assert metadatos["Última norma LESRPE/CEEA en el Excel"] == "Norma protegidas"
+    assert metadatos["Última norma CEEEI en el Excel"] == "Norma invasoras"
+
+    pies = []
+    dibujar = Canvas.drawString
+
+    def registrar_pie(canvas, x, y, texto, *args, **kwargs):
+        if texto.startswith("Catálogo:"):
+            pies.append((canvas.getPageNumber(), texto))
+        return dibujar(canvas, x, y, texto, *args, **kwargs)
+
+    contenido = []
+    documento_real = exportacion.SimpleDocTemplate
+
+    class DocumentoEspia(documento_real):
+        def build(self, flowables, *args, **kwargs):
+            contenido.extend(getattr(f, "text", "") for f in flowables)
+            return super().build(flowables, *args, **kwargs)
+
+    monkeypatch.setattr(Canvas, "drawString", registrar_pie)
+    monkeypatch.setattr(exportacion, "SimpleDocTemplate", DocumentoEspia)
+    data["especies"] = [{**especie, "nombre_cientifico": f"Especie ejemplo {i}"} for i in range(100)]
+    assert cliente.post("/exportar/pdf", json=data).status_code == 200
+    assert len(pies) > 1
+    assert [numero for numero, _ in pies] == list(range(1, len(pies) + 1))
+    assert all(texto == "Catálogo: test | Generado: 2026-12-05" for _, texto in pies)
+    texto = " ".join(contenido)
+    assert "ausencia en el catálogo no implica ausencia de protección" in texto
+    assert "Directivas europeas, CITES ni catálogos autonómicos" in texto
+    assert "requiere revisión experta" in texto
+
+    pies.clear()
+    data["catalogo_metadata"] = {}
+    data["especies"] = []
+    assert cliente.post("/exportar/pdf", json=data).status_code == 200
+    assert pies == [(1, "Catálogo: test | Generado: no disponible")]
+
+
 def test_endpoint_subida_usa_flujo_existente(monkeypatch, tmp_path):
     import cribado.api as api
 
@@ -181,7 +284,8 @@ def test_cribado_a_exportaciones_con_catalogo_ampliado(monkeypatch, tmp_path):
 
     catalogo = tmp_path / "catalogo.json"
     catalogo.write_text(json.dumps({
-        "version": "2026", "fuente": "MITECO",
+        "version": "2026", "fuente": "MITECO", "generado": "2026-12-05",
+        "ultima_norma_en_excel": "Norma protegidas", "ultima_norma_ceeei_en_excel": "Norma invasoras",
         "especies": [{"nombre_cientifico": "Ejemplo especie", "estatus": ["VULNERABLE"],
                       "poblaciones": [{"poblacion": "Canarias", "estatus": "VULNERABLE"}]}],
         "taxones_superiores": [{"rango": "genero", "nombre": "Ejemplo", "estatus": ["INVASORA"],
@@ -200,6 +304,11 @@ def test_cribado_a_exportaciones_con_catalogo_ampliado(monkeypatch, tmp_path):
     respuesta = cliente.post("/cribados", json={"geojson": geojson, "radio_m": 1000})
     assert respuesta.status_code == 200
     data = respuesta.json()
+    assert data["catalogo_version"] == "2026"
+    assert data["catalogo_metadata"] == {
+        "fuente": "MITECO", "generado": "2026-12-05",
+        "ultima_norma_en_excel": "Norma protegidas", "ultima_norma_ceeei_en_excel": "Norma invasoras",
+    }
     assert data["especies"][0]["estatus_pendiente"] == ["VULNERABLE", "INVASORA"]
     assert data["especies"][0]["prioridad"] == "revision"
     excel = cliente.post("/exportar/excel", json=data)

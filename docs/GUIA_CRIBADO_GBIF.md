@@ -55,11 +55,12 @@ uv run streamlit run app_web.py --server.address 127.0.0.1
 
 El repositorio incluye la instantánea
 `datos\catalogos\catalogo_legal_2026-12-05.json` y su CSV de revisión.
-Debe seleccionarse expresamente; no se instala ni se actualiza
-automáticamente. Contiene 1.123 especies y 20 taxones superiores y es una
-derivación de tablas, **no una garantía de vigencia o de validez jurídica**.
-El CSV recoge avisos que deben revisarse, pero el motor no lo usa durante el
-análisis. La [documentación del catálogo](../datos/catalogos/README.md)
+También se incluye una instantánea con resolución GBIF y sus avisos:
+`datos\catalogos\catalogo_legal_2026-12-05_gbif.json`.
+Ambas deben seleccionarse expresamente; no se instalan ni se actualizan
+automáticamente. Son derivaciones de tablas, **no una garantía de vigencia
+o de validez jurídica**. Cada CSV recoge avisos que deben revisarse, pero el
+motor no lo usa durante el análisis. La [documentación del catálogo](../datos/catalogos/README.md)
 detalla fuentes, omisiones, discrepancias y regeneración.
 
 ## 3. Arrancar y seleccionar el catálogo
@@ -203,18 +204,26 @@ El catálogo seleccionado es un JSON local. Para cada cita con nombre:
    defecto, `scientificName`. La comparación elimina espacios al principio y
    al final y no distingue mayúsculas de minúsculas, pero no resuelve
    automáticamente sinónimos, autorías ni diferencias taxonómicas.
-3. Además, `genus` y `family` se comparan con `taxones_superiores`, si existen.
-   Todas estas coincidencias se muestran **pendientes de revisión**: no se
-   interpretan automáticamente sus excepciones, ámbito ni correspondencia
-   taxonómica.
-4. En una coincidencia de especie, las categorías distintas de `INVASORA`
-   quedan pendientes si la entrada contiene poblaciones; `INVASORA` queda
-   pendiente si tiene `ambito_invasora`. Una `nota` de especie deja sus
-   categorías pendientes. No se determina automáticamente la provincia o
-   municipio ni se decide si la condición territorial se cumple.
+3. En el catálogo generado, si hay entrada de especie esta prevalece; en caso
+   contrario, `genus` y `family` se comparan con los taxones superiores y sus
+   inclusiones y excepciones explícitas.
+4. El ámbito o la población pueden aplicar o dejar fuera una categoría según
+   la región aproximada de la cita. Un ámbito desconocido, una nota, una
+   subespecie o una regla que requiere revisión dejan la categoría pendiente.
+   Si ninguna población encaja se conserva la unión de estatus pendientes.
 
-La instantánea distribuida tiene las `speciesKey` vacías (`null`), por lo que
-las coincidencias de especie dependen del nombre. No se consultan claves
+Cada cita lleva una región calculada por caja geográfica o `null`. Las cajas
+incluyen mar y territorios vecinos y no son límites administrativos. Si la
+incertidumbre de coordenadas alcanza el borde de una caja, la condición queda
+pendiente. No se determina la provincia, el municipio ni la isla: comprueba
+siempre el ámbito real, la taxonomía y el BOE con una persona experta.
+Los catálogos anteriores sin `modo_cruce` mantienen su comportamiento: las
+coincidencias superiores y los ámbitos quedan pendientes, y pueden aparecer
+junto a una entrada de especie.
+
+La instantánea sin GBIF tiene las `speciesKey` vacías (`null`); la instantánea
+con GBIF contiene claves para la mayoría de sus especies. Si no hay clave
+aplicable, la coincidencia depende del nombre. No se consultan claves
 taxonómicas nuevas durante el análisis. El conversor
 `herramientas\construir_catalogo.py` puede consultar `species/match` con
 `--gbif` al generar un catálogo; requiere red y sus coincidencias y avisos
@@ -222,6 +231,12 @@ necesitan revisión. Esa consulta **no es** la búsqueda de ocurrencias del
 análisis. Consulta las opciones y advertencias en la
 [documentación del catálogo](../datos/catalogos/README.md) y evita
 sobrescribir archivos existentes.
+
+Las instantáneas no incluyen Directivas Hábitats o Aves, CITES ni catálogos
+autonómicos. Los ámbitos no reconocidos y las coincidencias dudosas quedan
+pendientes; las subespecies se omiten por defecto al generar el catálogo.
+Las filas sin categoría tampoco se incorporan sin curación humana. Una
+ausencia de coincidencia no implica ausencia de protección.
 
 Las categorías que el catálogo permite son `EN_PELIGRO`, `VULNERABLE`,
 `LESRPE` e `INVASORA`. No se convierten automáticamente categorías globales
@@ -253,10 +268,11 @@ generales en el mapa** para añadir las generales; esta casilla no cambia la
 tabla ni las exportaciones. Si el catálogo está vacío, todas serán generales.
 Abre un punto para ver su nombre, estatus, distancia y enlace a GBIF.
 
-En la tabla, abre **Detalles del catálogo** para consultar los motivos y los
-ámbitos, poblaciones, notas y texto original disponibles. El buscador filtra
-solo las filas visibles, y la cabecera **Distancia** cambia su orden. Ninguno
-de los dos modifica el análisis ni el contenido descargado.
+La tabla señala los géneros o familias consultados y los estatus descartados
+por ámbito. Abre **Detalles del catálogo** para consultar el estado de cada
+coincidencia, sus motivos, ámbitos, poblaciones, notas y texto original
+disponibles. El buscador filtra solo las filas visibles, y la cabecera
+**Distancia** cambia su orden. Ninguno modifica el análisis ni la descarga.
 
 ## 8. Descargar y revisar los resultados
 
@@ -279,14 +295,16 @@ sube automáticamente a GBIF.
 ### Excel y PDF
 
 - **Exportar Excel** guarda `cribado.xlsx`. `Resumen_Especies` incluye citas,
-  distancia, estatus aplicado y pendiente, coincidencias y avisos;
+  distancia, estatus aplicado y pendiente, coincidencias y avisos, además de
+  vías consultadas, regiones aproximadas y estatus fuera de ámbito;
   `Registros_Detalle` incluye coordenadas, fecha, licencia, enlace a la ficha
   GBIF y trazabilidad disponible; `Atribucion_GBIF` cuenta registros por
-  `datasetKey`. Si el catálogo incluye metadatos, la hoja `Catalogo` recoge
-  versión, fuente, normas y aviso disponibles.
+  `datasetKey`. La hoja `Catalogo` recoge la versión y los metadatos disponibles
+  de fecha, fuente, normas y aviso.
 - **Exportar PDF** guarda `cribado.pdf` con datos de parcela, coincidencias
   aplicadas y pendientes, detalles disponibles, aviso preliminar y atribución.
-  No contiene captura del mapa.
+  El pie muestra la versión y la fecha disponible del catálogo. No contiene
+  captura del mapa.
 
 Excel y PDF usan el resultado ya obtenido, sin volver a consultar GBIF; el
 navegador lo envía a la API local de exportación. Los documentos reflejan ese

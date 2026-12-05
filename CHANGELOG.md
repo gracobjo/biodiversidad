@@ -1,5 +1,43 @@
 # Changelog
 
+## Sin publicar — Documentación del catálogo de cribado
+
+Las guías describen el generador, las instantáneas con y sin resolución GBIF,
+el cruce territorial, la revisión de avisos y la comparación entre versiones.
+Se explicitan los límites: sin Directivas Hábitats/Aves, CITES ni catálogos
+autonómicos en las instantáneas; subespecies omitidas por defecto, categorías
+sin confirmar y ámbitos no normalizables pendientes de revisión. La ausencia
+en el catálogo no implica ausencia de protección; el resultado es preliminar.
+
+## Sin publicar — Curación taxonómica y categorías pendientes
+
+El conversor aplica correcciones GBIF trazables y admite categorías curadas
+para filas sin categoría, sin asignar ninguna por defecto. Los casos curados
+conservan nota y aviso de revisión; la caché se guarda también si falla GBIF.
+
+## Sin publicar — Comparación de catálogos
+
+El conversor admite `--comparar` para imprimir y guardar altas, bajas y
+cambios de categoría o ámbito, incluidas poblaciones y taxones superiores.
+La comparación no sustituye la revisión de fuentes, notas y excepciones.
+
+## Sin publicar — Trazabilidad de exportaciones
+
+El resumen de Excel incorpora vías del catálogo, regiones y estatus fuera de
+ámbito; la hoja `Catalogo` conserva la versión también para catálogos antiguos.
+El pie del PDF identifica el catálogo y su fecha disponible, y advierte de las
+normativas no incluidas. La tabla identifica los taxones superiores consultados.
+
+## Sin publicar — Cruce territorial preliminar
+
+Se normalizan expresiones territoriales reconocidas por población y ámbito
+invasor, con avisos para las desconocidas. Cada cita incluye una región
+aproximada por caja geográfica. Los catálogos generados activan un cruce
+territorial preliminar y reglas curadas de taxones superiores; los catálogos
+anteriores conservan su comportamiento. Las notas y condiciones no resueltas
+quedan pendientes. Las cajas no son límites administrativos y todo resultado
+requiere revisión experta.
+
 ## Sin publicar — Preparación del catálogo
 
 Se incorpora el conversor de tablas LESRPE/CEEA y CEEEI, junto con una
