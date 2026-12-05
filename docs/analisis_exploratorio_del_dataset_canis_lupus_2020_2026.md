@@ -1,5 +1,9 @@
 # Análisis Exploratorio de Datos: Presencia de *Canis lupus* en España y Portugal (2020–2026)
 
+> **Análisis histórico de una muestra concreta.** Las propuestas de
+> funcionalidades posteriores no describen necesariamente el estado actual;
+> consulta [GUIA_USO.md](./GUIA_USO.md) para utilizar la aplicación.
+
 * **Archivo analizado:** `canis_lupus_es_pt_2020_2026_darwin_core.csv`
 * **Ámbito geográfico:** España (`ES`) y Portugal (`PT`)
 * **Periodo temporal:** 2020 – 2026 (hasta el 25 de octubre de 2026)

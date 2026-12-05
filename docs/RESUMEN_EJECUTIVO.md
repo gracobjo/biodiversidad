@@ -114,7 +114,7 @@ docs/
    - Registros ≠ individuos
    - Sesgo geográfico (Galicia vs Extremadura)
    - Sesgo taxonómico (aves >> hongos)
-   - Ambigüedad *Canis lupus* (315 lobos vs 285 perros en muestra)
+   - Ambigüedad *Canis lupus* (293 lobos y 307 perros en la muestra con la regla del proyecto)
    - Ofuscación de coordenadas en especies sensibles (±27.6 km)
    - Datos históricos heterogéneos
    - Calidad variable
@@ -160,7 +160,7 @@ Estas filas no resumen la base MySQL ni las demás especies.
 | Métrica | Resultado |
 |---------|-----------|
 | **Distribución de lobo** | Noroeste (Galicia 161, Castilla-León 72, Asturias 40) |
-| **Composición taxonómica** | 47.5% perros (`familaris`), 52.5% lobos (`lupus`) |
+| **Composición taxonómica** | 51,2 % perros (`familiaris` como epíteto específico o infraespecífico), 48,8 % lobos según la regla del proyecto |
 | **Evidencias dominantes** | Indicios indirectos: heces (104), huellas (13) |
 | **Fototrampeo** | 64 registros "General", 23 "Multiespecie" |
 | **Incertidumbre espacial** | Media 27.6 km en registros sensibles |

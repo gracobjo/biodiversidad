@@ -1,5 +1,9 @@
 # Fase B: Análisis Offline de Biodiversidad desde MySQL 8
 
+> **Copia histórica del cuaderno.** Puede contener código y resultados de
+> versiones anteriores. Para ejecutarlo, usa el cuaderno versionado
+> `notebooks/analisis_offline_gbif.ipynb` y [CUADERNOS.md](../CUADERNOS.md).
+
 Este cuaderno lee los datos almacenados localmente en la base de datos `gbif_biodiversidad` mediante `src/consulta_gbif.py`, sin realizar peticiones externas a la API de GBIF.
 
 ```python

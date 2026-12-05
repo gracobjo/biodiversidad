@@ -356,7 +356,7 @@ El `taxonKey=5219173` en GBIF agrupa:
 
 **Precaución:** En el cuaderno 01 se usa `specificEpithet` para agrupar registros con valores `lupus` y `familiaris`, pero este campo es el epíteto específico, no una identificación infalible de subespecie. Revisa también `scientificName`, `acceptedScientificName`, el rango y la ficha de cada registro antes de atribuirlo a lobo o perro. En el cuaderno 04 la ficha del mapa muestra el nombre del taxón consultado, que puede ser distinto del nombre del registro.
 
-En la muestra del cuaderno 01 de 600 registros de España observada el 23 de noviembre de 2026 había 315 con `specificEpithet == 'lupus'` y 285 con `specificEpithet == 'familiaris'`. Son recuentos de esa muestra limitada, no estimaciones de población; pueden cambiar al ejecutar de nuevo. Para comparar con el cuaderno 04, consulta [Comparación de los cuadernos y mapas](./MANUAL_USUARIO.md#comparación-de-los-cuadernos-y-mapas).
+En la muestra archivada del cuaderno 01 hay 293 registros con `specificEpithet == 'lupus'` sin epíteto infraespecífico `familiaris`, 284 con `specificEpithet == 'familiaris'` y 23 con `specificEpithet == 'lupus'` e `infraspecificEpithet == 'familiaris'`. Con la regla del proyecto son 293 lobos y 307 perros. Son recuentos de esa muestra limitada, no estimaciones de población; pueden cambiar al ejecutar de nuevo. Para comparar con el cuaderno 04, consulta [Comparación de los cuadernos y mapas](./MANUAL_USUARIO.md#comparación-de-los-cuadernos-y-mapas).
 
 ---
 

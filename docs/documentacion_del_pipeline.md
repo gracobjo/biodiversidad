@@ -42,4 +42,8 @@ servicio_ingesta  ──►  BiodiversidadRepository  ──►  MySQL / SQLite
 
 ## Publicación web
 
-`herramientas.exportar_sqlite` genera un SQLite de solo lectura; `uv run streamlit run app_web.py` con `DB_URL` apuntando a él (o a MySQL en local).
+`herramientas.exportar_sqlite` genera un recorte SQLite para el panel, que no
+modifica sus datos. La exportación no establece permisos de solo lectura sobre
+el archivo: si hacen falta, deben configurarse en el sistema de archivos.
+Arranca con `uv run streamlit run app_web.py` y `DB_URL` apuntando al recorte
+(o a MySQL en local). Consulta [GUIA_USO.md](./GUIA_USO.md#6-publicar-la-web-en-streamlit-community-cloud).

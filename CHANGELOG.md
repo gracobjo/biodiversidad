@@ -1,5 +1,11 @@
 # Changelog
 
+## Sin publicar — Consulta web
+
+En Streamlit, Consultar muestra como enlaces las URL de las fichas de GBIF y
+de las imágenes disponibles, sin modificar los CSV exportados. La documentación
+aclara el arranque y los permisos del SQLite de publicación.
+
 ## Sin publicar — Catálogo legal del cribado
 
 El cribado admite catálogos ampliados con poblaciones, ámbitos y taxones

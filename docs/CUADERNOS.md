@@ -15,7 +15,7 @@ Ejecución habitual:
 
 La ventana de escritorio es `uv run python app_tkinter.py` (ingesta, consulta con CSV/JSON/mapa, indicadores, galería e informe) sobre `DB_URL`. El cuadro web es `uv run streamlit run app_web.py`. Antes de poblar o consultar: `uv run python -m herramientas.crear_bd` y `uv run python -m herramientas.migrar`.
 
-Los indicadores de esa base MySQL están en la pestaña Indicadores de `uv run python app_tkinter.py`, la tercera de la ventana (antes van Traer datos de GBIF y Consultar). Al abrirla calcula el volumen de toda la base y dibuja el gráfico por país; el resto de temas se elige a la izquierda y, si hay varios gráficos, con los botones de esa zona. Se pueden marcar varias especies de una familia, en la misma comunidad y provincia: la comparación es la primera fila y el gráfico Por especie. Los nombres de la lista no llevan la cita del autor. Contraer datos oculta la tabla. Los mismos números salen por consola, sin gráfico, con `python src\kpi_volumen.py` y el resto de `kpi_*.py`, con el entorno activado. El detalle está en la sección 4.9 de `documentacion_del_pipeline.md`.
+Los indicadores de esa base MySQL están en la pestaña Indicadores de `uv run python app_tkinter.py`, la tercera de la ventana (antes van Traer datos de GBIF y Consultar). Al abrirla calcula el volumen de toda la base y dibuja el gráfico por país; el resto de temas se elige a la izquierda y, si hay varios gráficos, con los botones de esa zona. Se pueden marcar varias especies de una familia, en la misma comunidad y provincia: la comparación es la primera fila y el gráfico Por especie. Los nombres de la lista no llevan la cita del autor. Contraer datos oculta la tabla. Los mismos números salen por consola, sin gráfico, con `python src\kpi_volumen.py` y el resto de `kpi_*.py`, con el entorno activado. El detalle está en [documentacion_del_pipeline.md](./documentacion_del_pipeline.md#lectura-y-kpis).
 
 ## Cuál usar
 
@@ -69,7 +69,7 @@ Fase A del pipeline actual ([documentacion_del_pipeline.md](./documentacion_del_
 
 Fase B. Lee MySQL con `src/consulta_gbif.py`, que abre `get_session()` y usa `BiodiversidadRepository`: resumen, ocurrencias, filtro de lobo silvestre, territorio, datasets, campos dentro de `raw_json` y mapa Folium. El mapa llama a `activar_enlaces_externos` para que la ficha de GBIF se abra desde la vista del cuaderno. No llama a la API. La misma consulta está en la pestaña Consultar de `uv run python app_tkinter.py`: al abrir muestra la tabla y la ficha del registro. El país admite un código ISO, varios o Todos. Desde y Hasta admiten un año (`2018`) o una fecha (`2018-03-01`); el mismo valor en los dos acota ese año o ese día, y Hasta vacío llega hasta hoy. El mapa y el CSV salen de las filas que quedan en pantalla. Si el país no se ha descargado, el contador queda en cero y lo indica.
 
-La copia en Markdown de estos dos cuadernos, y la de `gbif_especies_por_clase_es_pt.ipynb`, está en `docs/exportaciones/`. El mapa Folium del análisis offline no se incrusta: queda en `salidas_gbif_multiespecie/mapa_ocurrencias_gbif.html`.
+Las copias en Markdown de estos cuadernos en `docs/exportaciones/` son históricas y pueden contener código retirado; usa los `.ipynb` versionados. El mapa Folium del análisis offline no se incrusta: queda en `salidas_gbif_multiespecie/mapa_ocurrencias_gbif.html`.
 
 ### `consultas_orm_mysql.ipynb`
 

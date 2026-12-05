@@ -26,11 +26,14 @@ La versión 0.1 era un script que descargaba unos cientos de registros de GBIF, 
 
 Todo se hace desde la carpeta del proyecto (`C:\Users\chuwi\Documents\biodiversidad`) en PowerShell.
 
-1. Activa el entorno e instala las dependencias (solo la primera vez o cuando cambie `pyproject.toml`):
+1. Instala las dependencias (la primera vez o cuando cambie `pyproject.toml`).
+   `uv sync` crea `.venv` si aún no existe; activarlo es opcional al usar
+   `uv run`:
 
    ```powershell
-   .venv\Scripts\Activate.ps1
    uv sync
+   # Opcional:
+   .venv\Scripts\Activate.ps1
    ```
 
    Sin uv, el equivalente es `pip install -e .` con el entorno activado. En los comandos de esta guía, si no usas uv, quita `uv run` y deja el resto (`python app_tkinter.py`).
@@ -222,7 +225,7 @@ En la barra lateral izquierda están los filtros y la lista de páginas. **Desde
 | --- | --- |
 | Inicio | Cifras del filtro y de la base; arranque local del cribado ambiental. |
 | Resumen | Cifras principales del filtro: registros, especies, años, comunidades. |
-| Consultar | Tabla de registros paginada, con descarga en CSV. |
+| Consultar | Tabla de registros paginada, con enlaces a las fichas de GBIF y a las imágenes disponibles, y descarga en CSV. |
 | Mapa | El mismo mapa de la ventana: puntos, calor, EOO y celdas. |
 | Indicadores | Los temas de la pestaña Indicadores, con tabla y gráfico. |
 | Galería | Fotos de los registros con licencia y autor. |
@@ -252,17 +255,21 @@ Community Cloud no puede ver tu MySQL local, así que se publica un recorte en S
 
 2. Pruébalo en local antes de subirlo: pon `DB_URL=sqlite:///datos/publicacion.sqlite` en `.streamlit/secrets.toml` y arranca `uv run streamlit run app_web.py`. Al acabar, borra o comenta esa línea para volver a tu base normal.
 
-3. Súbelo a GitHub solo si pesa unos 50 MB o menos (`git add datos/publicacion.sqlite`, commit y push). Si pesa más, usa Git LFS o súbelo como adjunto de una release y descárgalo al arrancar.
+3. El archivo está ignorado por Git. Si decides publicar el recorte en el
+   repositorio y pesa unos 50 MB o menos, revisa antes que sus datos se puedan
+   compartir y añádelo explícitamente con `git add -f datos/publicacion.sqlite`.
+   Si pesa más, usa Git LFS o un adjunto de una release; en este último caso
+   debes preparar su descarga antes del arranque, pues la app no lo hace sola.
 
 4. En [share.streamlit.io](https://share.streamlit.io): New app → repositorio `gracobjo/biodiversidad`, rama `main`, archivo `app_web.py`.
 
 5. En Settings → Secrets escribe:
 
    ```toml
-   DB_URL = "sqlite:///datos/publicacion.sqlite?mode=ro"
+   DB_URL = "sqlite:///datos/publicacion.sqlite"
    ```
 
-6. Deploy. Obtendrás una dirección `…streamlit.app` que puedes compartir, con los filtros en la URL igual que en local.
+6. Deploy. Obtendrás una dirección `…streamlit.app` que puedes compartir, con los filtros en la URL igual que en local. El panel no modifica los datos, pero esa URL no impone permisos de solo lectura en SQLite; si los necesitas, configúralos en el sistema de archivos. No uses `?mode=ro` como garantía.
 
 Nunca subas `.env` ni `.streamlit/secrets.toml`: los dos están en `.gitignore` y así deben seguir.
 

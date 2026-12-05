@@ -1,5 +1,8 @@
 # Especies por clase en España y Portugal (GBIF)
 
+> **Copia histórica del cuaderno.** No es un procedimiento vigente; usa
+> `notebooks/gbif_especies_por_clase_es_pt.ipynb` y [CUADERNOS.md](../CUADERNOS.md).
+
 Este cuaderno se apoya en el pipeline multi-especie de [`gbif_multiespecie_es_pt.ipynb`](../../notebooks/gbif_multiespecie_es_pt.ipynb): mismos países (`ES`, `PT`), mismos años y la misma carpeta de salida. No descarga el lote de ocurrencias ni pinta el mapa comparativo.
 
 Sirve para **ver las especies** antes de elegir cuáles bajar. Un ranking único de `/v1/occurrence/search` se llena de aves. Aquí se piden cinco especies con coordenadas de cada clase, aunque tengan menos registros:

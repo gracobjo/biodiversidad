@@ -48,7 +48,7 @@ Bienvenido a la documentación completa del proyecto de exploración de biodiver
   - Registros ≠ individuos
   - Sesgo geográfico (Galicia vs. Extremadura)
   - Sesgo taxonómico
-  - Ambigüedad de *Canis lupus* (315 lobos vs. 285 perros)
+  - Ambigüedad de *Canis lupus* (293 lobos y 307 perros con la regla del proyecto)
   - Ofuscación de coordenadas en especies sensibles
   - Datos históricos y calidad variable
 - ✅ **Casos de uso del mundo real:** 5 ejemplos con código Python pseudocódigo
@@ -97,6 +97,9 @@ Arranque, selección de parcela y catálogo legal, consultas espaciales, mapa, e
 ### 10. **[GUIA_CRIBADO_GBIF.md](./GUIA_CRIBADO_GBIF.md)**
 Uso detallado del cribado, descarga de nombres y explicación de las consultas,
 filtros, atribución y cruce de citas de GBIF con el catálogo legal.
+
+### Material histórico
+[VISION_GENERAL.md](./VISION_GENERAL.md) y [RESUMEN_EJECUTIVO.md](./RESUMEN_EJECUTIVO.md) describen la versión 0.1. Los documentos de [exportaciones](./exportaciones/) conservan copias de cuadernos anteriores, no procedimientos vigentes. Para la aplicación actual consulta la guía de uso y los cuadernos versionados.
 
 ---
 
@@ -176,7 +179,7 @@ La aplicación no está fija en una especie ni en un país. Cada consulta elige 
 - **usageKey (GBIF):** 5219173
 - **Ámbito de esa descarga:** España, 2020–2026, 600 registros (de 2.390 que GBIF anunciaba entonces)
 - **Distribución en la muestra:** noroeste (Galicia, Asturias, Castilla y León)
-- **Hallazgo:** 47,5 % de los registros tenían `specificEpithet == "familiaris"`. Hay que leer el nombre aceptado y el resto de campos taxonómicos antes de llamar lobo a un registro.
+- **Hallazgo:** 307 registros (51,2 %) se clasifican como perro con `familiaris` en el epíteto específico o infraespecífico; los otros 293 como lobo. Hay que revisar la identificación y los demás campos taxonómicos.
 - **Territorio en la muestra:** GADM de nivel 1 cubría el 98,8 %. El año 2026 estaba en curso.
 
 ---
@@ -215,6 +218,7 @@ Si encuentras:
 | 1.6 | 2026-11-28 | Indicadores compara varias especies de una familia, en una comunidad y provincia. Traer datos busca el país por su nombre. Las listas usan el nombre canónico, sin la cita del autor |
 | 1.7 | 2026-11-28 | El cuaderno `consultas_orm_mysql.ipynb` explica el mapeo ORM y consulta MySQL sin escribir ni llamar a GBIF |
 | 1.8 | 2026-12-03 | La guía de uso es el punto de entrada. Requisitos y casos dejan de citar `interfaz_gbif.py` y los scripts de ingesta retirados. El índice ya no enlaza los pipelines SQLite/MySQL de la 0.1 |
+| 1.9 | 2026-12-05 | Cribado, enlaces de Consultar, publicación SQLite y distinción del material histórico. |
 
 ---
 
@@ -226,7 +230,7 @@ Si encuentras:
 
 ---
 
-**Última actualización:** 2026-12-03  
+**Última actualización:** 2026-12-05
 **Ubicación:** `docs/` (esta carpeta)
 
 ---

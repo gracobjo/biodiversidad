@@ -7,8 +7,8 @@ Si acabas de abrir el proyecto o has perdido el hilo tras muchos cambios, la ref
 ## Arranque en 5 minutos
 
 ```powershell
-.venv\Scripts\Activate.ps1
 uv sync
+# Opcional: .venv\Scripts\Activate.ps1
 cp .env.example .env
 # Edita DB_URL=sqlite:///datos/gbif_biodiversidad.sqlite
 # o mysql+mysqlconnector://…
@@ -44,4 +44,4 @@ Actualizados con la app: [GUIA_USO.md](./GUIA_USO.md), [GUIA_CRIBADO_GBIF.md](./
 
 [MANUAL_USUARIO.md](./MANUAL_USUARIO.md) mezcla la muestra de los cuadernos 01 y 04 con notas de la GUI actual; para el día a día manda la guía de uso.
 
-[VISION_GENERAL.md](./VISION_GENERAL.md) y [RESUMEN_EJECUTIVO.md](./RESUMEN_EJECUTIVO.md) resumen el proyecto; si discrepan de la guía, manda la guía. En `docs/exportaciones/`, `ingesta_gbif_mysql.md` es una traza de la ingesta antigua (`volcarEndpoints`, retirado).
+[VISION_GENERAL.md](./VISION_GENERAL.md) y [RESUMEN_EJECUTIVO.md](./RESUMEN_EJECUTIVO.md) son resúmenes históricos de la 0.1. En `docs/exportaciones/` se conservan copias históricas de cuadernos: no son instrucciones para la aplicación actual. Consulta los cuadernos versionados y la documentación viva para trabajar.

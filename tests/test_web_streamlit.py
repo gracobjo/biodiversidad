@@ -97,6 +97,18 @@ def test_cada_pagina_carga_sin_excepciones(sqlite_prueba, script):
     assert not at.exception, f"{script}: {at.exception}"
 
 
+def test_consultar_muestra_enlaces_de_gbif_y_fotografias(sqlite_prueba):
+    _limpiar_caches()
+    at = AppTest.from_file(str(_RAIZ / "pages" / "2_Consultar.py"), default_timeout=60).run()
+    assert not at.exception
+    tabla = at.dataframe[0]
+    columnas = json.loads(tabla.proto.columns)
+    assert columnas["gbif_url"]["type_config"]["type"] == "link"
+    assert columnas["url_imagen"]["type_config"]["type"] == "link"
+    assert tabla.value["gbif_url"].str.startswith("https://www.gbif.org/occurrence/").all()
+    assert tabla.value["url_imagen"].notna().any()
+
+
 def test_filtro_en_query_params_cambia_el_total(sqlite_prueba):
     _limpiar_caches()
     at = AppTest.from_file(str(_RAIZ / "app_web.py"), default_timeout=60)

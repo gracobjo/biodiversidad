@@ -268,7 +268,7 @@ uv sync
 uv run streamlit run app_web.py
 ```
 
-* **Entrada:** `app_web.py` y páginas en `pages/` (Resumen, Consultar, Mapa, Indicadores, Galería, Informe, Ingestas).
+* **Entrada:** `app_web.py` y páginas en `pages/` (Inicio, Resumen, Consultar, Mapa, Indicadores, Galería, Informe, Ingestas). En Consultar, las URL de GBIF y de las imágenes disponibles son enlaces; los CSV conservan las URL completas.
 * **Filtros:** los mismos criterios que Indicadores (especie/familia, países, comunidad, provincia, fechas, graves, duplicados, amenazadas, domésticas, retirados). Se guardan en `st.query_params` para compartir un enlace a una vista.
 * **Núcleo:** `BiodiversidadRepository` (con `offset` en `buscar_ocurrencias`), `kpis/vista.py` y `kpis/grafico.py`, `exportacion_gbif.construir_mapa_folium` + `streamlit-folium`, `galeria_imagenes` e `informes.generar`.
 * **Rendimiento:** `st.cache_resource` / `st.cache_data`. El frío de Resumen (~12 s) venía del catálogo territorial: N× `listar_provincias` (una por comunidad). `catalogo_web` (fichas, comunidades, conteos) se cachea aparte; las provincias de una comunidad van en `provincias_web` solo al elegirla (el DISTINCT de todas las provincias ~5 s ya no corre al arrancar). `metricas_resumen` (conteo + muestra ≤ 5.000) sigue ligada al filtro.
@@ -296,7 +296,7 @@ Al terminar imprime registros, taxones y tamaño del archivo. Todas las migracio
 #### Publicar en Streamlit Community Cloud
 
 1. Sube el repo a GitHub (sin `.env` ni `.streamlit/secrets.toml`).
-2. Genera `datos/publicacion.sqlite` con `herramientas.exportar_sqlite` y súbelo al repositorio **solo si pesa unos 50 MB o menos**.
+2. Genera `datos/publicacion.sqlite` con `herramientas.exportar_sqlite` y revisa que los datos se puedan compartir. El archivo está ignorado por Git; si decides subirlo y pesa unos 50 MB o menos, añádelo explícitamente con `git add -f datos/publicacion.sqlite`.
 3. En [share.streamlit.io](https://share.streamlit.io): New app → elige el repo, rama y `app_web.py`.
 4. En **Settings → Secrets** define:
 
@@ -304,7 +304,9 @@ Al terminar imprime registros, taxones y tamaño del archivo. Todas las migracio
 DB_URL = "sqlite:///datos/publicacion.sqlite"
 ```
 
-(`mode=ro` es opcional: `sqlite:///datos/publicacion.sqlite?mode=ro`.)
+El panel no modifica los datos, pero esta URL no impone permisos de solo
+lectura en SQLite. Si son necesarios, configúralos en el sistema de archivos;
+no uses `?mode=ro` como garantía.
 
 5. Deploy. La app es de solo lectura; no lanza ingestas.
 

@@ -36,7 +36,16 @@ st.caption(f"{total:,} registros · página {pagina} de {paginas} · desde el re
 if df.empty:
     st.warning("No hay registros con este filtro.")
 else:
-    st.dataframe(df, width="stretch", hide_index=True, alt="Ocurrencias de esta página")
+    st.dataframe(
+        df,
+        width="stretch",
+        hide_index=True,
+        alt="Ocurrencias de esta página",
+        column_config={
+            "gbif_url": st.column_config.LinkColumn(),
+            "url_imagen": st.column_config.LinkColumn(),
+        },
+    )
     csv = df.to_csv(index=False).encode("utf-8")
     st.download_button(
         "Descargar CSV de esta página",

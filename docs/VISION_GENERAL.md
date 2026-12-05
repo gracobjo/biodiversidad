@@ -2,7 +2,7 @@
 
 # 🎯 Visión General - Documentación de Biodiversidad GBIF
 
-La aplicación consulta cualquier especie en GBIF, elige país y periodo, persiste en SQLite o MySQL y mide indicadores. *Canis lupus* es el ejemplo del cuaderno 01 (600 registros en España, 2020–2026), con la separación de lobo y perro. Este archivo inventaría el primer paquete documental. El índice vivo es [README.md](./README.md): cuadernos, requisitos RF-01 a RF-22, casos CU-01 a CU-15, UML y los dos pipelines (SQLite y MySQL).
+La aplicación consulta cualquier especie en GBIF, elige país y periodo, persiste en SQLite o MySQL y mide indicadores. *Canis lupus* es el ejemplo del cuaderno 01 (600 registros en España, 2020–2026), con la separación de lobo y perro. Este archivo inventaría el primer paquete documental. El índice vivo es [README.md](./README.md).
 
 ## ¿Qué tiene en sus manos?
 
@@ -86,7 +86,7 @@ Esta documentación está diseñada para:
 - **7 Limitaciones y sesgos importantes:**
   - Registros ≠ individuos
   - Sesgo geográfico (Galicia vs Extremadura)
-  - Ambigüedad *Canis lupus* (315 lobos vs 285 perros en la muestra)
+  - Ambigüedad *Canis lupus* (293 lobos y 307 perros en la muestra con la regla del proyecto)
   - Ofuscación de coordenadas en especies sensibles
   - Datos históricos heterogéneos
   - Calidad variable
@@ -203,8 +203,8 @@ Esta documentación está diseñada para:
 - **Distribución:** Concentrada en noroeste (Galicia 161 registros)
 
 ### Composición Interesante
-- **47.5% perros domésticos** (`Canis lupus familiaris`)
-- **52.5% lobos salvajes** (`Canis lupus lupus`)
+- **51,2 % perros domésticos** (`familiaris` como epíteto específico o infraespecífico)
+- **48,8 % lobos** (según la regla del proyecto)
 - Ambos comparten `taxonKey=5219173` en GBIF → ¡Cuidado con la ambigüedad!
 
 ### Evidencias de Observación
