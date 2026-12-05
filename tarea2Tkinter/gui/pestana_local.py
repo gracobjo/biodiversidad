@@ -22,6 +22,7 @@ class PestanaLocal(ttk.Frame):
         super().__init__(marco, padding=10)
         self.ctx = ctx
         self._construir_ui()
+        self.pack(fill="both", expand=True)
 
     # ---------------------------------------------------------------- UI
     def _construir_ui(self) -> None:

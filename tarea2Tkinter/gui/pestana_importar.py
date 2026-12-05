@@ -31,6 +31,7 @@ class PestanaImportar(ttk.Frame):
         self.taxon: dict[str, Any] | None = None
         self.taxon_key = 0
         self._construir_ui()
+        self.pack(fill="both", expand=True)
 
     # ---------------------------------------------------------------- UI
     def _construir_ui(self) -> None:
