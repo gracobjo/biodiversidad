@@ -1,0 +1,412 @@
+﻿id_taxon,grupo,nombre_excel,nombre_catalogo,categoria_excel,poblacion,motivo,detalle
+24247,FLORA,Isoetes boryana Durieu,Isoetes boryana,LESRPE,,RANGO_DISCREPANTE,"La norma lista una subespecie, pero el nombre actualizado es una especie; se incluye a nivel de especie. Confirmar en el BOE."
+9452,FLORA,Woodsia pulchella (Bertol.) A. Löve & D. Löve,Woodsia pulchella,En peligro de extinción,,RANGO_DISCREPANTE,"La norma lista una subespecie, pero el nombre actualizado es una especie; se incluye a nivel de especie. Confirmar en el BOE."
+6,FLORA,Sambucus nigra subsp. palmensis (Link) Bolli,Sambucus nigra,En peligro de extinción,,SUBESPECIE,"Omitida: GBIF asignaría el speciesKey de Sambucus nigra, marcando toda la especie."
+6524,FLORA,Narcissus minor L. subsp. minor,Narcissus minor,LESRPE,,SUBESPECIE,"Omitida: GBIF asignaría el speciesKey de Narcissus minor, marcando toda la especie."
+80512,FLORA,Narcissus nobilis (Haw.) Schult. & Schult. f.,Narcissus nobilis,LESRPE,,RANGO_DISCREPANTE,"La norma lista una subespecie, pero el nombre actualizado es una especie; se incluye a nivel de especie. Confirmar en el BOE."
+33101,FLORA,"Narcissus nevadensis subsp. longispathus (Pugsley) Algarra, Blanca, Cueto & J. Fuente",Narcissus nevadensis,En peligro de extinción,,SUBESPECIE,"Omitida: GBIF asignaría el speciesKey de Narcissus nevadensis, marcando toda la especie."
+866,FLORA,Ceropegia dichotoma subsp. krainzii (Svent.) Bruyns,Ceropegia dichotoma,LESRPE,,SUBESPECIE,"Omitida: GBIF asignaría el speciesKey de Ceropegia dichotoma, marcando toda la especie."
+866,FLORA,Ceropegia dichotoma subsp. krainzii (Svent.) Bruyns,Ceropegia dichotoma,LESRPE,,SUBESPECIE,"Omitida: GBIF asignaría el speciesKey de Ceropegia dichotoma, marcando toda la especie."
+926,FLORA,Ilex perado subsp. lopezlilloi (G.Kunkel) A.Hansen & Sunding,Ilex perado,En peligro de extinción,,SUBESPECIE,"Omitida: GBIF asignaría el speciesKey de Ilex perado, marcando toda la especie."
+157,FLORA,Cheirolophus sventenii subsp. gracilis A.Santos,Cheirolophus sventenii,En peligro de extinción,,SUBESPECIE,"Omitida: GBIF asignaría el speciesKey de Cheirolophus sventenii, marcando toda la especie."
+1391,FLORA,Pericallis appendiculata (L.f.) B.Nord.,Pericallis appendiculata,En peligro de extinción,Gran Canaria,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+795,FLORA,Tephroseris balbisiana subsp. elodes (DC.) P. Vargas & Luceño,Tephroseris balbisiana,En peligro de extinción,,SUBESPECIE,"Omitida: GBIF asignaría el speciesKey de Tephroseris balbisiana, marcando toda la especie."
+33079,FLORA,"Iberodes littoralis subsp. gallaecica (M. Laínz) M. Serrano, R. Carbajal & S. Ortiz",Iberodes littoralis,En peligro de extinción,,SUBESPECIE,"Omitida: GBIF asignaría el speciesKey de Iberodes littoralis, marcando toda la especie."
+3616,FLORA,Cistus heterophyllus subsp. carthaginensis (Pau) M.B.Crespo & Mateo,Cistus heterophyllus,En peligro de extinción,,SUBESPECIE,"Omitida: GBIF asignaría el speciesKey de Cistus heterophyllus, marcando toda la especie."
+1716,FLORA,Coincya rupestris Porta & Rigo ex Rouy subsp. rupestris,Coincya rupestris,En peligro de extinción,,SUBESPECIE,"Omitida: GBIF asignaría el speciesKey de Coincya rupestris, marcando toda la especie."
+3911,FLORA,Cymodocea nodosa (Ucria) Asch.,Cymodocea nodosa,LESRPE,Mediterráneo y Atlántico de la Península Ibérica,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+4509,FLORA,Euphorbia nevadensis Boiss. & Reut. subsp. nevadensis,Euphorbia nevadensis,LESRPE,,SUBESPECIE,"Omitida: GBIF asignaría el speciesKey de Euphorbia nevadensis, marcando toda la especie."
+896,FLORA,Lotus spectabilisSer.,Lotus spectabilis,En peligro de extinción,,CORRECCION_GBIF,Corrección GBIF manual: La autoría aparece pegada al binomio en la tabla; GBIF reconoce Lotus spectabilis Choisy ex Ser. como especie aceptada. Fuente: https://api.gbif.org/v1/species/match?name=Lotus%20spectabilis
+1339,FLORA,Teline rosmarinifolia Webb & Berthel. subsp. rosmarinifolia,Teline rosmarinifolia,LESRPE,,SUBESPECIE,"Omitida: GBIF asignaría el speciesKey de Teline rosmarinifolia, marcando toda la especie."
+24289,FLORA,Teline rosmarinifolia subsp. eurifolia del Arco,Teline rosmarinifolia,En peligro de extinción,,SUBESPECIE,"Omitida: GBIF asignaría el speciesKey de Teline rosmarinifolia, marcando toda la especie."
+3360,FLORA,Centaurium barrelieri (Dufour) Font Quer & Rothm.,Centaurium barrelieri,LESRPE,,RANGO_DISCREPANTE,"La norma lista una subespecie, pero el nombre actualizado es una especie; se incluye a nivel de especie. Confirmar en el BOE."
+4936,FLORA,Gentiana angustifolia Vill.,Gentiana angustifolia,En peligro de extinción,,RANGO_DISCREPANTE,"La norma lista una subespecie, pero el nombre actualizado es una especie; se incluye a nivel de especie. Confirmar en el BOE."
+24283,FLORA,Sideritis pungens subsp. javalambrensis (Pau) Obón & D. Rivera,Sideritis pungens,LESRPE,,SUBESPECIE,"Omitida: GBIF asignaría el speciesKey de Sideritis pungens, marcando toda la especie."
+6427,FLORA,Nuphar lutea subsp. pumila (Timm) Bonnier & Layens,Nuphar lutea,En peligro de extinción,,SUBESPECIE,"Omitida: GBIF asignaría el speciesKey de Nuphar lutea, marcando toda la especie."
+6452,FLORA,Odontites viscosus subsp. granatensis (Boiss.) Bolliger,Odontites viscosus,LESRPE,,SUBESPECIE,"Omitida: GBIF asignaría el speciesKey de Odontites viscosus, marcando toda la especie."
+6953,FLORA,Pedicularis comosa L.,Pedicularis comosa,Vulnerable,,RANGO_DISCREPANTE,"La norma lista una subespecie, pero el nombre actualizado es una especie; se incluye a nivel de especie. Confirmar en el BOE."
+7847,FLORA,Rupicapnos africana subsp. decipiens (Pugsley) Jahand. & Maire,Rupicapnos africana,En peligro de extinción,,SUBESPECIE,"Omitida: GBIF asignaría el speciesKey de Rupicapnos africana, marcando toda la especie."
+2067,FLORA,Antirrhinum charidemi Lange,Antirrhinum charidemi,LESRPE,,OBSERVACION_EXCEL,Familia Plantaginaceae (antes Scrophulariaceae en RD.139/2011)
+2205,FLORA,Antirrhinum lopesianum Rothm.,Antirrhinum lopesianum,LESRPE,,OBSERVACION_EXCEL,Familia Plantaginaceae (antes Scrophulariaceae en RD 139/2011)
+912,FLORA,Globularia ascanii Bramwell & G.Kunkel,Globularia ascanii,En peligro de extinción,,OBSERVACION_EXCEL,Familia Plantaginaceae (antes Globilariaceae en RD 139/2011)
+916,FLORA,Globularia sarcophylla Svent.,Globularia sarcophylla,En peligro de extinción,,OBSERVACION_EXCEL,Familia Plantaginaceae (antes Globilariaceae en RD 139/2011)
+79298,FLORA,"Digitalis chalcantha (Svent. & O'Shan.) Albach, Bräuchler & Heubl",Digitalis chalcantha,En peligro de extinción,,OBSERVACION_EXCEL,Familia Plantaginaceae (antes Scrophulariaceae en RD 139/2011)
+79299,FLORA,Digitalis isabelliana (Webb) Linding,Digitalis isabelliana,En peligro de extinción,,OBSERVACION_EXCEL,Familia Plantaginaceae (antes Scrophulariaceae en RD 139/2011)
+5984,FLORA,Linaria tursica Valdés & Cabezudo,Linaria tursica,Vulnerable,,OBSERVACION_EXCEL,Familia Plantaginaceae (antes Scrophulariaceae en RD 139/2011)
+9336,FLORA,Veronica micrantha Hoffmanns. & Link,Veronica micrantha,LESRPE,,OBSERVACION_EXCEL,Familia Plantaginaceae (antes Scrophulariaceae en RD 139/2011)
+24238,FLORA,Festuca yvesii subsp. summilusitana (Franco & Rocha Afonso) Mart.-Sagarra & Devesa,Festuca yvesii,LESRPE,,SUBESPECIE,"Omitida: GBIF asignaría el speciesKey de Festuca yvesii, marcando toda la especie."
+372,FLORA,Holcus annuus subsp. duriensis (P. Silva) Franco & Rocha Afonso,Holcus annuus,LESRPE,,SUBESPECIE,"Omitida: GBIF asignaría el speciesKey de Holcus annuus, marcando toda la especie."
+7303,FLORA,Posidonia oceanica (L.) Delile,Posidonia oceanica,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+2243,FLORA,Aquilegia pyrenaica subsp. cazorlensis (Heywood) Galiano & Rivas Mart.,Aquilegia pyrenaica,En peligro de extinción,,SUBESPECIE,"Omitida: GBIF asignaría el speciesKey de Aquilegia pyrenaica, marcando toda la especie."
+7652,FLORA,Reseda jacquinii Rchb.,Reseda jacquinii,Vulnerable,,RANGO_DISCREPANTE,"La norma lista una subespecie, pero el nombre actualizado es una especie; se incluye a nivel de especie. Confirmar en el BOE."
+758,FLORA,Solanum vespertilio subsp. doramae Marrero Rodr. & Gonz.-Martín,Solanum vespertilio,En peligro de extinción,,SUBESPECIE,"Omitida: GBIF asignaría el speciesKey de Solanum vespertilio, marcando toda la especie."
+9444,FLORA,Zostera marina L.,Zostera marina,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+9445,FLORA,Nanozostera noltei (Hornem.) Toml. & Posl.,Nanozostera noltei,LESRPE,Mediterráneo y Atlántico de la Península Ibérica,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+12471,FLORA,Caulerpa prolifera (Forsskál) J.V.Lamouroux,Caulerpa prolifera,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+13796,FLORA,Gymnogongrus crenulatus (Turner) J. Agardh,Gymnogongrus crenulatus,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+13789,FLORA,Kallymenia spathulata (J. Agardh) Codomier ex Parkinson,Kallymenia spathulata,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+13296,FLORA,Lithophyllum byssoides (Lamarck) Foslie,Lithophyllum byssoides,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+36627,FLORA,"Ptilophora dentata (Kützing) Alongi, Cormaci & G. Furnari",Ptilophora dentata,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+13366,FLORA,Schimmelmannia schousboei (J. Agardh) J. Agardh,Schimmelmannia schousboei,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+13821,FLORA,Sphaerococcus rhizophylloides J.J. Rodríguez y Femenías,Sphaerococcus rhizophylloides,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+24290,FLORA,"Tenarea tortuosa (Esper) Me.Lemoine, 1910",Tenarea tortuosa,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+13337,FLORA,Titanoderma ramosissimum (Heydrich) Bressan et Cabioch,Titanoderma ramosissimum,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+24293,FLORA,"Titanoderma trochanter (Bory) Benhissoune, Boudouresque, Perret-Boudouresque & Verlaque",Titanoderma trochanter,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+208082,FLORA,"Cystoseira C.Agardh,1820",,LESRPE,Mediterráneo,NOMBRE_NO_BINOMIAL,"Género, familia o híbrido: el motor necesita especie."
+13132,FLORA,Laminaria rodriguezii Bornet,Laminaria rodriguezii,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+13116,FLORA,Sargassum acinarium (Linnaeus) Setchell,Sargassum acinarium,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+13120,FLORA,Sargassum flavifolium Kützing,Sargassum flavifolium,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+13122,FLORA,Sargassum hornschuchii C. Agardh,Sargassum hornschuchii,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+13126,FLORA,Sargassum trichocarpum J. Agardh,Sargassum trichocarpum,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+24265,INVERTEBRADOS,"Pachylasma giganteum (Philippi, 1836)",Pachylasma giganteum,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+24259,INVERTEBRADOS,"Ocypode cursor (Linnaeus, 1758)",Ocypode cursor,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+24243,INVERTEBRADOS,"Halophiloscia canariensis Dalens, 1973",,DESCATALOGADA,,DESCATALOGADA,Taxón excluido del Listado/Catálogo; no se incluye.
+22590,INVERTEBRADOS,"Charonia variegata (Lamarck, 1816)",Charonia variegata,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+22052,INVERTEBRADOS,"Cymbula safiana (Lamarck, 1819)",Cymbula safiana,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+33102,INVERTEBRADOS,"Naria spurca (Linnaeus, 1758)",Naria spurca,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+36631,INVERTEBRADOS,"Steromphala nivosa (A. Adams, 1853)",Steromphala nivosa,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+22520,INVERTEBRADOS,"Luria lurida (Linnaeus, 1758)",Luria lurida,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+34207,INVERTEBRADOS,"Episcomitra zonata (Marryat, 1819)",Episcomitra zonata,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+70515,INVERTEBRADOS,"Patella candei candei D' Orbigny, 1840",Patella candei,En peligro de extinción,,SUBESPECIE,"Omitida: GBIF asignaría el speciesKey de Patella candei, marcando toda la especie."
+22603,INVERTEBRADOS,"Ranella olearium (Linnaeus, 1758)",Ranella olearium,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+22521,INVERTEBRADOS,"Schilderia achatidea (Gray in G. B. Sowerby I, 1837)",Schilderia achatidea,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+77005,INVERTEBRADOS,"Theodoxus meridionalis (Philippi, 1836)",,DESCTALOGADA,,DESCATALOGADA,Taxón excluido del Listado/Catálogo; no se incluye.
+22763,INVERTEBRADOS,"Tonna galea (Linnaeus, 1758)",Tonna galea,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+22522,INVERTEBRADOS,"Zonaria pyrum (Gmelin, 1791)",Zonaria pyrum,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+21351,INVERTEBRADOS,"Lithophaga lithophaga (Linnaeus, 1758)",Lithophaga lithophaga,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+21325,INVERTEBRADOS,"Pholas dactylus Linnaeus, 1758",Pholas dactylus,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+21447,INVERTEBRADOS,"Pinna rudis Linnaeus, 1758",Pinna rudis,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+11662,INVERTEBRADOS,"Margaritifera margaritifera (Linnaeus, 1758)",Margaritifera margaritifera,En peligro de extinción,,OBSERVACION_EXCEL,Nombre común anterior: Mejillón de río (Real Decreto 139/2011)
+20878,INVERTEBRADOS,"Ophidiaster ophidianus (Lamarck, 1816)",Ophidiaster ophidianus,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+20276,INVERTEBRADOS,"Antipathella subpinnata (Ellis & Solander, 1786)",Antipathella subpinnata,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+20266,INVERTEBRADOS,"Antipathes dichotoma Pallas, 1766",Antipathes dichotoma,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+20259,INVERTEBRADOS,"Callogorgia verticillata (Pallas, 1766)",Callogorgia verticillata,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+20375,INVERTEBRADOS,"Cladocora debilis Milne Edwards & Haime, 1849",Cladocora debilis,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+20356,INVERTEBRADOS,"Dendrophyllia cornigera (Lamarck, 1816)",Dendrophyllia cornigera,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+20358,INVERTEBRADOS,"Dendrophyllia ramea(Linnaeus, 1758)",Dendrophyllia ramea,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+27476,INVERTEBRADOS,"Desmophyllum dianthus (Esper, 1794)",Desmophyllum dianthus,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+20219,INVERTEBRADOS,"Ellisella paraplexauroides Stiasny, 1936",Ellisella paraplexauroides,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+20235,INVERTEBRADOS,"Isidella elongata (Esper, 1794)",,,Mediterráneo,SIN_CATEGORIA,El Excel no indica categoría (suele ser una nota al pie sobre género/familia). No se incluye hasta confirmarla en el BOE.
+20274,INVERTEBRADOS,"Leiopathes glaberrima (Esper, 1792)",Leiopathes glaberrima,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+34803,INVERTEBRADOS,"Desmophyllum pertusum (Linnaeus, 1758)",Desmophyllum pertusum,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+20372,INVERTEBRADOS,"Madrepora oculata Linnaeus, 1758",Madrepora oculata,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+20283,INVERTEBRADOS,"Parantipathes larix (Esper, 1790)",Parantipathes larix,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+20394,INVERTEBRADOS,"Savalia savaglia (Bertoloni, 1819)",Savalia savaglia,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+20480,INVERTEBRADOS,"Errina aspera (Linnaeus, 1767)",Errina aspera,LESRPE,Mediterránea,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+14608,INVERTEBRADOS,"Hornera lichenoides (Linnaeus, 1758)",Hornera lichenoides,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+34208,INVERTEBRADOS,"Lycopodina hypogea (Vacelet & Boury-Esnault, 1996)",Lycopodina hypogea,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+237523,INVERTEBRADOS,"Aplysina Nardo, 1834",,LESRPE,Mediterráneo,NOMBRE_NO_BINOMIAL,"Género, familia o híbrido: el motor necesita especie."
+24224,INVERTEBRADOS,"Axinella cannabina (Esper, 1794)",Axinella cannabina,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+24225,INVERTEBRADOS,"Axinella polypoides Schmidt, 1862",Axinella polypoides,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+24241,INVERTEBRADOS,"Geodia cydonium (Linnaeus, 1767)",Geodia cydonium,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+24267,INVERTEBRADOS,"Petrobiona massiliana Vacelet & Lévi, 1958",Petrobiona massiliana,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+32347,INVERTEBRADOS,"Sarcotragus foetidus Schmidt, 1862",Sarcotragus foetidus,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+24280,INVERTEBRADOS,"Sarcotragus pipetta (Schmidt, 1868)",Sarcotragus pipetta,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+207981,INVERTEBRADOS,"Tethya Lamarck, 1815",,LESRPE,Mediterráneo,NOMBRE_NO_BINOMIAL,"Género, familia o híbrido: el motor necesita especie."
+11673,PECES,"Petromyzon marinus Linnaeus, 1758",Petromyzon marinus,En peligro de extinción,"Ríos Guadiana, Guadalquivir y Ebro y Cuenca Sur",AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+201574,PECES,"Sphyrnidae Bonaparte,1840",,LESRPE,,NOMBRE_NO_BINOMIAL,"Género, familia o híbrido: el motor necesita especie."
+15982,PECES,"Galeorhinus galeus (Linnaeus, 1758)",Galeorhinus galeus,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+15994,PECES,"Carcharodon carcharias (Linnaeus, 1758)",Carcharodon carcharias,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+15995,PECES,"Isurus oxyrinchus Rafinesque, 1810",Isurus oxyrinchus,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+15997,PECES,"Lamna nasus (Bonnaterre, 1788)",Lamna nasus,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+15993,PECES,"Cetorhinus maximus (Gunnerus, 1765)",Cetorhinus maximus,LESRPE,Mediterráneo y Atlántico ibérico,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+16000,PECES,"Odontaspis ferox (Risso, 1810)",Odontaspis ferox,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+201579,PECES,"Alopiidae Bonaparte, 1835",,LESRPE,,NOMBRE_NO_BINOMIAL,"Género, familia o híbrido: el motor necesita especie."
+95551,PECES,"Bathytoshia lata (Garman, 1880)",Bathytoshia lata,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+16003,PECES,"Dasyatis pastinaca (Linnaeus, 1758)",,,Mediterráneo,SIN_CATEGORIA,El Excel no indica categoría (suele ser una nota al pie sobre género/familia). No se incluye hasta confirmarla en el BOE.
+34255,PECES,"Aetomylaeus bovinus (Geoffroy Saint-Hilaire, 1817)",,,Mediterráneo,SIN_CATEGORIA,El Excel no indica categoría (suele ser una nota al pie sobre género/familia). No se incluye hasta confirmarla en el BOE.
+16014,PECES,"Rhinoptera marginata (Geoffroy Saint-Hilaire, 1817)",,,Mediterráneo,SIN_CATEGORIA,El Excel no indica categoría (suele ser una nota al pie sobre género/familia). No se incluye hasta confirmarla en el BOE.
+16007,PECES,"Gymnura altavela (Linnaeus, 1758)",Gymnura altavela,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+16010,PECES,"Mobula mobular (Bonnaterre, 1788)",Mobula mobular,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+16017,PECES,"Pristis pectinata Latham, 1794",Pristis pectinata,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+16018,PECES,"Pristis pristis (Linnaeus, 1758)",Pristis pristis,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+16020,PECES,"Dipturus batis (Linnaeus, 1758)",Dipturus batis,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+16023,PECES,"Leucoraja circularis (Couch, 1838)",Leucoraja circularis,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+24250,PECES,"Leucoraja melitensis (Clark, 1926)",Leucoraja melitensis,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+16043,PECES,"Rostroraja alba (Lacepède, 1803)",Rostroraja alba,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+16045,PECES,"Rhinobatos rhinobatos (Linnaeus, 1758)",Rhinobatos rhinobatos,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+79268,PECES,"Glaucostegus cemiculus (Geoffroy Saint-Hilaire, 1817)",Glaucostegus cemiculus,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+16060,PECES,"Oxynotus centrina (Linnaeus, 1758)",Oxynotus centrina,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+16072,PECES,"Squatina aculeata Cuvier, 1829",Squatina aculeata,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+20053,PECES,"Squatina oculata Bonaparte, 1840",Squatina oculata,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+16073,PECES,"Squatina squatina (Linnaeus, 1758)",Squatina squatina,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+15917,PECES,"Hippocampus hippocampus (Linnaeus, 1758)",Hippocampus hippocampus,LESRPE,Mediterráneo y Atlántico ibérico,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+24211,ANFIBIOS,"Discoglossus galganoi jeanneae Busack, 1986",Discoglossus galganoi,LESRPE,,SUBESPECIE,"Omitida: GBIF asignaría el speciesKey de Discoglossus galganoi, marcando toda la especie."
+16220,ANFIBIOS,"Bufotes viridis balearicus (Boettger, 1880)",Bufotes viridis,LESRPE,,SUBESPECIE,"Omitida: GBIF asignaría el speciesKey de Bufotes viridis, marcando toda la especie."
+24239,REPTILES,Gallotia galloti insulanagae Martin 1985,Gallotia galloti,Vulnerable,,SUBESPECIE,"Omitida: GBIF asignaría el speciesKey de Gallotia galloti, marcando toda la especie."
+80028,REPTILES,"Podarcis siculus (Rafinesque, 1810)",Podarcis siculus,LESRPE,Menorca,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+32348,AVES,"Calonectris borealis (Cory, 1881)",Calonectris borealis,LESRPE,,OBSERVACION_EXCEL,En Real Decreto 139/2011 como Calonectris diomedea borealis: Nombre común anterior: Pardela cenicienta
+11166,AVES,"Calonectris diomedea diomedea Scopoli, 1769",Calonectris diomedea,Vulnerable,,SUBESPECIE,"Omitida: GBIF asignaría el speciesKey de Calonectris diomedea, marcando toda la especie."
+79207,AVES,"Phaethon aethereus mesonauta Peters, J.L.,1930",Phaethon aethereus,LESRPE,,SUBESPECIE,"Omitida: GBIF asignaría el speciesKey de Phaethon aethereus, marcando toda la especie."
+23776,AVES,"Neophron percnopterus majorensis Donázar, Negro, Palacios, Gangoso, Godoy, Ceballos, Hiraldo & Capote, 2002",Neophron percnopterus,En peligro de extinción,Canarias,SUBESPECIE,"Omitida: GBIF asignaría el speciesKey de Neophron percnopterus, marcando toda la especie."
+32346,AVES,"Falco peregrinus pelegrinoides Temminck, 1829",Falco peregrinus,En peligro de extinción,,SUBESPECIE,"Omitida: GBIF asignaría el speciesKey de Falco peregrinus, marcando toda la especie."
+24333,AVES,"Perdix perdix subsp.hispaniensis Reichenow, 1892",Perdix perdix,En peligro de extinción,Sistema Ibérico,SUBESPECIE,"Omitida: GBIF asignaría el speciesKey de Perdix perdix, marcando toda la especie."
+11889,AVES,"Burhinus oedicnemus distinctus (Bannerman, 1914)",Burhinus oedicnemus,Vulnerable,Canarias islas Centrales y Occidentales,SUBESPECIE,"Omitida: GBIF asignaría el speciesKey de Burhinus oedicnemus, marcando toda la especie."
+11888,AVES,"Burhinus oedicnemus insularum (Sassi, 1908)",Burhinus oedicnemus,LESRPE,Canarias islas Orientales,SUBESPECIE,"Omitida: GBIF asignaría el speciesKey de Burhinus oedicnemus, marcando toda la especie."
+28443,AVES,"Burhinus oedicnemus oedicnemus (Linnaeus, 1758)",Burhinus oedicnemus,LESRPE,Península y Baleares,SUBESPECIE,"Omitida: GBIF asignaría el speciesKey de Burhinus oedicnemus, marcando toda la especie."
+10763,AVES,"Numenius arquata (Linnaeus, 1758)",Numenius arquata,LESRPE,Excepto Galicia,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+10763,AVES,"Numenius arquata (Linnaeus, 1758)",Numenius arquata,En peligro de extinción,Galicia,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+14085,AVES,"Chlidonias hybrida (Pallas, 1811)",Chlidonias hybrida,LESRPE,,OBSERVACION_EXCEL,Familia Laridae (antes Sternidae)
+14087,AVES,"Chlidonias leucopterus (Temminck, 1815)",Chlidonias leucopterus,LESRPE,,OBSERVACION_EXCEL,Familia Laridae (antes Sternidae)
+14086,AVES,"Chlidonias niger (Linnaeus, 1758)",Chlidonias niger,En peligro de extinción,,OBSERVACION_EXCEL,Familia Laridae (antes Sternidae)
+14072,AVES,"Gelochelidon nilotica (Gmelin, 1789)",Gelochelidon nilotica,LESRPE,,OBSERVACION_EXCEL,Familia Laridae (antes Sternidae)
+12147,AVES,"Thalasseus sandvicensis (Latham, 1787)",Thalasseus sandvicensis,LESRPE,,OBSERVACION_EXCEL,Familia Laridae (antes Sternidae)
+14084,AVES,"Sternula albifrons (Pallas, 1764)",Sternula albifrons,LESRPE,,OBSERVACION_EXCEL,Familia Laridae (antes Sternidae)
+10831,AVES,"Thalasseus bengalensis (Lesson, 1831)",Thalasseus bengalensis,LESRPE,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+10831,AVES,"Thalasseus bengalensis (Lesson, 1831)",Thalasseus bengalensis,LESRPE,Mediterráneo,OBSERVACION_EXCEL,Familia Laridae (antes Sternidae)
+14073,AVES,"Hydroprogne caspia (Pallas, 1770)",Hydroprogne caspia,LESRPE,,OBSERVACION_EXCEL,Familia Laridae (antes Sternidae)
+14078,AVES,"Sterna dougallii Montagu, 1813",Sterna dougallii,LESRPE,,OBSERVACION_EXCEL,Familia Laridae (antes Sternidae)
+14079,AVES,"Sterna hirundo Linnaeus, 1758",Sterna hirundo,LESRPE,,OBSERVACION_EXCEL,Familia Laridae (antes Sternidae)
+11938,AVES,"Sterna paradisaea Pontoppidan, 1763",Sterna paradisaea,LESRPE,,OBSERVACION_EXCEL,Familia Laridae (antes Sternidae)
+14088,AVES,"Uria aalge (Pontoppidan, 1763)",Uria aalge,LESRPE,No reproductora,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+14088,AVES,"Uria aalge (Pontoppidan, 1763)",Uria aalge,En peligro de extinción,Reproductora,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+36632,AVES,"Tyto alba alba (Scopoli, 1769)",Tyto alba,LESRPE,,SUBESPECIE,"Omitida: GBIF asignaría el speciesKey de Tyto alba, marcando toda la especie."
+23788,AVES,"Tyto alba gracilirostris (Hartert, E, 1905)",Tyto alba,Vulnerable,,SUBESPECIE,"Omitida: GBIF asignaría el speciesKey de Tyto alba, marcando toda la especie."
+11327,AVES,"Cercotrichas galactotes (Temminck, 1820)",Cercotrichas galactotes,Vulnerable,,OBSERVACION_EXCEL,Familia Muscicapidae (antes Turdidae)
+12111,AVES,"Erithacus rubecula (Linnaeus, 1758)",Erithacus rubecula,LESRPE,,OBSERVACION_EXCEL,Familia Muscicapidae (antes Turdidae)
+11701,AVES,"Luscinia megarhynchos Brehm, CL, 1831",Luscinia megarhynchos,LESRPE,,OBSERVACION_EXCEL,Familia Muscicapidae (antes Turdidae)
+12282,AVES,"Luscinia svecica (Linnaeus, 1758)",Luscinia svecica,LESRPE,,OBSERVACION_EXCEL,Familia Muscicapidae (antes Turdidae)
+12155,AVES,"Monticola saxatilis (Linnaeus, 1766)",Monticola saxatilis,LESRPE,,OBSERVACION_EXCEL,Familia Muscicapidae (antes Turdidae)
+12226,AVES,"Monticola solitarius (Linnaeus, 1758)",Monticola solitarius,LESRPE,,OBSERVACION_EXCEL,Familia Muscicapidae (antes Turdidae)
+11453,AVES,"Oenanthe hispanica (Linnaeus, 1758)",Oenanthe hispanica,LESRPE,,OBSERVACION_EXCEL,Familia Muscicapidae (antes Turdidae)
+11592,AVES,"Oenanthe leucura (Gmelin, JF, 1789)",Oenanthe leucura,LESRPE,,OBSERVACION_EXCEL,Familia Muscicapidae (antes Turdidae)
+11890,AVES,"Oenanthe oenanthe (Linnaeus, 1758)",Oenanthe oenanthe,LESRPE,,OBSERVACION_EXCEL,Familia Muscicapidae (antes Turdidae)
+11886,AVES,"Phoenicurus ochruros (Gmelin, SG, 1774)",Phoenicurus ochruros,LESRPE,,OBSERVACION_EXCEL,Familia Muscicapidae (antes Turdidae)
+11977,AVES,"Phoenicurus phoenicurus (Linnaeus, 1758)",Phoenicurus phoenicurus,Vulnerable,,OBSERVACION_EXCEL,Familia Muscicapidae (antes Turdidae)
+11125,AVES,"Saxicola dacotiae (Meade-Waldo, 1889)",Saxicola dacotiae,Vulnerable,,OBSERVACION_EXCEL,Familia Muscicapidae (antes Turdidae)
+12112,AVES,"Saxicola rubetra (Linnaeus, 1758)",Saxicola rubetra,LESRPE,,OBSERVACION_EXCEL,Familia Muscicapidae (antes Turdidae)
+16387,AVES,"Saxicola rubicola (Linnaeus, 1766)",Saxicola rubicola,LESRPE,,OBSERVACION_EXCEL,Familia Muscicapidae (antes Turdidae)
+12162,AVES,"Emberiza schoeniclus schoeniclus (Linnaeus, 1758)",Emberiza schoeniclus,LESRPE,,SUBESPECIE,"Omitida: GBIF asignaría el speciesKey de Emberiza schoeniclus, marcando toda la especie."
+12165,AVES,"Emberiza schoeniclus lusitanica Steinbacher, 1930",Emberiza schoeniclus,En peligro de extinción,,SUBESPECIE,"Omitida: GBIF asignaría el speciesKey de Emberiza schoeniclus, marcando toda la especie."
+12164,AVES,"Emberiza schoeniclus witherbyi von Jordans, 1923",Emberiza schoeniclus,En peligro de extinción,,SUBESPECIE,"Omitida: GBIF asignaría el speciesKey de Emberiza schoeniclus, marcando toda la especie."
+16226,MAMÍFEROS,"Myotis escalerai Cabrera, 1904",Myotis escalerai,LESRPE,,OBSERVACION_EXCEL,"Myotis nattereri se ha dividido en dos especies M.escalerai y M. crypticus. Myotis escalerai Cabrera, 1904 Nombre común actualizado: Murciélago ratonero ibérico (SECEMU, 2024)"
+16227,MAMÍFEROS,"Myotis crypticus Ruedi, Ibáñez, Salicini, Juste & Puechmaille, 2019",Myotis crypticus,LESRPE,,OBSERVACION_EXCEL,"Myotis nattereri se ha dividido en dos especies M.escalerai y M. crypticus. Myotis crypticus Ruedi et al., 2019 Nombre común actualizado: Murciélago ratonero críptico (SECEMU, 2024)"
+11991,MAMÍFEROS,"Pipistrellus pipistrellus (Schreber, 1774)",Pipistrellus pipistrellus,LESRPE,,OBSERVACION_EXCEL,"Nombre común actualizado: Murciélago enano (SECEMU, 2024)"
+32179,MAMÍFEROS,"Delphinus delphis Linnaeus, 1758",Delphinus delphis,LESRPE,Atlántico,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+32179,MAMÍFEROS,"Delphinus delphis Linnaeus, 1758",Delphinus delphis,Vulnerable,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+32180,MAMÍFEROS,"Globicephala melas (Traill, 1809)",Globicephala melas,Vulnerable,Mediterráneo,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+32180,MAMÍFEROS,"Globicephala melas (Traill, 1809)",Globicephala melas,LESRPE,Atlántico,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+20079,MAMÍFEROS,"Orcinus orca (Linnaeus, 1758)",Orcinus orca,LESRPE,Excepto Estrecho de Gibraltar y Golfo de Cádiz,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+20079,MAMÍFEROS,"Orcinus orca (Linnaeus, 1758)",Orcinus orca,Vulnerable,Estrecho de Gibraltar y Golfo de Cádiz,AMBITO_NO_NORMALIZABLE,Población no reconocida; requiere revisión y no se filtra por ámbito.
+79323,MAMÍFEROS,Ericaria selaginoides (Linnaeus) Molinari & Guiry 2020,,,,SIN_CATEGORIA,El Excel no indica categoría (suele ser una nota al pie sobre género/familia). No se incluye hasta confirmarla en el BOE.
+79315,MAMÍFEROS,Gongolaria algeriensis (Feldmann) Molinari & Guiry 2020,,,,SIN_CATEGORIA,El Excel no indica categoría (suele ser una nota al pie sobre género/familia). No se incluye hasta confirmarla en el BOE.
+79316,MAMÍFEROS,Gongolaria baccata (S.G.Gmelin) Molinari & Guiry 2020,,,,SIN_CATEGORIA,El Excel no indica categoría (suele ser una nota al pie sobre género/familia). No se incluye hasta confirmarla en el BOE.
+79317,MAMÍFEROS,Gongolaria barbata (Stackhouse) Kuntze 1891,,,,SIN_CATEGORIA,El Excel no indica categoría (suele ser una nota al pie sobre género/familia). No se incluye hasta confirmarla en el BOE.
+79324,MAMÍFEROS,Ericaria brachycarpa (J.Agardh) Molinari & Guiry 2020,,,,SIN_CATEGORIA,El Excel no indica categoría (suele ser una nota al pie sobre género/familia). No se incluye hasta confirmarla en el BOE.
+79325,MAMÍFEROS,Ericaria crinita (Duby) Molinari & Guiry 2020,,,,SIN_CATEGORIA,El Excel no indica categoría (suele ser una nota al pie sobre género/familia). No se incluye hasta confirmarla en el BOE.
+79318,MAMÍFEROS,Gongolaria elegans (Sauvageau) Molinari & Guiry 2020,,,,SIN_CATEGORIA,El Excel no indica categoría (suele ser una nota al pie sobre género/familia). No se incluye hasta confirmarla en el BOE.
+13099,MAMÍFEROS,Cystoseira foeniculacea (Linnaeus) Greville,,,,SIN_CATEGORIA,El Excel no indica categoría (suele ser una nota al pie sobre género/familia). No se incluye hasta confirmarla en el BOE.
+79326,MAMÍFEROS,Ericaria funkii (Gerloff & Nizamuddin) Molinari & Guiry 2020,,,,SIN_CATEGORIA,El Excel no indica categoría (suele ser una nota al pie sobre género/familia). No se incluye hasta confirmarla en el BOE.
+13103,MAMÍFEROS,Cystoseira humilis Schousboe ex Kützing,,,,SIN_CATEGORIA,El Excel no indica categoría (suele ser una nota al pie sobre género/familia). No se incluye hasta confirmarla en el BOE.
+79327,MAMÍFEROS,Ericaria mediterranea (Sauvageau) Molinari & Guiry 2020,,,,SIN_CATEGORIA,El Excel no indica categoría (suele ser una nota al pie sobre género/familia). No se incluye hasta confirmarla en el BOE.
+79319,MAMÍFEROS,Gongolaria nodicaulis (Withering) Molinari & Guiry 2020,,,,SIN_CATEGORIA,El Excel no indica categoría (suele ser una nota al pie sobre género/familia). No se incluye hasta confirmarla en el BOE.
+79320,MAMÍFEROS,Gongolaria sauvageauana (Hamel) Molinari & Guiry 2020,,,,SIN_CATEGORIA,El Excel no indica categoría (suele ser una nota al pie sobre género/familia). No se incluye hasta confirmarla en el BOE.
+79321,MAMÍFEROS,Gongolaria montagnei (J.Agardh) Kuntze 1891,,,,SIN_CATEGORIA,El Excel no indica categoría (suele ser una nota al pie sobre género/familia). No se incluye hasta confirmarla en el BOE.
+79322,MAMÍFEROS,Gongolaria usneoides (Linnaeus) Molinari & Guiry 2020,,,,SIN_CATEGORIA,El Excel no indica categoría (suele ser una nota al pie sobre género/familia). No se incluye hasta confirmarla en el BOE.
+13113,MAMÍFEROS,"Cystoseira wildpretti Nizamuddin, 1995",,,,SIN_CATEGORIA,El Excel no indica categoría (suele ser una nota al pie sobre género/familia). No se incluye hasta confirmarla en el BOE.
+79328,MAMÍFEROS,Ericaria zosteroides (C.Agardh) Molinari & Guiry 2020,,,,SIN_CATEGORIA,El Excel no indica categoría (suele ser una nota al pie sobre género/familia). No se incluye hasta confirmarla en el BOE.
+79301,MAMÍFEROS,Gongolaria abies-marina (S.G.Gmelin) Kuntze 1891,,,,SIN_CATEGORIA,El Excel no indica categoría (suele ser una nota al pie sobre género/familia). No se incluye hasta confirmarla en el BOE.
+79329,MAMÍFEROS,Gongolaria mauritanica (Sauvageau) Molinari & Guiry 2020,,,,SIN_CATEGORIA,El Excel no indica categoría (suele ser una nota al pie sobre género/familia). No se incluye hasta confirmarla en el BOE.
+34205,MAMÍFEROS,"Aplysina cavernicola (Vacelet, 1959)",,,,SIN_CATEGORIA,El Excel no indica categoría (suele ser una nota al pie sobre género/familia). No se incluye hasta confirmarla en el BOE.
+28224,MAMÍFEROS,"Aplysina aerophoba (Nardo, 1833)",,,,SIN_CATEGORIA,El Excel no indica categoría (suele ser una nota al pie sobre género/familia). No se incluye hasta confirmarla en el BOE.
+32946,MAMÍFEROS,"Tethya aurantium (Pallas, 1766)",,,,SIN_CATEGORIA,El Excel no indica categoría (suele ser una nota al pie sobre género/familia). No se incluye hasta confirmarla en el BOE.
+34209,MAMÍFEROS,"Tethya citrina Sarà y Melone, 1965",,,,SIN_CATEGORIA,El Excel no indica categoría (suele ser una nota al pie sobre género/familia). No se incluye hasta confirmarla en el BOE.
+36333,MAMÍFEROS,"Tethya irregularis Sarà & Bavestrello, 1998",,,,SIN_CATEGORIA,El Excel no indica categoría (suele ser una nota al pie sobre género/familia). No se incluye hasta confirmarla en el BOE.
+15977,MAMÍFEROS,"Sphyrna couardi Cadenat, 1951",,,,SIN_CATEGORIA,El Excel no indica categoría (suele ser una nota al pie sobre género/familia). No se incluye hasta confirmarla en el BOE.
+15978,MAMÍFEROS,"Sphyrna lewini (Griffith & Smith, 1834)",,,,SIN_CATEGORIA,El Excel no indica categoría (suele ser una nota al pie sobre género/familia). No se incluye hasta confirmarla en el BOE.
+15979,MAMÍFEROS,"Sphyrna mokarran (Rüppell, 1837)",,,,SIN_CATEGORIA,El Excel no indica categoría (suele ser una nota al pie sobre género/familia). No se incluye hasta confirmarla en el BOE.
+15980,MAMÍFEROS,"Sphyrna tudes (Valenciennes, 1822)",,,,SIN_CATEGORIA,El Excel no indica categoría (suele ser una nota al pie sobre género/familia). No se incluye hasta confirmarla en el BOE.
+15981,MAMÍFEROS,"Sphyrna zygaena (Linnaeus, 1758)",,,,SIN_CATEGORIA,El Excel no indica categoría (suele ser una nota al pie sobre género/familia). No se incluye hasta confirmarla en el BOE.
+15991,MAMÍFEROS,"Alopias superciliosus Lowe, 1841",,,,SIN_CATEGORIA,El Excel no indica categoría (suele ser una nota al pie sobre género/familia). No se incluye hasta confirmarla en el BOE.
+15992,MAMÍFEROS,"Alopias vulpinus (Bonnaterre, 1788)",,,,SIN_CATEGORIA,El Excel no indica categoría (suele ser una nota al pie sobre género/familia). No se incluye hasta confirmarla en el BOE.
+4110,FLORA,Diplazium caudatum,Diplazium caudatum,VULNERABLE/EN_PELIGRO,Canarias; Península,AMBITO_TERRITORIAL,Protección referida a una población/zona; el filtro es preliminar y requiere revisión.
+4110,FLORA,Diplazium caudatum,Diplazium caudatum,VULNERABLE/EN_PELIGRO,,CATEGORIAS_MULTIPLES,Varias categorías según población; se conservan todas.
+7422,FLORA,Pteris incompleta,Pteris incompleta,VULNERABLE/EN_PELIGRO,Canarias; Península,AMBITO_TERRITORIAL,Protección referida a una población/zona; el filtro es preliminar y requiere revisión.
+7422,FLORA,Pteris incompleta,Pteris incompleta,VULNERABLE/EN_PELIGRO,,CATEGORIAS_MULTIPLES,Varias categorías según población; se conservan todas.
+2899,FLORA,Carduncellus dianius,Carduncellus dianius,LESRPE,Baleares,AMBITO_TERRITORIAL,Protección referida a una población/zona; el filtro es preliminar y requiere revisión.
+1391,FLORA,Pericallis appendiculata,Pericallis appendiculata,EN_PELIGRO,Gran Canaria,AMBITO_TERRITORIAL,Protección referida a una población/zona; el filtro es preliminar y requiere revisión.
+3911,FLORA,Cymodocea nodosa,Cymodocea nodosa,LESRPE/VULNERABLE,Mediterráneo y Atlántico de la Península Ibérica; Canarias,AMBITO_TERRITORIAL,Protección referida a una población/zona; el filtro es preliminar y requiere revisión.
+3911,FLORA,Cymodocea nodosa,Cymodocea nodosa,LESRPE/VULNERABLE,,CATEGORIAS_MULTIPLES,Varias categorías según población; se conservan todas.
+907,FLORA,Euphorbia bourgeana,Euphorbia bourgeana,EN_PELIGRO/LESRPE,,CATEGORIAS_MULTIPLES,Varias categorías según población; se conservan todas.
+7303,FLORA,Posidonia oceanica,Posidonia oceanica,LESRPE,Mediterráneo,AMBITO_TERRITORIAL,Protección referida a una población/zona; el filtro es preliminar y requiere revisión.
+9444,FLORA,Zostera marina,Zostera marina,LESRPE,Mediterráneo,AMBITO_TERRITORIAL,Protección referida a una población/zona; el filtro es preliminar y requiere revisión.
+9445,FLORA,Nanozostera noltei,Nanozostera noltei,VULNERABLE/LESRPE,Canarias; Mediterráneo y Atlántico de la Península Ibérica,AMBITO_TERRITORIAL,Protección referida a una población/zona; el filtro es preliminar y requiere revisión.
+9445,FLORA,Nanozostera noltei,Nanozostera noltei,VULNERABLE/LESRPE,,CATEGORIAS_MULTIPLES,Varias categorías según población; se conservan todas.
+12471,FLORA,Caulerpa prolifera,Caulerpa prolifera,LESRPE,Mediterráneo,AMBITO_TERRITORIAL,Protección referida a una población/zona; el filtro es preliminar y requiere revisión.
+13796,FLORA,Gymnogongrus crenulatus,Gymnogongrus crenulatus,LESRPE,Mediterráneo,AMBITO_TERRITORIAL,Protección referida a una población/zona; el filtro es preliminar y requiere revisión.
+13789,FLORA,Kallymenia spathulata,Kallymenia spathulata,LESRPE,Mediterráneo,AMBITO_TERRITORIAL,Protección referida a una población/zona; el filtro es preliminar y requiere revisión.
+13296,FLORA,Lithophyllum byssoides,Lithophyllum byssoides,LESRPE,Mediterráneo,AMBITO_TERRITORIAL,Protección referida a una población/zona; el filtro es preliminar y requiere revisión.
+36627,FLORA,Ptilophora dentata,Ptilophora dentata,LESRPE,Mediterráneo,AMBITO_TERRITORIAL,Protección referida a una población/zona; el filtro es preliminar y requiere revisión.
+13366,FLORA,Schimmelmannia schousboei,Schimmelmannia schousboei,LESRPE,Mediterráneo,AMBITO_TERRITORIAL,Protección referida a una población/zona; el filtro es preliminar y requiere revisión.
+13821,FLORA,Sphaerococcus rhizophylloides,Sphaerococcus rhizophylloides,LESRPE,Mediterráneo,AMBITO_TERRITORIAL,Protección referida a una población/zona; el filtro es preliminar y requiere revisión.
+24290,FLORA,Tenarea tortuosa,Tenarea tortuosa,LESRPE,Mediterráneo,AMBITO_TERRITORIAL,Protección referida a una población/zona; el filtro es preliminar y requiere revisión.
+13337,FLORA,Titanoderma ramosissimum,Titanoderma ramosissimum,LESRPE,Mediterráneo,AMBITO_TERRITORIAL,Protección referida a una población/zona; el filtro es preliminar y requiere revisión.
+24293,FLORA,Titanoderma trochanter,Titanoderma trochanter,LESRPE,Mediterráneo,AMBITO_TERRITORIAL,Protección referida a una población/zona; el filtro es preliminar y requiere revisión.
+79301,FLORA,Gongolaria abies-marina,Gongolaria abies-marina,VULNERABLE,Canarias,AMBITO_TERRITORIAL,Protección referida a una población/zona; el filtro es preliminar y requiere revisión.
+13132,FLORA,Laminaria rodriguezii,Laminaria rodriguezii,LESRPE,Mediterráneo,AMBITO_TERRITORIAL,Protección referida a una población/zona; el filtro es preliminar y requiere revisión.
+13116,FLORA,Sargassum acinarium,Sargassum acinarium,LESRPE,Mediterráneo,AMBITO_TERRITORIAL,Protección referida a una población/zona; el filtro es preliminar y requiere revisión.
+13120,FLORA,Sargassum flavifolium,Sargassum flavifolium,LESRPE,Mediterráneo,AMBITO_TERRITORIAL,Protección referida a una población/zona; el filtro es preliminar y requiere revisión.
+13122,FLORA,Sargassum hornschuchii,Sargassum hornschuchii,LESRPE,Mediterráneo,AMBITO_TERRITORIAL,Protección referida a una población/zona; el filtro es preliminar y requiere revisión.
+13126,FLORA,Sargassum trichocarpum,Sargassum trichocarpum,LESRPE,Mediterráneo,AMBITO_TERRITORIAL,Protección referida a una población/zona; el filtro es preliminar y requiere revisión.
+24265,INVERTEBRADOS,Pachylasma giganteum,Pachylasma giganteum,LESRPE,Mediterráneo,AMBITO_TERRITORIAL,Protección referida a una población/zona; el filtro es preliminar y requiere revisión.
+24259,INVERTEBRADOS,Ocypode cursor,Ocypode cursor,LESRPE,Mediterráneo,AMBITO_TERRITORIAL,Protección referida a una población/zona; el filtro es preliminar y requiere revisión.
+22590,INVERTEBRADOS,Charonia variegata,Charonia variegata,LESRPE,Mediterráneo,AMBITO_TERRITORIAL,Protección referida a una población/zona; el filtro es preliminar y requiere revisión.
+22052,INVERTEBRADOS,Cymbula safiana,Cymbula safiana,LESRPE,Mediterráneo,AMBITO_TERRITORIAL,Protección referida a una población/zona; el filtro es preliminar y requiere revisión.
+33102,INVERTEBRADOS,Naria spurca,Naria spurca,LESRPE,Mediterráneo,AMBITO_TERRITORIAL,Protección referida a una población/zona; el filtro es preliminar y requiere revisión.
+36631,INVERTEBRADOS,Steromphala nivosa,Steromphala nivosa,LESRPE,Mediterráneo,AMBITO_TERRITORIAL,Protección referida a una población/zona; el filtro es preliminar y requiere revisión.
+22520,INVERTEBRADOS,Luria lurida,Luria lurida,LESRPE,Mediterráneo,AMBITO_TERRITORIAL,Protección referida a una población/zona; el filtro es preliminar y requiere revisión.
+34207,INVERTEBRADOS,Episcomitra zonata,Episcomitra zonata,LESRPE,Mediterráneo,AMBITO_TERRITORIAL,Protección referida a una población/zona; el filtro es preliminar y requiere revisión.
+22603,INVERTEBRADOS,Ranella olearium,Ranella olearium,LESRPE,Mediterráneo,AMBITO_TERRITORIAL,Protección referida a una población/zona; el filtro es preliminar y requiere revisión.
+22521,INVERTEBRADOS,Schilderia achatidea,Schilderia achatidea,LESRPE,Mediterráneo,AMBITO_TERRITORIAL,Protección referida a una población/zona; el filtro es preliminar y requiere revisión.
+22763,INVERTEBRADOS,Tonna galea,Tonna galea,LESRPE,Mediterráneo,AMBITO_TERRITORIAL,Protección referida a una población/zona; el filtro es preliminar y requiere revisión.
+22522,INVERTEBRADOS,Zonaria pyrum,Zonaria pyrum,LESRPE,Mediterráneo,AMBITO_TERRITORIAL,Protección referida a una población/zona; el filtro es preliminar y requiere revisión.
+21351,INVERTEBRADOS,Lithophaga lithophaga,Lithophaga lithophaga,LESRPE,Mediterráneo,AMBITO_TERRITORIAL,Protección referida a una población/zona; el filtro es preliminar y requiere revisión.
+21325,INVERTEBRADOS,Pholas dactylus,Pholas dactylus,LESRPE,Mediterráneo,AMBITO_TERRITORIAL,Protección referida a una población/zona; el filtro es preliminar y requiere revisión.
+21447,INVERTEBRADOS,Pinna rudis,Pinna rudis,LESRPE,Mediterráneo,AMBITO_TERRITORIAL,Protección referida a una población/zona; el filtro es preliminar y requiere revisión.
+20878,INVERTEBRADOS,Ophidiaster ophidianus,Ophidiaster ophidianus,LESRPE,Mediterráneo,AMBITO_TERRITORIAL,Protección referida a una población/zona; el filtro es preliminar y requiere revisión.
+20276,INVERTEBRADOS,Antipathella subpinnata,Antipathella subpinnata,LESRPE,Mediterráneo,AMBITO_TERRITORIAL,Protección referida a una población/zona; el filtro es preliminar y requiere revisión.
+20266,INVERTEBRADOS,Antipathes dichotoma,Antipathes dichotoma,LESRPE,Mediterráneo,AMBITO_TERRITORIAL,Protección referida a una población/zona; el filtro es preliminar y requiere revisión.
+20259,INVERTEBRADOS,Callogorgia verticillata,Callogorgia verticillata,LESRPE,Mediterráneo,AMBITO_TERRITORIAL,Protección referida a una población/zona; el filtro es preliminar y requiere revisión.
+20375,INVERTEBRADOS,Cladocora debilis,Cladocora debilis,LESRPE,Mediterráneo,AMBITO_TERRITORIAL,Protección referida a una población/zona; el filtro es preliminar y requiere revisión.
+20356,INVERTEBRADOS,Dendrophyllia cornigera,Dendrophyllia cornigera,LESRPE,Mediterráneo,AMBITO_TERRITORIAL,Protección referida a una población/zona; el filtro es preliminar y requiere revisión.
+20358,INVERTEBRADOS,Dendrophyllia ramea,Dendrophyllia ramea,LESRPE,Mediterráneo,AMBITO_TERRITORIAL,Protección referida a una población/zona; el filtro es preliminar y requiere revisión.
+27476,INVERTEBRADOS,Desmophyllum dianthus,Desmophyllum dianthus,LESRPE,Mediterráneo,AMBITO_TERRITORIAL,Protección referida a una población/zona; el filtro es preliminar y requiere revisión.
+20219,INVERTEBRADOS,Ellisella paraplexauroides,Ellisella paraplexauroides,LESRPE,Mediterráneo,AMBITO_TERRITORIAL,Protección referida a una población/zona; el filtro es preliminar y requiere revisión.
+20274,INVERTEBRADOS,Leiopathes glaberrima,Leiopathes glaberrima,LESRPE,Mediterráneo,AMBITO_TERRITORIAL,Protección referida a una población/zona; el filtro es preliminar y requiere revisión.
+34803,INVERTEBRADOS,Desmophyllum pertusum,Desmophyllum pertusum,LESRPE,Mediterráneo,AMBITO_TERRITORIAL,Protección referida a una población/zona; el filtro es preliminar y requiere revisión.
+20372,INVERTEBRADOS,Madrepora oculata,Madrepora oculata,LESRPE,Mediterráneo,AMBITO_TERRITORIAL,Protección referida a una población/zona; el filtro es preliminar y requiere revisión.
+20283,INVERTEBRADOS,Parantipathes larix,Parantipathes larix,LESRPE,Mediterráneo,AMBITO_TERRITORIAL,Protección referida a una población/zona; el filtro es preliminar y requiere revisión.
+20394,INVERTEBRADOS,Savalia savaglia,Savalia savaglia,LESRPE,Mediterráneo,AMBITO_TERRITORIAL,Protección referida a una población/zona; el filtro es preliminar y requiere revisión.
+20480,INVERTEBRADOS,Errina aspera,Errina aspera,LESRPE,Mediterránea,AMBITO_TERRITORIAL,Protección referida a una población/zona; el filtro es preliminar y requiere revisión.
+14608,INVERTEBRADOS,Hornera lichenoides,Hornera lichenoides,LESRPE,Mediterráneo,AMBITO_TERRITORIAL,Protección referida a una población/zona; el filtro es preliminar y requiere revisión.
+34208,INVERTEBRADOS,Lycopodina hypogea,Lycopodina hypogea,LESRPE,Mediterráneo,AMBITO_TERRITORIAL,Protección referida a una población/zona; el filtro es preliminar y requiere revisión.
+24224,INVERTEBRADOS,Axinella cannabina,Axinella cannabina,LESRPE,Mediterráneo,AMBITO_TERRITORIAL,Protección referida a una población/zona; el filtro es preliminar y requiere revisión.
+24225,INVERTEBRADOS,Axinella polypoides,Axinella polypoides,LESRPE,Mediterráneo,AMBITO_TERRITORIAL,Protección referida a una población/zona; el filtro es preliminar y requiere revisión.
+24241,INVERTEBRADOS,Geodia cydonium,Geodia cydonium,LESRPE,Mediterráneo,AMBITO_TERRITORIAL,Protección referida a una población/zona; el filtro es preliminar y requiere revisión.
+24267,INVERTEBRADOS,Petrobiona massiliana,Petrobiona massiliana,LESRPE,Mediterráneo,AMBITO_TERRITORIAL,Protección referida a una población/zona; el filtro es preliminar y requiere revisión.
+32347,INVERTEBRADOS,Sarcotragus foetidus,Sarcotragus foetidus,LESRPE,Mediterráneo,AMBITO_TERRITORIAL,Protección referida a una población/zona; el filtro es preliminar y requiere revisión.
+24280,INVERTEBRADOS,Sarcotragus pipetta,Sarcotragus pipetta,LESRPE,Mediterráneo,AMBITO_TERRITORIAL,Protección referida a una población/zona; el filtro es preliminar y requiere revisión.
+11673,PECES,Petromyzon marinus,Petromyzon marinus,EN_PELIGRO,"Ríos Guadiana, Guadalquivir y Ebro y Cuenca Sur",AMBITO_TERRITORIAL,Protección referida a una población/zona; el filtro es preliminar y requiere revisión.
+15982,PECES,Galeorhinus galeus,Galeorhinus galeus,LESRPE,Mediterráneo,AMBITO_TERRITORIAL,Protección referida a una población/zona; el filtro es preliminar y requiere revisión.
+15994,PECES,Carcharodon carcharias,Carcharodon carcharias,LESRPE,Mediterráneo,AMBITO_TERRITORIAL,Protección referida a una población/zona; el filtro es preliminar y requiere revisión.
+15995,PECES,Isurus oxyrinchus,Isurus oxyrinchus,LESRPE,Mediterráneo,AMBITO_TERRITORIAL,Protección referida a una población/zona; el filtro es preliminar y requiere revisión.
+15997,PECES,Lamna nasus,Lamna nasus,LESRPE,Mediterráneo,AMBITO_TERRITORIAL,Protección referida a una población/zona; el filtro es preliminar y requiere revisión.
+15993,PECES,Cetorhinus maximus,Cetorhinus maximus,LESRPE,Mediterráneo y Atlántico ibérico,AMBITO_TERRITORIAL,Protección referida a una población/zona; el filtro es preliminar y requiere revisión.
+16000,PECES,Odontaspis ferox,Odontaspis ferox,LESRPE,Mediterráneo,AMBITO_TERRITORIAL,Protección referida a una población/zona; el filtro es preliminar y requiere revisión.
+95551,PECES,Bathytoshia lata,Bathytoshia lata,LESRPE,Mediterráneo,AMBITO_TERRITORIAL,Protección referida a una población/zona; el filtro es preliminar y requiere revisión.
+16007,PECES,Gymnura altavela,Gymnura altavela,LESRPE,Mediterráneo,AMBITO_TERRITORIAL,Protección referida a una población/zona; el filtro es preliminar y requiere revisión.
+16010,PECES,Mobula mobular,Mobula mobular,LESRPE,Mediterráneo,AMBITO_TERRITORIAL,Protección referida a una población/zona; el filtro es preliminar y requiere revisión.
+16017,PECES,Pristis pectinata,Pristis pectinata,LESRPE,Mediterráneo,AMBITO_TERRITORIAL,Protección referida a una población/zona; el filtro es preliminar y requiere revisión.
+16018,PECES,Pristis pristis,Pristis pristis,LESRPE,Mediterráneo,AMBITO_TERRITORIAL,Protección referida a una población/zona; el filtro es preliminar y requiere revisión.
+16020,PECES,Dipturus batis,Dipturus batis,LESRPE,Mediterráneo,AMBITO_TERRITORIAL,Protección referida a una población/zona; el filtro es preliminar y requiere revisión.
+16023,PECES,Leucoraja circularis,Leucoraja circularis,LESRPE,Mediterráneo,AMBITO_TERRITORIAL,Protección referida a una población/zona; el filtro es preliminar y requiere revisión.
+24250,PECES,Leucoraja melitensis,Leucoraja melitensis,LESRPE,Mediterráneo,AMBITO_TERRITORIAL,Protección referida a una población/zona; el filtro es preliminar y requiere revisión.
+16043,PECES,Rostroraja alba,Rostroraja alba,LESRPE,Mediterráneo,AMBITO_TERRITORIAL,Protección referida a una población/zona; el filtro es preliminar y requiere revisión.
+16045,PECES,Rhinobatos rhinobatos,Rhinobatos rhinobatos,LESRPE,Mediterráneo,AMBITO_TERRITORIAL,Protección referida a una población/zona; el filtro es preliminar y requiere revisión.
+79268,PECES,Glaucostegus cemiculus,Glaucostegus cemiculus,LESRPE,Mediterráneo,AMBITO_TERRITORIAL,Protección referida a una población/zona; el filtro es preliminar y requiere revisión.
+16060,PECES,Oxynotus centrina,Oxynotus centrina,LESRPE,Mediterráneo,AMBITO_TERRITORIAL,Protección referida a una población/zona; el filtro es preliminar y requiere revisión.
+16072,PECES,Squatina aculeata,Squatina aculeata,LESRPE/EN_PELIGRO,Mediterráneo; Canarias,AMBITO_TERRITORIAL,Protección referida a una población/zona; el filtro es preliminar y requiere revisión.
+16072,PECES,Squatina aculeata,Squatina aculeata,LESRPE/EN_PELIGRO,,CATEGORIAS_MULTIPLES,Varias categorías según población; se conservan todas.
+20053,PECES,Squatina oculata,Squatina oculata,LESRPE/EN_PELIGRO,Mediterráneo; Canarias,AMBITO_TERRITORIAL,Protección referida a una población/zona; el filtro es preliminar y requiere revisión.
+20053,PECES,Squatina oculata,Squatina oculata,LESRPE/EN_PELIGRO,,CATEGORIAS_MULTIPLES,Varias categorías según población; se conservan todas.
+16073,PECES,Squatina squatina,Squatina squatina,LESRPE/EN_PELIGRO,Mediterráneo; Canarias,AMBITO_TERRITORIAL,Protección referida a una población/zona; el filtro es preliminar y requiere revisión.
+16073,PECES,Squatina squatina,Squatina squatina,LESRPE/EN_PELIGRO,,CATEGORIAS_MULTIPLES,Varias categorías según población; se conservan todas.
+15917,PECES,Hippocampus hippocampus,Hippocampus hippocampus,LESRPE,Mediterráneo y Atlántico ibérico,AMBITO_TERRITORIAL,Protección referida a una población/zona; el filtro es preliminar y requiere revisión.
+11717,ANFIBIOS,Hyla meridionalis,Hyla meridionalis,LESRPE,Península y Baleares,AMBITO_TERRITORIAL,Protección referida a una población/zona; el filtro es preliminar y requiere revisión.
+11434,REPTILES,Testudo hermanni,Testudo hermanni,LESRPE/EN_PELIGRO,Baleares; Península,AMBITO_TERRITORIAL,Protección referida a una población/zona; el filtro es preliminar y requiere revisión.
+11434,REPTILES,Testudo hermanni,Testudo hermanni,LESRPE/EN_PELIGRO,,CATEGORIAS_MULTIPLES,Varias categorías según población; se conservan todas.
+12351,REPTILES,Hemidactylus turcicus,Hemidactylus turcicus,LESRPE,Península y Baleares,AMBITO_TERRITORIAL,Protección referida a una población/zona; el filtro es preliminar y requiere revisión.
+80028,REPTILES,Podarcis siculus,Podarcis siculus,LESRPE,Menorca,AMBITO_TERRITORIAL,Protección referida a una población/zona; el filtro es preliminar y requiere revisión.
+11688,REPTILES,Natrix maura,Natrix maura,LESRPE,"Península, Ceuta y Melilla",AMBITO_TERRITORIAL,Protección referida a una población/zona; el filtro es preliminar y requiere revisión.
+11961,AVES,Neophron percnopterus,Neophron percnopterus,VULNERABLE,Península y Baleares,AMBITO_TERRITORIAL,Protección referida a una población/zona; el filtro es preliminar y requiere revisión.
+11113,AVES,Cursorius cursor,Cursorius cursor,LESRPE/VULNERABLE,Península; Canarias,AMBITO_TERRITORIAL,Protección referida a una población/zona; el filtro es preliminar y requiere revisión.
+11113,AVES,Cursorius cursor,Cursorius cursor,LESRPE/VULNERABLE,,CATEGORIAS_MULTIPLES,Varias categorías según población; se conservan todas.
+10664,AVES,Charadrius alexandrinus,Charadrius alexandrinus,LESRPE/VULNERABLE,Península y Baleares; Canarias,AMBITO_TERRITORIAL,Protección referida a una población/zona; el filtro es preliminar y requiere revisión.
+10664,AVES,Charadrius alexandrinus,Charadrius alexandrinus,LESRPE/VULNERABLE,,CATEGORIAS_MULTIPLES,Varias categorías según población; se conservan todas.
+10763,AVES,Numenius arquata,Numenius arquata,LESRPE/EN_PELIGRO,Excepto Galicia; Galicia,AMBITO_TERRITORIAL,Protección referida a una población/zona; el filtro es preliminar y requiere revisión.
+10763,AVES,Numenius arquata,Numenius arquata,LESRPE/EN_PELIGRO,,CATEGORIAS_MULTIPLES,Varias categorías según población; se conservan todas.
+10831,AVES,Thalasseus bengalensis,Thalasseus bengalensis,LESRPE,Mediterráneo,AMBITO_TERRITORIAL,Protección referida a una población/zona; el filtro es preliminar y requiere revisión.
+14088,AVES,Uria aalge,Uria aalge,LESRPE/EN_PELIGRO,No reproductora; Reproductora,AMBITO_TERRITORIAL,Protección referida a una población/zona; el filtro es preliminar y requiere revisión.
+14088,AVES,Uria aalge,Uria aalge,LESRPE/EN_PELIGRO,,CATEGORIAS_MULTIPLES,Varias categorías según población; se conservan todas.
+11047,AVES,Fringilla coelebs,Fringilla coelebs,LESRPE,Canarias,AMBITO_TERRITORIAL,Protección referida a una población/zona; el filtro es preliminar y requiere revisión.
+10669,MAMÍFEROS,Atelerix algirus,Atelerix algirus,LESRPE,Península y Baleares,AMBITO_TERRITORIAL,Protección referida a una población/zona; el filtro es preliminar y requiere revisión.
+32179,MAMÍFEROS,Delphinus delphis,Delphinus delphis,LESRPE/VULNERABLE,Atlántico; Mediterráneo,AMBITO_TERRITORIAL,Protección referida a una población/zona; el filtro es preliminar y requiere revisión.
+32179,MAMÍFEROS,Delphinus delphis,Delphinus delphis,LESRPE/VULNERABLE,,CATEGORIAS_MULTIPLES,Varias categorías según población; se conservan todas.
+32180,MAMÍFEROS,Globicephala melas,Globicephala melas,VULNERABLE/LESRPE,Mediterráneo; Atlántico,AMBITO_TERRITORIAL,Protección referida a una población/zona; el filtro es preliminar y requiere revisión.
+32180,MAMÍFEROS,Globicephala melas,Globicephala melas,VULNERABLE/LESRPE,,CATEGORIAS_MULTIPLES,Varias categorías según población; se conservan todas.
+20079,MAMÍFEROS,Orcinus orca,Orcinus orca,LESRPE/VULNERABLE,Excepto Estrecho de Gibraltar y Golfo de Cádiz; Estrecho de Gibraltar y Golfo de Cádiz,AMBITO_TERRITORIAL,Protección referida a una población/zona; el filtro es preliminar y requiere revisión.
+20079,MAMÍFEROS,Orcinus orca,Orcinus orca,LESRPE/VULNERABLE,,CATEGORIAS_MULTIPLES,Varias categorías según población; se conservan todas.
+,Algas,"Asparagopsis taxiformis [(Delile) Trevisan de Saint-Léon, 1845].",Asparagopsis taxiformis,INVASORA,Excepto Canarias,AMBITO_TERRITORIAL,Invasora solo/excepto: Excepto Canarias. El filtro es preliminar y requiere revisión.
+,Algas,"Caulerpa racemosa [(Forssk.) J. Agardh, 1873].",Caulerpa racemosa,INVASORA,Excepto Canarias,AMBITO_TERRITORIAL,Invasora solo/excepto: Excepto Canarias. El filtro es preliminar y requiere revisión.
+,Algas,"Agarophytum vermiculophyllum (Ohmi) Gurgel, J.N. Norris et Fredericq",Agarophytum vermiculophyllum,INVASORA,,NOMBRE_ACTUALIZADO,"BOE: Gracilaria vermiculophylla (Ohmi) Papenfuss 1967. -> actualizado: Agarophytum vermiculophyllum (Ohmi) Gurgel, J.N. Norris et Fredericq; revisar equivalencia."
+,Flora,Acacia dealbata Link.,Acacia dealbata,INVASORA,Excepto Canarias y Baleares,AMBITO_TERRITORIAL,Invasora solo/excepto: Excepto Canarias y Baleares. El filtro es preliminar y requiere revisión.
+,Flora,Acacia farnesiana (L.) Willd.,Acacia farnesiana,INVASORA,Canarias,AMBITO_TERRITORIAL,Invasora solo/excepto: Canarias. El filtro es preliminar y requiere revisión.
+,Flora,Acacia salicina Lindl.,Acacia salicina,INVASORA,Canarias,AMBITO_TERRITORIAL,Invasora solo/excepto: Canarias. El filtro es preliminar y requiere revisión.
+,Flora,Ageratina adenophora (Spreng.) King & H. Rob.,Ageratina adenophora,INVASORA,Canarias,AMBITO_TERRITORIAL,Invasora solo/excepto: Canarias. El filtro es preliminar y requiere revisión.
+,Flora,Ageratina riparia (Regel) R. M. King & H. Rob.,Ageratina riparia,INVASORA,Canarias,AMBITO_TERRITORIAL,Invasora solo/excepto: Canarias. El filtro es preliminar y requiere revisión.
+,Flora,Arbutus unedo L.,Arbutus unedo,INVASORA,Canarias,AMBITO_TERRITORIAL,Invasora solo/excepto: Canarias. El filtro es preliminar y requiere revisión.
+,Flora,Arundo donax L.,Arundo donax,INVASORA,Canarias,AMBITO_TERRITORIAL,Invasora solo/excepto: Canarias. El filtro es preliminar y requiere revisión.
+,Flora,Atriplex semilunaris Aellen.,Atriplex semilunaris,INVASORA,Canarias,AMBITO_TERRITORIAL,Invasora solo/excepto: Canarias. El filtro es preliminar y requiere revisión.
+,Flora,Azolla spp.,Azolla,INVASORA,,TAXON_SUPERIOR,genero Azolla: queda en `taxones_superiores` para revisión.
+,Flora,Calotropis procera (Aiton) W. T. Aiton.,Calotropis procera,INVASORA,Canarias,AMBITO_TERRITORIAL,Invasora solo/excepto: Canarias. El filtro es preliminar y requiere revisión.
+,Flora,Carpobrotus acinaciformis (L.) L. Bolus.,Carpobrotus acinaciformis,INVASORA,Excepto Canarias,AMBITO_TERRITORIAL,Invasora solo/excepto: Excepto Canarias. El filtro es preliminar y requiere revisión.
+,Flora,Cenchrus clandestinus (Hochst. ex Chiov.) Morrone,Cenchrus clandestinus,INVASORA,Canarias y Baleares,AMBITO_TERRITORIAL,Invasora solo/excepto: Canarias y Baleares. El filtro es preliminar y requiere revisión.
+,Flora,Cenchrus purpureus (Schumach.) Morrone,Cenchrus purpureus,INVASORA,Canarias,AMBITO_TERRITORIAL,Invasora solo/excepto: Canarias. El filtro es preliminar y requiere revisión.
+,Flora,Cenchrus longisetus M.C. Johnst.,Cenchrus longisetus,INVASORA,Baleares,AMBITO_TERRITORIAL,Invasora solo/excepto: Baleares. El filtro es preliminar y requiere revisión.
+,Flora,Centranthus ruber (L.) DC.,Centranthus ruber,INVASORA,Canarias,AMBITO_TERRITORIAL,Invasora solo/excepto: Canarias. El filtro es preliminar y requiere revisión.
+,Flora,Cortaderia spp.,Cortaderia,INVASORA,,TAXON_SUPERIOR,genero Cortaderia: queda en `taxones_superiores` para revisión.
+,Flora,Cotula coronopifolia L.,Cotula coronopifolia,INVASORA,Baleares,AMBITO_TERRITORIAL,Invasora solo/excepto: Baleares. El filtro es preliminar y requiere revisión.
+,Flora,"Cylindropuntia spp. [incluye Austrocylindropuntia cylindrica, A. floccosa, A. pachypus, A. shaferi, A. subulata, A. verschaffeltii y A. vestita]1",Cylindropuntia,INVASORA,,TAXON_SUPERIOR,genero Cylindropuntia: queda en `taxones_superiores` para revisión.
+,Flora,Cyrtomium falcatum (L. f.) C. Presl.,Cyrtomium falcatum,INVASORA,Canarias,AMBITO_TERRITORIAL,Invasora solo/excepto: Canarias. El filtro es preliminar y requiere revisión.
+,Flora,Cytisus scoparius (L.) Link.,Cytisus scoparius,INVASORA,Canarias,AMBITO_TERRITORIAL,Invasora solo/excepto: Canarias. El filtro es preliminar y requiere revisión.
+,Flora,Eschscholzia californica Champ.,Eschscholzia californica,INVASORA,Canarias,AMBITO_TERRITORIAL,Invasora solo/excepto: Canarias. El filtro es preliminar y requiere revisión.
+,Flora,Furcraea foetida (L.) Haw.,Furcraea foetida,INVASORA,Canarias,AMBITO_TERRITORIAL,Invasora solo/excepto: Canarias. El filtro es preliminar y requiere revisión.
+,Flora,Hydrocharis spp L. (Excepto Hydrocharis morsus-ranae L.),Hydrocharis,INVASORA,,TAXON_SUPERIOR,genero Hydrocharis: queda en `taxones_superiores` para revisión.
+,Flora,Ipomoea indica (Burn).,Ipomoea indica,INVASORA,Canarias y Baleares,AMBITO_TERRITORIAL,Invasora solo/excepto: Canarias y Baleares. El filtro es preliminar y requiere revisión.
+,Flora,Leucaena leucocephala (Lam.) De wit.,Leucaena leucocephala,INVASORA,Canarias,AMBITO_TERRITORIAL,Invasora solo/excepto: Canarias. El filtro es preliminar y requiere revisión.
+,Flora,Ludwigia spp. [Excepto L. palustris (L.) Elliott].,Ludwigia,INVASORA,,TAXON_SUPERIOR,genero Ludwigia: queda en `taxones_superiores` para revisión.
+,Flora,Maireana brevifolia (R. Br.) P. G. Wilson.,Maireana brevifolia,INVASORA,Canarias,AMBITO_TERRITORIAL,Invasora solo/excepto: Canarias. El filtro es preliminar y requiere revisión.
+,Flora,"Nassella neesiana (Trin, & Rupr.) Barkworth.",Nassella neesiana,INVASORA,Canarias,AMBITO_TERRITORIAL,Invasora solo/excepto: Canarias. El filtro es preliminar y requiere revisión.
+,Flora,Nicotiana glauca.,Nicotiana glauca,INVASORA,Canarias,AMBITO_TERRITORIAL,Invasora solo/excepto: Canarias. El filtro es preliminar y requiere revisión.
+,Flora,Nicotiana glauca.,Nicotiana glauca,INVASORA,Canarias,OBSERVACION_EXCEL,"Se declara nula la inclusión (del 2013) de la especie de flora Nicotiana glauca por Sentencia TS de 21 de enero de 2015. Con la publicación del Real Decreto 216/2019, de 29 de marzo la especie queda incluida con ámbito de aplicación Canarias."
+,Flora,Opuntia stricta (Haw.).,Opuntia stricta,INVASORA,Península Ibérica y Baleares,AMBITO_TERRITORIAL,Invasora solo/excepto: Península Ibérica y Baleares. El filtro es preliminar y requiere revisión.
+,Flora,Phoenix dactylifera L.,Phoenix dactylifera,INVASORA,Canarias,AMBITO_TERRITORIAL,Invasora solo/excepto: Canarias. El filtro es preliminar y requiere revisión.
+,Flora,Ricinus communis L.,Ricinus communis,INVASORA,Canarias,AMBITO_TERRITORIAL,Invasora solo/excepto: Canarias. El filtro es preliminar y requiere revisión.
+,Flora,Salvinia spp.,Salvinia,INVASORA,,TAXON_SUPERIOR,genero Salvinia: queda en `taxones_superiores` para revisión.
+,Flora,Spartium junceum L.,Spartium junceum,INVASORA,Canarias,AMBITO_TERRITORIAL,Invasora solo/excepto: Canarias. El filtro es preliminar y requiere revisión.
+,Flora,Ulex europaeus L.,Ulex europaeus,INVASORA,Canarias,AMBITO_TERRITORIAL,Invasora solo/excepto: Canarias. El filtro es preliminar y requiere revisión.
+,Invertebrados no artrópodos,Familia Ampullariidae J. E. Gray 1824.2,Ampullariidae,INVASORA,,TAXON_SUPERIOR,familia Ampullariidae: queda en `taxones_superiores` para revisión.
+,Artrópodos no crustáceos,"Dysdera crocata C. L. Koch, 1838.",Dysdera crocata,INVASORA,Canarias,AMBITO_TERRITORIAL,Invasora solo/excepto: Canarias. El filtro es preliminar y requiere revisión.
+,Artrópodos no crustáceos,Monochamus spp. (especies no europeas).,Monochamus,INVASORA,,TAXON_SUPERIOR,genero Monochamus: queda en `taxones_superiores` para revisión.
+,Artrópodos no crustáceos,Monochamus spp. (especies no europeas).,Monochamus,INVASORA,,REQUIERE_REVISION_MANUAL,La condición de especie no europea requiere una lista curada.
+,Artrópodos no crustáceos,"Ommatoiulus moreletii (Lucas, 1860).",Ommatoiulus moreletii,INVASORA,Canarias,AMBITO_TERRITORIAL,Invasora solo/excepto: Canarias. El filtro es preliminar y requiere revisión.
+,Artrópodos no crustáceos,Vespa spp. (especies no europeas ).,Vespa,INVASORA,,TAXON_SUPERIOR,genero Vespa: queda en `taxones_superiores` para revisión.
+,Artrópodos no crustáceos,Vespa spp. (especies no europeas ).,Vespa,INVASORA,,REQUIERE_REVISION_MANUAL,La condición de especie no europea requiere una lista curada.
+,Artrópodos no crustáceos,"Vespa orientalis Linnaeus, 1771.",Vespa orientalis,INVASORA,,RANGO_DISCREPANTE,El Excel lo rotula como género/familia pero es una especie; se incluye.
+,Crustáceos,"Armadillidium vulgare Latreille, 1804.",Armadillidium vulgare,INVASORA,Canarias,AMBITO_TERRITORIAL,Invasora solo/excepto: Canarias. El filtro es preliminar y requiere revisión.
+,Crustáceos,"Carcinus maenas (Linnaeus, 1758).",Carcinus maenas,INVASORA,Canarias,AMBITO_TERRITORIAL,Invasora solo/excepto: Canarias. El filtro es preliminar y requiere revisión.
+,Crustáceos,"Percnon gibbesi (H. Milne Edwards, 1853).",Percnon gibbesi,INVASORA,Excepto Canarias,AMBITO_TERRITORIAL,Invasora solo/excepto: Excepto Canarias. El filtro es preliminar y requiere revisión.
+,Peces,Channa spp.,Channa,INVASORA,,TAXON_SUPERIOR,genero Channa: queda en `taxones_superiores` para revisión.
+,Peces,"Herychtys facetum (Jenyns, 1842).",Australoheros facetus,INVASORA,,NOMBRE_ACTUALIZADO,"BOE: Australoheros facetus (Jenyns, 1842). -> actualizado: Herychtys facetum (Jenyns, 1842).; revisar equivalencia."
+,Peces,"Herychtys facetum (Jenyns, 1842).",Australoheros facetus,INVASORA,,CORRECCION_GBIF,Corrección GBIF manual: La grafía Herychtys de la tabla no coincide en GBIF; Herichthys facetum figura como sinónimo de Australoheros facetus. Fuente: https://api.gbif.org/v1/species/match?name=Herichthys%20facetum
+,Peces,"Herychtys facetum (Jenyns, 1842).",Australoheros facetus,INVASORA,,NOMBRE_GBIF_DISTINTO,GBIF asigna Australoheros facetus a invasora Herychtys facetum; revisar equivalencia.
+,Anfibios,"Rhinella marina (Linnaeus, 1758)",Rhinella marina,INVASORA,,NOMBRE_ACTUALIZADO,"BOE: Bufo marinus (Linnaeus, 1758) = Rhinella marina. -> actualizado: Rhinella marina (Linnaeus, 1758); revisar equivalencia."
+,Reptiles,Todas las especies de la Familia Colubridae sensu lato.4,Colubridae,INVASORA,Canarias y todo el archipiélago balear,TAXON_SUPERIOR,familia Colubridae: queda en `taxones_superiores` para revisión.
+,Reptiles,Todas las especies de la Familia Colubridae sensu lato.4,Colubridae,INVASORA,Canarias y todo el archipiélago balear,REQUIERE_REVISION_MANUAL,El BOE exceptúa especies nativas en Mallorca y Menorca; revisar la isla y la especie.
+,Reptiles,"Pantherophis guttatus (Linnaeus, 1766)",Pantherophis guttatus,INVASORA,Baleares,AMBITO_TERRITORIAL,Invasora solo/excepto: Baleares. El filtro es preliminar y requiere revisión.
+,Reptiles,"Pantherophis guttatus (Linnaeus, 1766)",Pantherophis guttatus,INVASORA,Baleares,NOMBRE_ACTUALIZADO,"BOE: Elaphe guttata (Linnaeus, 1766). -> actualizado: Pantherophis guttatus (Linnaeus, 1766); revisar equivalencia."
+,Reptiles,"Mauremys spp. Ritgen, 1828. (Excepto Mauremys leprosa (Galápago leproso)6",Mauremys,INVASORA,,TAXON_SUPERIOR,genero Mauremys: queda en `taxones_superiores` para revisión.
+,Reptiles,"Pseudemys spp. Gray, 1856.7",Pseudemys,INVASORA,,TAXON_SUPERIOR,genero Pseudemys: queda en `taxones_superiores` para revisión.
+,Aves,Acridotheres spp.,Acridotheres,INVASORA,,TAXON_SUPERIOR,genero Acridotheres: queda en `taxones_superiores` para revisión.
+,Aves,"Alopochen aegyptiaca (Linnaeus, 1766)",Alopochen aegyptiaca,INVASORA,,NOMBRE_ACTUALIZADO,"BOE: Alopochen aegyptiacus (Linnaeus, 1766). -> actualizado: Alopochen aegyptiaca (Linnaeus, 1766); revisar equivalencia."
+,Aves,Estrilda spp.,Estrilda,INVASORA,,TAXON_SUPERIOR,genero Estrilda: queda en `taxones_superiores` para revisión.
+,Aves,Euplectes spp.,Euplectes,INVASORA,,TAXON_SUPERIOR,genero Euplectes: queda en `taxones_superiores` para revisión.
+,Aves,Ploceus spp.,Ploceus,INVASORA,,TAXON_SUPERIOR,genero Ploceus: queda en `taxones_superiores` para revisión.
+,Mamíferos,"Familia Herpestidae Bonaparte, 1845 (Excepto Herpestes ichneumon)3",Herpestidae,INVASORA,,TAXON_SUPERIOR,familia Herpestidae: queda en `taxones_superiores` para revisión.
+,Mamíferos,Nasua spp.,Nasua,INVASORA,,TAXON_SUPERIOR,genero Nasua: queda en `taxones_superiores` para revisión.
+,Mamíferos,"Ovis gmelini Blyth, 1841",Ovis gmelini,INVASORA,Canarias,AMBITO_TERRITORIAL,Invasora solo/excepto: Canarias. El filtro es preliminar y requiere revisión.
+,Mamíferos,"Ovis gmelini Blyth, 1841",Ovis gmelini,INVASORA,Canarias,NOMBRE_ACTUALIZADO,"BOE: Ovis musimon Pallas, 1762. -> actualizado: Ovis gmelini Blyth, 1841; revisar equivalencia."
+,Mamíferos,"Rattus norvegicus (Berkenhout, 1769).",Rattus norvegicus,INVASORA,Canarias,AMBITO_TERRITORIAL,Invasora solo/excepto: Canarias. El filtro es preliminar y requiere revisión.
+,Mamíferos,"Rattus rattus (Linnaeus, 1758).",Rattus rattus,INVASORA,Canarias,AMBITO_TERRITORIAL,Invasora solo/excepto: Canarias. El filtro es preliminar y requiere revisión.
+,Mamíferos,"Familia Sciuridae Hemprich, 1820 (Excepto Sciurus vulgaris y Marmota marmota)5",Sciuridae,INVASORA,,TAXON_SUPERIOR,familia Sciuridae: queda en `taxones_superiores` para revisión.
+,Mamíferos,Sus scrofa var. domestica8,Sus scrofa,INVASORA,,SUBESPECIE_INVASORA,Omitida: marcaría toda la especie (p. ej. Sus scrofa var. domestica).
