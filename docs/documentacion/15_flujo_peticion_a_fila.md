@@ -95,11 +95,24 @@ Después, `_actualizar_trozos` abre otro `with`, marca el trozo `ok` y reescribe
 
 Al acabar el bucle, un último `with` hace `session.get(Ingesta, ingesta_id)` y rellena `estado` (`completa`, `truncada`, `cancelada` o `vacia`), `fin`, `nuevos` y `actualizados`. No se inserta otra fila. `ejecutar_ingesta` devuelve un `ResumenIngesta`.
 
-## Download API
+## Download API: el zip
 
-Si el total pasa de 100.000 y se acepta el diálogo (o el CLI lleva `--download-api`), `ejecutar_ingesta` llama a `_ingesta_download_api` en el mismo fichero.
+La búsqueda `/v1/occurrence/search` no admite más de 100.000 registros. Si el conteo pasa de ese tope y hay usuario de GBIF, la ventana pregunta si usar la Download API. En consola es `herramientas.ingestar --download-api`. Sirve para bajar el conjunto completo, sin ese tope, y GBIF asigna un DOI. Hacen falta `GBIF_USER`, `GBIF_PASSWORD` y `GBIF_EMAIL` en `.env`. El formato por defecto es DWCA. `SIMPLE_CSV` también llega en zip, con menos columnas: no lleva multimedia ni el GADM completo.
 
-Esa función hace el POST a la Download API, espera el zip y lo convierte con `leer_download_zip` (`filas_dwca_a_registros` o `filas_simple_csv_a_registros`) a la misma lista de diccionarios. A partir de ahí el `with` es el del apartado 6: `upsert_taxon`, organizaciones, datasets y `upsert_ocurrencias`. El DOI se escribe en la fila de `ingestas` que se creó al pedir la descarga. El commit sigue siendo el de `get_session` al salir de ese `with`.
+El zip no se guarda en ningún archivo del proyecto. `_ingesta_download_api` (`src/servicio_ingesta.py`) lo deja en memoria, lo convierte en la misma lista de diccionarios que la búsqueda y, al salir del `with`, las filas quedan en la base.
+
+1. `POST /v1/occurrence/download/request` con el taxón, los países, las fechas y el formato. GBIF responde con una clave de descarga, no con el zip.
+2. Un `with` llama a `anotar_ingesta`: fila en `ingestas`, estado `en_curso`, método `download_api` y esa clave en `filtros`. El `commit` es al salir del `with`.
+3. Cada 30 segundos, `GET /v1/occurrence/download/{clave}` hasta `SUCCEEDED`. Ahí aparece el DOI. Si se cancela, se pide a GBIF que anule la petición y la ingesta queda `cancelada`.
+4. `GET /v1/occurrence/download/request/{clave}` lee el cuerpo entero en `zip_resp.content`. Son bytes en una variable, no una ruta.
+5. `leer_download_zip` abre esos bytes con `zipfile` sobre un `BytesIO`. De un DWCA lee `occurrence.txt` y, si vienen, el de multimedia y `verbatim.txt`. De un SIMPLE_CSV lee el `.csv` separado por tabuladores. El resultado es la lista de diccionarios, con `key` igual al `gbifID`.
+6. El resto es el apartado 6: `_unicos`, `_catalogos` y un `with` con `upsert_taxon`, organizaciones, datasets y `upsert_ocurrencias`. En la misma fila de `ingestas` se escriben el DOI, `descargados`, `nuevos` y `actualizados`, y el estado pasa a `completa`.
+
+| Qué | Dónde queda |
+|---|---|
+| El zip | Solo en la variable `contenido` mientras dura la función. No hay carpeta de descargas ni fichero `.zip`. |
+| Cada registro | `ocurrencias`, más `taxones`, `organizaciones` y `datasets`. El diccionario va a `raw_json`. |
+| Clave de GBIF y DOI | La fila de `ingestas`: `download_key` dentro de `filtros`, el DOI en su columna. El historial de la ventana los muestra. |
 
 ## Qué no forma parte de este camino
 

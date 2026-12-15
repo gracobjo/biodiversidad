@@ -1,5 +1,7 @@
 # Cuadernos del proyecto
 
+Para explicarlos en clase antes de la ventana, el orden no es el 01–04. Es el de [GUION_CUADERNOS.md](./GUION_CUADERNOS.md): how-to de la API y la lista en memoria, ingesta con `ejecutar_ingesta`, how-to del ORM y análisis sin red. Ahí se dice qué cuaderno no abrir en ese tramo.
+
 Los cuadernos viven en `notebooks/`. Se abren con Jupyter o con el editor.
 
 El entorno virtual es la carpeta `.venv` de la raíz (Python 3.14, dependencias de `pyproject.toml`). `uv sync` instala ahí las librerías. En Jupyter o VS Code se elige el kernel **Python (biodiversidad)**: es el nombre con el que se registra el intérprete `.venv\Scripts\python.exe`.

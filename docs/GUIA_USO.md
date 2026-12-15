@@ -48,7 +48,7 @@ Todo se hace desde la carpeta del proyecto (`C:\Users\chuwi\Documents\biodiversi
    DB_URL=mysql+mysqlconnector://root:CONTRASEÑA@localhost:3306/gbif_biodiversidad?charset=utf8mb4
    ```
 
-   Para descargas grandes con la Download API hacen falta `GBIF_USER` y `GBIF_PASSWORD` (el **nombre de usuario** de GBIF, no el correo). Las credenciales van solo en `.env`, que está en `.gitignore`; nunca en `.env.example` ni en el código.
+   Para descargas grandes con la Download API hacen falta `GBIF_USER`, `GBIF_PASSWORD` y `GBIF_EMAIL` (el usuario es el **nombre de usuario** de GBIF, no el correo). Las credenciales van solo en `.env`, que está en `.gitignore`; nunca en `.env.example` ni en el código. El zip se lee en memoria y no se guarda en el disco: los registros quedan en la base y el DOI, en la fila de esa ingesta.
 
 3. Prepara la base de datos. Si es nueva, crea las tablas; en cualquier caso aplica las migraciones pendientes (se puede repetir sin riesgo, la segunda vez no hace nada):
 

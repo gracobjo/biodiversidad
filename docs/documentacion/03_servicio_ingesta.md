@@ -114,7 +114,7 @@ No debe confundirse con una simple repetición de la misma consulta: su intenci�
 
 ## 8. Download API
 
-Cuando el volumen supera el límite de búsqueda y hay credenciales, el servicio puede ofrecer la Download API.
+Cuando el volumen supera el límite de búsqueda (100.000) y hay credenciales, el servicio puede ofrecer la Download API. El recorrido, y el hecho de que el zip no se escribe en disco, está en [15_flujo_peticion_a_fila.md](./15_flujo_peticion_a_fila.md).
 
 Se comprueban las variables:
 - `GBIF_USER`
@@ -140,7 +140,7 @@ Después:
 
 ### Lectura de ZIP
 
-`leer_download_zip(ruta_o_bytes, formato="DWCA")` acepta una ruta o bytes.
+`leer_download_zip(ruta_o_bytes, formato="DWCA")` acepta una ruta o bytes. En la ingesta real se le pasan los bytes de la respuesta (`zip_resp.content`), no un fichero guardado en el proyecto.
 
 - `SIMPLE_CSV`: interpreta el CSV tabulado simplificado.
 - `DWCA`: interpreta el Darwin Core Archive, especialmente `occurrence.txt` y, cuando están disponibles, ficheros auxiliares de multimedia y verbatim.

@@ -139,7 +139,7 @@ sequenceDiagram
     end
   else Download API
     SI->>GBIF: POST download, espera, GET zip
-    GBIF-->>SI: leer_download_zip → misma lista de diccionarios
+    GBIF-->>SI: zip en memoria; leer_download_zip → lista de diccionarios
     SI->>R: los mismos upsert
     R->>DB: UPSERT y DOI en ingestas
     Note over DB: commit al salir de ese with
