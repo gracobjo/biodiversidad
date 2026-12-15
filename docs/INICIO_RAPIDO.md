@@ -23,7 +23,11 @@ Cuadro web (solo lectura):
 uv run streamlit run app_web.py
 ```
 
-Comprobación opcional: `uv run pytest -q` ejecuta la suite sin red ni tu `.env`.
+Comprobación opcional: `uv run pytest -q` ejecuta la suite. Casi todas las
+pruebas usan servicios simulados y bases temporales; una prueba de Streamlit
+consulta la base configurada localmente y se omite si no contiene exactamente
+472 registros de lince. `.env` solo puede aportar la configuración de conexión,
+no datos de prueba.
 
 ## Qué abrir según el rol
 

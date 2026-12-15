@@ -115,7 +115,7 @@ El código está en capas: ninguno de los módulos de capa alta se ejecuta sin p
 ## Otros
 
 - `tarea2/` — aplicación didáctica aparte (mini GUI + repositorio propio). No la usa la aplicación principal.
-- `tests/` — suite pytest: base en memoria SQLite, HTTP simulado, sin red ni `.env`.
+- `tests/` — suite pytest: normalmente usa SQLite temporal y HTTP simulado. Una prueba de Streamlit consulta la base configurada localmente y se omite si no encuentra el total esperado; `.env` puede aportar configuración de conexión, no datos de prueba.
 
 ## Órdenes de ejecución reales
 

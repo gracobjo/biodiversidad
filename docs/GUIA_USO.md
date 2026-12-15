@@ -57,7 +57,12 @@ Todo se hace desde la carpeta del proyecto (`C:\Users\chuwi\Documents\biodiversi
    uv run python -m herramientas.migrar
    ```
 
-4. Comprueba que todo está bien (opcional): ejecuta `uv run pytest -q`. Las pruebas no usan red, ni MySQL, ni tu `.env`.
+4. Comprueba que todo está bien (opcional): ejecuta `uv run pytest -q`. Casi
+   todas las pruebas usan servicios simulados y bases temporales. Una prueba
+   de Streamlit consulta la base configurada localmente y se omite si no
+   contiene exactamente 472 registros de lince; `.env` puede configurar la
+   conexión, pero no contiene los datos de prueba. Consulta [la guía de
+   pruebas](./PRUEBAS.md) para más detalles.
 
 Si la ventana o la web te dicen que hay migraciones pendientes, la solución es siempre el paso 3.
 

@@ -196,7 +196,7 @@ DB_URL=mysql+mysqlconnector://root:tu_contrasena_mysql@localhost:3306/gbif_biodi
 DB_URL=sqlite:///datos/gbif_biodiversidad.sqlite
 ```
 
-`uv run python -m herramientas.crear_bd` crea las tablas del ORM en esa base. Las columnas coinciden con `docs/schema_gbif_sqlite.sql` (el SQL añade comprobaciones de longitud y escribe TEXT/REAL). No hace falta copiar un SQLite antiguo. Las pruebas no usan red ni MySQL ni `.env`: `uv run pytest -q`. En GitHub las lanza `.github/workflows/pruebas.yml` con `uv sync --all-groups`.
+`uv run python -m herramientas.crear_bd` crea las tablas del ORM en esa base. Las columnas coinciden con `docs/schema_gbif_sqlite.sql` (el SQL añade comprobaciones de longitud y escribe TEXT/REAL). No hace falta copiar un SQLite antiguo. La suite suele usar SQLite temporal y HTTP simulado; una prueba de `test_web_streamlit.py` consulta la base configurada localmente y se omite si no encuentra exactamente 472 ocurrencias de lince. `.env` aporta configuración de conexión, no datos de prueba. Ejecuta `uv run pytest -q`. En GitHub las lanza `.github/workflows/pruebas.yml` con `uv sync --all-groups`.
 
 ### 2. Instalación con `uv` (recomendado)
 

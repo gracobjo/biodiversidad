@@ -181,6 +181,6 @@ El cribado usa un catálogo JSON externo y devuelve resultados al cliente; no es
 
 ## 8. Criterios de aceptación
 
-`uv run pytest -q` comprueba el repositorio y los indicadores sobre SQLite en memoria, sin red, sin MySQL y sin `.env`. El criterio histórico de 2.000 ocurrencias de *Canis lupus* (ES y PT, máximo 1.000 por país) ya no se comprueba con `src/prueba_lectura_sqlite.py`: ese script no existe.
+`uv run pytest -q` comprueba el repositorio y los indicadores principalmente sobre SQLite en memoria, sin servicios externos. La excepción `test_url_especie_lince_472_mysql_y_exportado` consulta la base configurada localmente y se omite si no contiene exactamente 472 ocurrencias de *Lynx pardinus* para España y Portugal entre 2015 y 2025. `.env` puede definir la conexión, pero no contiene esos datos. El criterio histórico de 2.000 ocurrencias de *Canis lupus* (ES y PT, máximo 1.000 por país) ya no se comprueba con `src/prueba_lectura_sqlite.py`: ese script no existe.
 
 Para el cribado, `tests/test_cribado.py` y `tests/test_cribado_entrega2.py` comprueban, entre otros, proyección, filtros y paginación, importación vectorial, atribución y exportación. La construcción del cliente se comprueba con `npm run build` en `frontend/`. Las pruebas automatizadas no garantizan la disponibilidad de los servicios externos ni el tiempo de respuesta.
