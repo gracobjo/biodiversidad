@@ -4,7 +4,7 @@
 
 El módulo `src/gui/pestana_indicadores.py` implementa la pestaña **Indicadores** de la aplicación de biodiversidad.
 
-Su finalidad es analizar los registros almacenados en la base de datos desde diferentes perspectivas:
+Su finalidad es analizar los registros ya guardados. El mapa de la ventana está en [16_ventana_tkinter.md](./16_ventana_tkinter.md). Las perspectivas son:
 
 - Volumen de registros.
 - Distribución territorial.

@@ -4,7 +4,7 @@
 
 Este módulo contiene la clase `TareaEnSegundoPlano`, utilizada por la interfaz Tkinter para ejecutar operaciones largas sin bloquear la ventana.
 
-Se inspeccionó como dependencia de `pestana_descarga.py` para comprender la ejecución asíncrona y la comunicación del progreso.
+Se inspeccionó como dependencia de `pestana_descarga.py` para comprender la ejecución asíncrona y la comunicación del progreso. El mapa de la ventana y la regla del hilo principal está en [16_ventana_tkinter.md](./16_ventana_tkinter.md).
 
 ## 2. Clase `TareaEnSegundoPlano`
 

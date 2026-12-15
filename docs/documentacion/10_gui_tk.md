@@ -10,7 +10,7 @@
 - `BiodiversidadApp`: clase de la ventana principal.
 - `lanzar_gui`: función que crea la aplicación y arranca el bucle de eventos.
 
-No construye la ventana ni crea las pestañas. Esa responsabilidad corresponde a `src/gui/app.py`.
+No construye la ventana ni crea las pestañas. Esa responsabilidad corresponde a `src/gui/app.py`. El mapa de conjunto está en [16_ventana_tkinter.md](./16_ventana_tkinter.md). El lanzador de la raíz importa `lanzar_gui` desde este módulo, no desde `src/gui/__init__.py`.
 
 ## 2. Código completo
 

@@ -4,7 +4,7 @@
 
 El módulo `src/gui/pestana_consultar.py` implementa la pestaña **Consultar** de la aplicación de biodiversidad.
 
-Su función principal es permitir al usuario consultar las ocurrencias de especies que ya están almacenadas en la base de datos.
+Su función principal es permitir al usuario consultar las ocurrencias de especies que ya están almacenadas en la base de datos. Solo lee. El mapa de la ventana y el resto de pestañas está en [16_ventana_tkinter.md](./16_ventana_tkinter.md).
 
 Desde esta pestaña podemos:
 

@@ -4,7 +4,7 @@
 
 El módulo `src/gui/pestana_galeria.py` implementa la pestaña **Galería** de la aplicación de biodiversidad.
 
-Su finalidad es mostrar las fotografías asociadas a las ocurrencias almacenadas en la base de datos.
+Su finalidad es mostrar las fotografías asociadas a las ocurrencias almacenadas en la base de datos. Usa los mismos filtros que Consultar. El mapa de la ventana está en [16_ventana_tkinter.md](./16_ventana_tkinter.md).
 
 Permite:
 

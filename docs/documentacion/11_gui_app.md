@@ -6,6 +6,8 @@ Este módulo coordina la interfaz de escritorio. Crea la ventana principal, inst
 
 No implementa las consultas HTTP a GBIF ni contiene las consultas SQL: delega el acceso a datos en `BiodiversidadRepository` y la conexión en `database.py`.
 
+El mapa de la ventana (arranque, regla del hilo y qué fichero de `src/` usa cada pestaña) está en [16_ventana_tkinter.md](./16_ventana_tkinter.md).
+
 ## 2. Importaciones y dependencias
 
 - `threading`: hilos secundarios y bloqueo de las colas.

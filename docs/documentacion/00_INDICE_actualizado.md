@@ -20,13 +20,14 @@ Esta carpeta contiene el análisis de la aplicación por módulos, desde las con
 | [`11_gui_app.md`](./11_gui_app.md) | Ventana principal, pestañas, contexto compartido y coordinación general. |
 | [`12_gui_pestana_consultar.md`](./12_gui_pestana_consultar.md) | Documenta la interfaz de consulta de ocurrencias 
 | [`13_gui_pestana_indicadores.md`](./13_gui_pestana_indicadores.md) | Documenta la interfaz de análisis de biodiversidad
-| [`14_galeria.md`](./14_galeria.md) | Muestrar las fotografías asociadas a las ocurrencias almacenadas en la base de datos
+| [`14_galeria.md`](./14_galeria.md) | Muestrar las fotografías asociadas a las ocurrencias almacenadas en la base de datos |
+| [`16_ventana_tkinter.md`](./16_ventana_tkinter.md) | Mapa de la ventana: arranque, hilo principal, pestañas y qué módulo de `src/` llama cada una. |
 
 ## Orden recomendado
 
 1. API y descarga: documentos `01` y `02`.
 2. Ingesta y persistencia: documentos `03` a `07`. El recorrido de una sola ingesta, de la petición a la fila, está en `15`.
-3. Interfaz gráfica: documentos `08` a `14`.
+3. Interfaz gráfica: el mapa de conjunto es `16`; el detalle de cada módulo, los documentos `08` a `14`.
 
 ## Criterio de análisis
 

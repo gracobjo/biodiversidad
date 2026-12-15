@@ -69,6 +69,7 @@ material de consulta, no una introducción al proyecto.
 |---|---|
 | [documentacion_del_pipeline.md](./documentacion_del_pipeline.md) | Recorrido actual de ingesta, persistencia, lectura, KPIs e informe/publicación. Buen puente entre uso y código. |
 | [documentacion/15_flujo_peticion_a_fila.md](./documentacion/15_flujo_peticion_a_fila.md) | Una ingesta, paso a paso: de la petición a GBIF a la fila, con fichero, función y el `commit` de cada `with`. |
+| [documentacion/16_ventana_tkinter.md](./documentacion/16_ventana_tkinter.md) | Mapa de la ventana de escritorio: hilo principal, pestañas y qué módulo de `src/` llama cada una. |
 | [MAPA_MODULOS.md](./MAPA_MODULOS.md) | Responsabilidad de los módulos Python y orden real de ejecución de los flujos. Para orientarse en el código. |
 | [UML.md](./UML.md) | Diagramas de casos de uso, componentes, entidades y secuencias; incluye el cribado. |
 | [CUADERNOS.md](./CUADERNOS.md) | Qué hace cada notebook vigente, cuál elegir y qué resultados produce. |

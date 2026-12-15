@@ -69,6 +69,27 @@ flowchart TB
   exporta --> web
 ```
 
+La ventana de escritorio, el hilo principal y qué módulo llama cada pestaña: [documentacion/16_ventana_tkinter.md](./documentacion/16_ventana_tkinter.md).
+
+```mermaid
+flowchart LR
+  tk[app_tkinter / gui_tk]
+  app[gui/app Contexto]
+  desc[Traer datos]
+  cons[Consultar]
+  ind[Indicadores]
+  gal[Galería]
+  tk --> app
+  app --> desc
+  app --> cons
+  app --> ind
+  app --> gal
+  desc --> si[servicio_ingesta]
+  cons --> repo[repository]
+  ind --> kpis[kpis e informes]
+  gal --> fotos[galeria_imagenes]
+```
+
 ## 3. Entidades principales
 
 `Taxon` (con `iucn_categoria`, `nombre_comun_es`), `NombreVernaculo`, `Organizacion`, `Dataset`, `Ocurrencia` (`species_key`, `issues`, `retirado_en`), `Ingesta`, `EsfuerzoReferencia`, `MigracionAplicada`.

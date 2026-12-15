@@ -69,7 +69,7 @@ El código está en capas: ninguno de los módulos de capa alta se ejecuta sin p
 | `gui/pestana_consultar.py` | *Consultar*: tabla, ficha, CSV/JSON, mapa y resumen territorial. Lee por `repository` y exporta con `exportacion_gbif`. |
 | `gui/pestana_indicadores.py` | *Indicadores*: temas, filtros, gráficos, informe. Usa `kpis/vista` y `kpis/grafico`. |
 | `gui/pestana_galeria.py` | *Galería*: miniaturas con los filtros de Consultar. |
-| `src/gui_tk.py`, `app_tkinter.py` | Fachada y lanzador: `uv run python app_tkinter.py` → `gui_tk.lanzar_gui` → `gui/app`. |
+| `src/gui_tk.py`, `app_tkinter.py` | Fachada y lanzador: `uv run python app_tkinter.py` → `gui_tk.lanzar_gui` → `gui/app`. El mapa (hilo, pestañas y llamadas a `src/`) está en [documentacion/16_ventana_tkinter.md](./documentacion/16_ventana_tkinter.md). |
 
 ## Capa 6 · Cuadro de mando web (`src/web/` + `pages/` + `app_web.py`)
 
@@ -149,7 +149,11 @@ herramientas.esfuerzo            →  gbif_cliente (facetas) + descarga  [antes 
 ### 4. Consumir
 
 ```text
-app_tkinter.py  → gui_tk → gui/app → pestañas → repository + kpis + informes + exportacion_gbif
+app_tkinter.py  → gui_tk → gui/app → pestañas
+  Traer datos     → servicio_ingesta (escribe) + gbif_cliente + descarga
+  Consultar       → repository + exportacion_gbif + kpis
+  Indicadores     → kpis + informes
+  Galería         → repository + galeria_imagenes
 app_web.py      → web/sesion → web/arranque (frena si faltan migraciones) → pages/ → web/datos + kpis + informes
 herramientas.informe / src/kpi_*.py   (consola)
 ```

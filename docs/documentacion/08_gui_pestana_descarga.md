@@ -6,7 +6,7 @@ Este módulo implementa la pestaña Tkinter para configurar, iniciar, cancelar y
 
 La clase principal es `PestanaDescarga`. Construye los controles visuales y coordina la llamada al servicio de ingesta.
 
-**Punto clave:** la GUI actual llama a `servicio_ingesta.ejecutar_ingesta()`, no a `descarga.ejecutar_descarga()`.
+**Punto clave:** la GUI actual llama a `servicio_ingesta.ejecutar_ingesta()`, no a `descarga.ejecutar_descarga()`. Es la única pestaña que escribe. El mapa de las cuatro pestañas está en [16_ventana_tkinter.md](./16_ventana_tkinter.md).
 
 ## 2. Dependencias
 
