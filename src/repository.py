@@ -29,6 +29,13 @@ def _desde_fecha(cota: date):
     )
 
 
+def longitud_de_lista(session: Session, columna, ruta: str):
+    """Cuántos elementos tiene el array JSON de `ruta`. MySQL: JSON_LENGTH. SQLite: json_array_length."""
+    if session.get_bind().dialect.name == "sqlite":
+        return func.json_array_length(columna, ruta)
+    return func.json_length(func.json_extract(columna, ruta))
+
+
 def _ahora_utc() -> datetime:
     return datetime.now(timezone.utc).replace(tzinfo=None)
 
@@ -1266,7 +1273,7 @@ class BiodiversidadRepository:
 
     def muestras_con_media_o_habitat(self, limite: int = 15) -> Sequence[Ocurrencia]:
         """Ocurrencias cuyo JSON guarda multimedia o hábitat."""
-        media_len = func.json_length(func.json_extract(Ocurrencia.raw_json, "$.media"))
+        media_len = longitud_de_lista(self.session, Ocurrencia.raw_json, "$.media")
         habitat = func.json_extract(Ocurrencia.raw_json, "$.habitat")
         claves_stmt = (
             select(Ocurrencia.occurrence_key)

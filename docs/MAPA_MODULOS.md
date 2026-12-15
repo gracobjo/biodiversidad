@@ -44,7 +44,7 @@ El código está en capas: ninguno de los módulos de capa alta se ejecuta sin p
 | `kpis/tendencias.py` | Serie anual, proporción respecto al esfuerzo de la clase, Theil-Sen, Mann-Kendall, fenología. |
 | `kpis/grafico.py` | Las figuras matplotlib de cada tema. |
 | `kpis/vista.py` | Une cada tema con su gráfico en filas/paneles listos para la GUI y la web. |
-| `kpis/salida.py`, `json_sql.py` | Texto de consola compartido; longitud de listas en `raw_json` en ambos dialectos. |
+| `kpis/salida.py`, `json_sql.py` | Texto de consola compartido. `json_sql` reexporta `longitud_de_lista` de `repository`: `json_array_length` en SQLite y `JSON_LENGTH` en MySQL. |
 | `src/kpi_*.py` (10 lanzadores) | Versión de consola (sin gráfico) de cada tema: `uv run python src/kpi_volumen.py …`. |
 
 ## Capa 4 · Informes (`src/informes/`)

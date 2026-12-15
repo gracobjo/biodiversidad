@@ -158,7 +158,7 @@ Entre los métodos estudiados figuran:
 - `conteo_por_comunidad()`;
 - `resumen_territorial()`;
 - `top_datasets_publicadores()`;
-- `muestras_con_media_o_habitat()`;
+- `muestras_con_media_o_habitat()`: filtra `raw_json` con `longitud_de_lista`. En SQLite la longitud del array `$.media` es `json_array_length`; en MySQL sigue siendo `JSON_LENGTH` sobre `JSON_EXTRACT`. El hábitat se lee con `json_extract` en los dos. `consultar_campos_raw_json` del cuaderno de análisis offline usa este método.
 - `eliminar_ocurrencia()`;
 - `resumen_conteo_tablas()`.
 
