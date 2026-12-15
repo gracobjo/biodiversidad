@@ -6,6 +6,8 @@ Este módulo coordina el proceso completo de incorporación de datos de GBIF a l
 
 La GUI Tkinter llama a `ejecutar_ingesta()`. El servicio decide cómo obtener los datos, cómo dividir la consulta, cómo guardar cada parte y cómo registrar el resultado.
 
+El recorrido con fichero, función y el `commit` de cada `with` está en [15_flujo_peticion_a_fila.md](./15_flujo_peticion_a_fila.md). El diagrama de esa secuencia está en [UML.md](../UML.md#4-de-la-petición-gbif-a-la-fila).
+
 ## 2. Conceptos principales
 
 ### Ingesta

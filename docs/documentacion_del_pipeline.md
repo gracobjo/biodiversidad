@@ -27,6 +27,8 @@ servicio_ingesta  ──►  BiodiversidadRepository  ──►  MySQL / SQLite
 
 ## Ingesta
 
+El paso a paso (ficheros, funciones y en qué `with` hace `commit` `get_session`) está en [documentacion/15_flujo_peticion_a_fila.md](./documentacion/15_flujo_peticion_a_fila.md). El diagrama de secuencia es el apartado 4 de [UML.md](./UML.md).
+
 - GUI: pestaña *Traer datos de GBIF*.
 - CLI: `uv run python -m herramientas.ingestar --especie "…" --paises ES,PT …`
 - Cuaderno: `notebooks/ingesta_gbif_mysql.ipynb` (llama a `ejecutar_ingesta`).

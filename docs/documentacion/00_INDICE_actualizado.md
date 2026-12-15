@@ -9,6 +9,7 @@ Esta carpeta contiene el análisis de la aplicación por módulos, desde las con
 | [`01_gbif_cliente.md`](./01_gbif_cliente.md) | Cliente de la API de GBIF: comunicación HTTP, endpoints y parámetros. |
 | [`02_descarga.md`](./02_descarga.md) | Descarga de datos y tratamiento de respuestas. |
 | [`03_servicio_ingesta.md`](./03_servicio_ingesta.md) | Servicio que coordina la ingesta y el flujo de datos. |
+| [`15_flujo_peticion_a_fila.md`](./15_flujo_peticion_a_fila.md) | Recorrido de una ingesta: fichero, función y en qué `with` se hace el commit. |
 | [`04_db_config.md`](./04_db_config.md) | Configuración de la conexión a la base de datos. |
 | [`05_database.md`](./05_database.md) | Motor, sesiones y utilidades de persistencia. |
 | [`06_models.md`](./06_models.md) | Modelos ORM y correspondencia con las tablas. |
@@ -24,7 +25,7 @@ Esta carpeta contiene el análisis de la aplicación por módulos, desde las con
 ## Orden recomendado
 
 1. API y descarga: documentos `01` y `02`.
-2. Ingesta y persistencia: documentos `03` a `07`.
+2. Ingesta y persistencia: documentos `03` a `07`. El recorrido de una sola ingesta, de la petición a la fila, está en `15`.
 3. Interfaz gráfica: documentos `08` a `14`.
 
 ## Criterio de análisis

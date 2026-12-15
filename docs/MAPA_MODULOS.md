@@ -130,10 +130,10 @@ herramientas.migrar    →  migraciones/001…010 en orden
 
 ```text
 GUI pestaña Traer datos  (o herramientas.descargar / herramientas.ingestar)
-  → servicio_ingesta
-      → gbif_cliente   (species/match, occurrence/search, dataset, organization)
-      → descarga        (paginación y tope)
-      → repository      (upserts; escribe por database)
+  → servicio_ingesta.ejecutar_ingesta
+      → gbif_cliente.match_especie
+      → descarga.planificar / paginar_ocurrencias / _catalogos
+      → repository.anotar_ingesta y upsert_*  (el commit es get_session al salir de cada with)
   → GUI pestaña Consultar/Indicadores  (lee repository, no vuelve a GBIF)
 ```
 

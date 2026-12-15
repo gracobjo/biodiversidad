@@ -36,6 +36,7 @@ flowchart TB
   subgraph nucleo [src]
     si[servicio_ingesta]
     gc[gbif_cliente]
+    desc[descarga]
     repo[repository]
     models[models]
     kpis[kpis]
@@ -59,6 +60,7 @@ flowchart TB
   nb --> consulta
   nb --> repo
   si --> gc
+  si --> desc
   si --> repo
   repo --> models
   repo --> bd
@@ -71,84 +73,69 @@ flowchart TB
 
 `Taxon` (con `iucn_categoria`, `nombre_comun_es`), `NombreVernaculo`, `Organizacion`, `Dataset`, `Ocurrencia` (`species_key`, `issues`, `retirado_en`), `Ingesta`, `EsfuerzoReferencia`, `MigracionAplicada`.
 
-## 4. De la API al ORM y las consultas locales
+## 4. De la petición GBIF a la fila
+
+Paso a paso, con fichero y función: [documentacion/15_flujo_peticion_a_fila.md](./documentacion/15_flujo_peticion_a_fila.md).
+
+`sesion_bd` es `get_session` (`src/database.py`). Cada `with` es una transacción: al salir se ejecuta `session.commit()`; si hay excepción, `rollback()`; en ambos casos `close()`. `ejecutar_ingesta` no llama a `commit`. `ejecutar_descarga` ya no tiene llamadores.
 
 ```mermaid
 sequenceDiagram
   actor Usuario
-  participant Ingesta as app_tkinter / herramientas.descargar / ingestar
-  participant Consulta as cuaderno ORM / consultas locales
-  participant SI as servicio_ingesta.ejecutar_ingesta
-  participant Cliente as ClienteGbif + descarga.py
+  participant Ingesta as pestana_descarga / herramientas.ingestar
+  participant SI as ejecutar_ingesta
+  participant Cliente as ClienteGbif
+  participant Desc as descarga.py
   participant GBIF as API REST GBIF
   participant R as BiodiversidadRepository
-  participant S as SQLAlchemy Session
-  participant M as Modelos ORM (models.py)
-  participant E as Engine / dialecto
-  participant DB as MySQL o SQLite
+  participant DB as get_session / MySQL o SQLite
 
   Usuario->>Ingesta: especie, países y periodo
   Ingesta->>SI: ejecutar_ingesta(..., sesion_bd=get_session)
   SI->>Cliente: match_especie(nombre)
-  Cliente->>GBIF: Taxon API v2 search/{datasetKey} (EXACT)
-  GBIF-->>Cliente: ficha taxonómica
-  Cliente-->>SI: taxón resuelto
+  Cliente->>GBIF: Taxon API v2
+  GBIF-->>SI: usageKey
 
-  alt Búsqueda paginada
-    loop Páginas de ocurrencias
-      SI->>Cliente: paginar_ocurrencias(usageKey, filtros)
-      Cliente->>GBIF: GET /occurrence/search
-      GBIF-->>Cliente: resultados JSON + endOfRecords
-      Cliente-->>SI: página de registros
+  SI->>Desc: planificar_trozos (vía estimar_ingesta)
+  Desc->>GBIF: GET /occurrence/search limit=0
+  GBIF-->>SI: count y lista de Trozo
+
+  SI->>R: anotar_ingesta (estado en_curso)
+  R->>DB: INSERT ingestas
+  Note over DB: commit al salir de ese with
+
+  alt Búsqueda paginada, un with por trozo
+    loop Cada trozo pendiente
+      SI->>Desc: paginar_ocurrencias
+      Desc->>GBIF: GET /occurrence/search páginas de 300
+      GBIF-->>SI: lista de diccionarios en memoria
+      SI->>Desc: _unicos y _catalogos
+      Desc->>GBIF: GET /dataset y /organization
+      SI->>R: upsert_taxon, organizaciones, datasets, upsert_ocurrencias
+      R->>DB: UPSERT por occurrence_key, lotes de 250
+      Note over DB: commit al salir del with del trozo
+      SI->>DB: _actualizar_trozos (otro commit)
     end
   else Download API
-    SI->>GBIF: solicitar y descargar ocurrencias
-    GBIF-->>SI: archivo de resultados
+    SI->>GBIF: POST download, espera, GET zip
+    GBIF-->>SI: leer_download_zip → misma lista de diccionarios
+    SI->>R: los mismos upsert
+    R->>DB: UPSERT y DOI en ingestas
+    Note over DB: commit al salir de ese with
   end
 
-  opt Completar metadatos de los registros
-    SI->>Cliente: buscar datasets y organizaciones
-    Cliente->>GBIF: GET /dataset/{key}
-    GBIF-->>Cliente: ficha del dataset
-    Cliente->>GBIF: GET /organization/{key}
-    GBIF-->>Cliente: ficha de la organización
-    Cliente-->>SI: catálogos JSON
-  end
-
-  SI->>S: abrir get_session()
-  SI->>R: upsert taxón, organizaciones, datasets y ocurrencias
-  R->>M: convertir campos y asociar tablas mapeadas
-  R->>S: session.execute(insert(Modelo) ...)
-  S->>E: compilar SQL según el dialecto
-  E->>DB: INSERT / UPSERT
-  DB-->>E: filas escritas
-  E-->>S: resultado
-  Note over S,DB: Al salir de get_session se confirma la transacción.
-  Note over S,DB: Si hay una excepción se revierte la transacción.
-  Note over S,DB: La sesión se cierra en ambos casos.
-  S-->>SI: transacción completada
-  SI-->>Ingesta: ResumenIngesta (DOI, trozos, conteos)
-  Ingesta-->>Usuario: resultado de la ingesta
-
-  opt Consulta local sin volver a GBIF
-    Usuario->>Consulta: consulta ORM (por ejemplo, el cuaderno MySQL)
-    Consulta->>S: get_session() + select(Ocurrencia...)
-    S->>E: ejecutar SELECT
-    E->>DB: SELECT sobre ocurrencias y tablas relacionadas
-    DB-->>E: filas
-    E-->>S: resultados
-    S->>M: mapear filas a entidades o valores escalares
-    M-->>Consulta: objetos ORM / resultados de la consulta
-    Consulta-->>Usuario: tabla, resumen o análisis
-  end
+  SI->>DB: cierra la misma fila de ingestas
+  Note over DB: estado, fin, nuevos, actualizados
+  SI-->>Ingesta: ResumenIngesta
+  Ingesta-->>Usuario: resultado
 ```
 
 ### Cómo leer el proceso ORM
 
 - `models.py` define las clases mapeadas (`Taxon`, `Organizacion`, `Dataset` y `Ocurrencia`) y sus columnas y relaciones con las tablas.
 - `BiodiversidadRepository` adapta los diccionarios JSON de GBIF a esas columnas. Para la ingesta masiva ejecuta sentencias SQLAlchemy con `Session.execute`; el *upsert* usa la sintaxis propia de MySQL o SQLite para no duplicar claves.
-- `get_session()` delimita la transacción: confirma los cambios al terminar correctamente, revierte ante una excepción y cierra la sesión.
-- Al consultar, `select(Ocurrencia...)` se traduce a SQL y SQLAlchemy devuelve entidades ORM o valores escalares, según las columnas seleccionadas. La consulta del cuaderno puede leer MySQL sin llamar de nuevo a GBIF.
+- `get_session()` delimita cada `with`: confirma al salir bien, revierte si hay excepción y cierra la sesión. En una ingesta hay varios `with` (historial, cada trozo, cierre).
+- La consulta posterior (`select` sobre `Ocurrencia`) lee esas filas ya confirmadas y no vuelve a GBIF. Está narrada en [documentacion_del_pipeline.md](./documentacion_del_pipeline.md).
 
 Pipeline narrado: [documentacion_del_pipeline.md](./documentacion_del_pipeline.md). Los casos CU-08 a CU-15 de [CASOS_DE_USO.md](./CASOS_DE_USO.md) describen esta ventana, no la de la 0.1.
 
